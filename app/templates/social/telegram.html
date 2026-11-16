@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Telegram Downloader{% endblock %}
+
+{% block content %}
+<div class="container py-5" style="max-width: 800px;">
+  <div class="mb-4 text-center">
+    <h1 class="h3 mb-2"><i class="bi bi-telegram text-info me-2"></i>Telegram Downloader</h1>
+    <p class="text-body-secondary mb-0">Unduh semua foto, video, dan dokumen dari channel atau grup Telegram.</p>
+  </div>
+
+  {% if not ready %}
+  <div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+    API Telegram belum dikonfigurasi. Masukkan <code>TELEGRAM_API_ID</code> dan <code>TELEGRAM_API_HASH</code> di file <code>.env</code>, lalu jalankan script terminal sekali untuk membuat sesi login.
+  </div>
+  {% endif %}
+
+  <form id="tg-form" class="card shadow-sm">
+    <div class="card-body p-4">
+      <div class="mb-3">
+        <label for="tg-url" class="form-label fw-semibold">Link Grup / Channel / Postingan</label>
+        <input type="url" class="form-control form-control-lg" id="tg-url" name="url" 
+               placeholder="https://t.me/" required>
+        <div class="form-text">Masukkan link publik grup/channel, atau link ke pesan spesifik.</div>
+      </div>
+
+      <div class="mb-4">
+        <label for="tg-limit" class="form-label fw-semibold">Batas Unduhan</label>
+        <select class="form-select" id="tg-limit" name="limit">
+          <option value="10">10 Pesan Terakhir</option>
+          <option value="50" selected>50 Pesan Terakhir (Disarankan)</option>
+          <option value="100">100 Pesan Terakhir</option>
+          <option value="500">500 Pesan Terakhir (Lama)</option>
+        </select>
+        <div class="form-text">Semakin banyak pesan, semakin lama proses dan semakin besar file ZIP.</div>
+      </div>
+
+      <button type="submit" id="submit-btn" class="btn btn-info btn-lg w-100 text-white" {{ 'disabled' if not ready }}>
+        <i class="bi bi-cloud-arrow-down me-2"></i>Mulai Unduh
+      </button>
+    </div>
+  </form>
+
+  <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
+  
+  <div id="progress-wrap" class="mt-4 d-none text-center">
+    <div class="spinner-border text-info mb-2" role="status"></div>
+    <p class="text-body-secondary small mb-0" id="status-text">Menghubungi Telegram... (Jangan tutup halaman ini)</p>
+    <div class="progress mt-2" style="height: 10px;">
+      <div id="progress-bar" class="progress-bar bg-info" style="width: 0%"></div>
+    </div>
+    <div id="percent-text" class="small mt-1 text-muted">0 / 0 pesan</div>
+  </div>
+
+  <!-- Hasil -->
+  <div id="results" class="card shadow-sm mt-4 d-none">
+    <div class="card-body p-4 text-center">
+      <h2 class="h5 mb-3">Unduhan Selesai!</h2>
+      <i class="bi bi-file-earmark-zip display-4 text-success mb-3 d-block"></i>
+      <div id="results-summary" class="text-body-secondary small mb-3"></div>
+      <a id="download-btn" href="#" class="btn btn-success btn-lg px-5"><i class="bi bi-download me-2"></i>Unduh ZIP</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("tg-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    
+    const url = document.getElementById("tg-url").value;
+    const limit = document.getElementById("tg-limit").value;
+    const btn = document.getElementById("submit-btn");
+    const alertBox = document.getElementById("alert-box");
+    const progressWrap = document.getElementById("progress-wrap");
+    const progressBar = document.getElementById("progress-bar");
+    const percentText = document.getElementById("percent-text");
+    const resultsCard = document.getElementById("results");
+
+    alertBox.classList.add("d-none");
+    resultsCard.classList.add("d-none");
+    progressWrap.classList.remove("d-none");
+    btn.disabled = true;
+
+    const formData = new FormData();
+    formData.append("url", url);
+    formData.append("limit", limit);
+
+    try {
+      const res = await fetch("/social/telegram/process", { method: "POST", body: formData });
+      const data = await res.json();
+      
+      if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+      
+      // Mulai Polling
+      pollStatus(data.status_url);
+
+    } catch (err) {
+      alertBox.textContent = err.message;
+      alertBox.classList.remove("d-none");
+      progressWrap.classList.add("d-none");
+      btn.disabled = false;
+    }
+  });
+
+  async function pollStatus(statusUrl) {
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    
+    for (;;) {
+      await sleep(2000);
+      try {
+        const res = await fetch(statusUrl);
+        const data = await res.json();
+        
+        if (data.state === "done") {
+          document.getElementById("progress-wrap").classList.add("d-none");
+          const resCard = document.getElementById("results");
+          resCard.classList.remove("d-none");
+          
+          const item = data.results[0];
+          if (item.status === "success") {
+             document.getElementById("results-summary").textContent = `Berhasil mengunduh ${item.badge}`;
+             document.getElementById("download-btn").href = item.url;
+          } else {
+             document.getElementById("results-summary").innerHTML = `<span class="text-danger">${item.error}</span>`;
+             document.getElementById("download-btn").classList.add("d-none");
+          }
+          return;
+        }
+        
+        // Update progress
+        const percent = data.total ? (data.done / data.total) * 100 : 0;
+        document.getElementById("progress-bar").style.width = percent + "%";
+        document.getElementById("percent-text").textContent = `${data.done} / ${data.total} pesan diproses`;
+        
+      } catch (e) {
+        console.error("Polling error", e);
+      }
+    }
+  }
+</script>
+{% endblock %}

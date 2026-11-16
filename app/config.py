@@ -81,3 +81,8 @@ class Config:
     
     # ----- Excel & PowerPoint <-> PDF -----
     PDF_TO_PPT_MAX_PAGES = _env_int("PDF_TO_PPT_MAX_PAGES", 50)
+
+    # ----- Telegram Downloader -----
+    TELEGRAM_API_ID = os.getenv("TELEGRAM_API_ID", "")
+    TELEGRAM_API_HASH = os.getenv("TELEGRAM_API_HASH", "")
+    TELEGRAM_MAX_MESSAGES = _env_int("TELEGRAM_MAX_MESSAGES", 50) # Batasi untuk web
