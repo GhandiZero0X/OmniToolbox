@@ -57,6 +57,19 @@
     el.disabled = match;
   });
 
+  // Declarative password visibility toggle (replaces inline scripts)
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    const input = document.getElementById(btn.getAttribute("data-toggle-password"));
+    if (!input) return;
+    btn.addEventListener("click", () => {
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      btn.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+      btn.setAttribute("title", reveal ? "Hide password" : "Show password");
+      if (OmniUI.icon) btn.replaceChildren(OmniUI.icon(reveal ? "eye-off" : "eye", 14));
+    });
+  });
+
   /* =========================================================
    * 2. Upload Form Controller (#tool-form)
    * ======================================================= */

@@ -1,118 +1,71 @@
 {% extends "base.html" %}
-{% block title %}Pisahkan PDF{% endblock %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}Split PDF{% endblock %}
 
 {% block content %}
-<div class="container py-5" style="max-width: 920px;">
-  <div class="mb-4">
-    <h1 class="h3 mb-1"><i class="bi bi-scissors text-primary me-2"></i>Pisahkan PDF</h1>
-    <p class="text-body-secondary mb-0">
-      Pecah satu file PDF menjadi beberapa bagian, atau ambil halaman tertentu saja.
-    </p>
-  </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='Split PDF',
+    summary='Burst a PDF into individual single-page documents or extract specific page ranges into a new file.',
+    formats=['PDF'],
+    icon_name='split'
+  ) }}
 
-  <form id="tool-form" class="card shadow-sm"
-        action="{{ url_for('pdf.split_process') }}" method="post" enctype="multipart/form-data"
-        data-accept=".pdf" data-max-files="{{ max_files }}" data-max-mb="{{ max_mb }}" novalidate>
-    <div class="card-body p-4">
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('pdf.split_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept=".pdf"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
 
-      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret PDF ke sini">
-        <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
-        <p class="fw-semibold mb-1">Seret &amp; lepas file PDF di sini</p>
-        <p class="text-body-secondary small mb-0">
-          Maksimal {{ max_files }} file &middot; total {{ max_mb }} MB
-        </p>
-        <input type="file" id="file-input" class="d-none" multiple accept=".pdf,application/pdf">
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept='.pdf,application/pdf',
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop PDF files here or click to browse',
+          hint='PDF documents'
+        ) }}
+
+        {{ result_panel(title='Split output', col_metric='Pages') }}
       </div>
 
-      <ul id="file-list" class="list-group mt-3"></ul>
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Split Settings</h2>
 
-      <div class="row g-4 mt-4">
-        <div class="col-md-6">
-          <label for="mode" class="form-label fw-semibold">Cara Memisahkan</label>
-          <select class="form-select" id="mode" name="mode">
-            <option value="every_page" selected>Pisahkan setiap halaman (jadi banyak file)</option>
-            <option value="range">Ambil halaman tertentu (jadi 1 file baru)</option>
-          </select>
+          <div class="ot-field">
+            <label for="mode" class="ot-label">Split mode</label>
+            <select class="ot-select" id="mode" name="mode">
+              <option value="every_page" selected>Every page (separate files)</option>
+              <option value="range">Extract page range (1 file)</option>
+            </select>
+          </div>
+
+          <div class="ot-field ot-hidden" id="range-group" data-show-when="mode=range">
+            <label for="page_range" class="ot-label">Page range</label>
+            <input type="text" class="ot-input ot-mono" id="page_range" name="page_range" placeholder="1-3, 5, 8-10">
+            <span class="ot-hint">1-indexed pages separated by commas. Hyphens denote inclusive ranges.</span>
+          </div>
+
+          <div class="ot-note-box">
+            {{ icon('info', 15) }}
+            <span>When more than one PDF is generated, a combined ZIP download link appears automatically.</span>
+          </div>
+
+          {{ action_bar(submit_label='Split PDF', submit_icon='split', reset_label='Clear queue') }}
         </div>
-
-        <div class="col-md-6 d-none" id="range-group">
-          <label for="page_range" class="form-label fw-semibold">Halaman yang diambil</label>
-          <input type="text" class="form-control" id="page_range" name="page_range" placeholder="Contoh: 1-3, 5, 8-10">
-          <div class="form-text">Gunakan koma untuk memisahkan. Halaman dihitung dari 1.</div>
-        </div>
-      </div>
-
-      <div class="alert alert-secondary small mt-4 mb-0">
-        <i class="bi bi-info-circle me-1"></i>
-        Jika file yang dihasilkan lebih dari satu, tombol "Unduh semua (ZIP)" akan otomatis muncul.
-      </div>
-
-      <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
-
-      <div id="progress-wrap" class="mt-4 d-none">
-        <div class="d-flex justify-content-between small mb-1">
-          <span id="status-text">Mengunggah...</span>
-          <span id="percent-text">0%</span>
-        </div>
-        <div class="progress" role="progressbar">
-          <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="d-flex flex-wrap gap-2 mt-4">
-        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg px-4" disabled>
-          <i class="bi bi-scissors me-1"></i>Pisahkan PDF
-        </button>
-        <button type="button" id="reset-btn" class="btn btn-outline-secondary btn-lg">Reset</button>
-      </div>
+      </aside>
     </div>
   </form>
-
-  <div id="results" class="card shadow-sm mt-4 d-none">
-    <div class="card-body p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h2 class="h5 mb-1">Hasil</h2>
-          <div id="results-summary" class="text-body-secondary small"></div>
-        </div>
-        <a id="zip-btn" class="btn btn-success d-none" href="#">
-          <i class="bi bi-file-earmark-zip me-1"></i>Unduh semua (ZIP)
-        </a>
-      </div>
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th>File</th>
-              <th class="text-end">Asli</th>
-              <th class="text-end">Hasil</th>
-              <th class="text-end">Info</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="results-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  // Toggle input rentang halaman
-  (function () {
-    var mode = document.getElementById("mode");
-    var rangeGroup = document.getElementById("range-group");
-    var rangeInput = document.getElementById("page_range");
-
-    function sync() {
-      var isRange = mode.value === "range";
-      rangeGroup.classList.toggle("d-none", !isRange);
-      rangeInput.required = isRange;
-    }
-    mode.addEventListener("change", sync);
-    sync();
-  })();
-</script>
 {% endblock %}

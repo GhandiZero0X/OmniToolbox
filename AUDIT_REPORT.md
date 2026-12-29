@@ -440,3 +440,30 @@ Audited `run.py:11-16`, `app/__init__.py:11, 46-58`, and `app/utils/file_utils.p
   1. `/image/remove-bg`: Toggle **Transparent** <-> **Solid color** back and forth to verify color picker + JPG quality appear/hide cleanly, pick a hex color and confirm monospace `#RRGGBB` updates live, and check PNG thumbnail legibility on checkerboard in both Light & Dark themes.
   2. `/image/watermark`: Upload a JPG/PNG (test drag-drawing across image edges, preset buttons, **Undo**, **Reset ROI**, and manual numeric edits); also upload a `.heic` to verify `#roi-no-preview` notice displays without breaking presets.
   3. `/image/upscale`: Switch Output format to **PNG** (quality slider hides declaratively), verify inline Real-ESRGAN banner appears only when unavailable, and confirm live `202` progress bar updates during GPU jobs.
+
+
+### Batch 2 Migration Log (Document & PDF Suite)
+- **Migrated Templates (13/13 Document & PDF Suite parity):**
+  - `app/templates/pdf/images_to_pdf.html` — Reorderable dropzone (`data-reorder="true"`), page size A4/Letter/Image, declarative `data-disable-when="page_size=image"` margin selector.
+  - `app/templates/pdf/pdf_to_image.html` — Monospace DPI selector, format toggle, declarative `data-hide-when="format=png"` quality slider.
+  - `app/templates/pdf/merge.html` — Reorderable multi-PDF dropzone, output filename field, `Pages` metric panel.
+  - `app/templates/pdf/split.html` — Every-page vs range mode with declarative `data-show-when="mode=range"` monospace page-range input.
+  - `app/templates/pdf/compress.html` — Live `requires='ghostscript.available'` dependency notice and compression preset selector.
+  - `app/templates/pdf/lock_unlock.html` — Masked `type="password"` input with declarative `[data-toggle-password="pdf_password"]` eye toggle and `novalidate`.
+  - `app/templates/pdf/watermark.html` — Diagonal stamp text input with monospace angle/opacity hint.
+  - `app/templates/pdf/word_to_pdf.html` — Fixed stale LibreOffice/`.doc` copy to Microsoft Word COM & `.docx` only, wired `requires='ms_office.word'` + SSR `initially_missing`.
+  - `app/templates/pdf/pdf_to_word.html` — Text-based PDF vs OCR note and `max_pages` dropzone hint.
+  - `app/templates/office/excel_to_pdf.html` — Wired `requires='ms_office.excel'` + SSR `initially_missing`.
+  - `app/templates/office/ppt_to_pdf.html` — Wired `requires='ms_office.powerpoint'` + SSR `initially_missing`.
+  - `app/templates/office/pdf_to_ppt.html` — `150 DPI` / `16:9` slide info panel and `max_pages` dropzone hint.
+  - `app/templates/pdf/organize.html` — Full 2-column `.ot-workspace` with generous left CSS-Grid canvas, sticky toolbar & color-coded source legend, sticky right live-stats panel, native accessible `#zoomModal` (zero Bootstrap modal dependency), and pinned `sortablejs@1.15.6` inside `{% block scripts %}`.
+- **Updated Shared Assets & Custom JS:**
+  - `app/templates/components/icons.html` & `app/static/js/core/icons.js` — Added `eye`, `eye-off`, `zoom-in`, `rotate-cw`.
+  - `app/static/css/design-system.css` — Added `.ot-input-wrap`, `.ot-input-action`, `.ot-org-*`, `.ot-pdf-src-0..5`, `.ot-sortable-ghost`, and `.ot-modal-*` primitives.
+  - `app/static/js/core/tool_form.js` — Added declarative `[data-toggle-password]` reveal toggle.
+  - `app/static/js/organize.js` — Implemented drag-and-drop + keyboard upload, XHR upload progress via `OmniUI.http.upload`, SortableJS `1.15.6` reordering, per-page 90° rotation, deletion guard with `OmniUI.toast`, live monospace stats, source color legend, native zoom modal with rotation & `Esc` close, and in-place **Start over** reset.
+- **Manual Click-Test Edge Cases:**
+  1. `/pdf/organize`: Upload 2+ PDFs via drag-and-drop AND click, verify color-coded top border + legend chips match, drag cards to reorder, rotate a page 90°/180°/270° and open Zoom preview (confirm rotation carries into modal), delete down to 1 page (toast warning blocks deleting last page), export PDF and verify download + **Download again** link.
+  2. `/pdf/images-to-pdf`: Toggle **Page size** between **Image size** and **A4/Letter** (confirm margin disables/enables declaratively) and reorder queued images with arrows / **Sort by name**.
+  3. `/pdf/split` & `/pdf/pdf-to-image`: Switch Split mode to **Extract page range** (monospace input reveals) and switch PDF to Image format to **PNG** (quality slider hides).
+  4. `/pdf/lock-unlock`: Verify password starts masked (`••••`) and eye toggle reveals/hides cleanly in both Light & Dark themes.

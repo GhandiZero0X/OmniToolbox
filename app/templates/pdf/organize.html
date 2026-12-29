@@ -1,70 +1,125 @@
 {% extends "base.html" %}
-{% block title %}Atur Halaman PDF{% endblock %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+
+{% block title %}Organize PDF{% endblock %}
 
 {% block content %}
-<div class="container py-5" style="max-width: 1000px;">
-  <div class="mb-4 d-flex justify-content-between align-items-center">
-    <div>
-      <h1 class="h3 mb-1"><i class="bi bi-grid text-primary me-2"></i>Atur Halaman PDF</h1>
-      <p class="text-body-secondary mb-0">Gabungkan beberapa PDF, tarik & lepas untuk mengubah urutan. Warna kotak menandakan file asal.</p>
-    </div>
-    <button id="reset-btn" class="btn btn-outline-secondary d-none" onclick="location.reload()">Mulai Ulang</button>
-  </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='Organize PDF',
+    summary='Merge multiple PDFs, drag pages to reorder, rotate or delete individual pages, and inspect full-size previews before exporting.',
+    formats=['PDF'],
+    icon_name='grid',
+    note='Top border colors distinguish which source PDF each page originated from.'
+  ) }}
 
-  <!-- TAHAP 1: UPLOAD -->
-  <div id="upload-section">
-    <div class="dropzone" id="dropzone">
-      <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
-      <p class="fw-semibold mb-1">Pilih atau seret BANYAK file PDF di sini</p>
-      <p class="text-body-secondary small mb-0">Bisa pilih beberapa file sekaligus (Maksimal 10 PDF)</p>
-      <input type="file" id="file-input" class="d-none" accept=".pdf" multiple>
-    </div>
-    <div id="alert-box" class="alert alert-danger d-none mt-3"></div>
-    <div id="loading-upload" class="text-center mt-4 d-none">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 text-body-secondary">Membaca halaman PDF...</p>
-    </div>
-  </div>
+  <div class="ot-workspace">
+    <!-- Primary Canvas: Upload Dropzone & Page Grid -->
+    <div class="ot-workspace-main">
+      <!-- Phase 1: Upload -->
+      <div id="upload-section">
+        <div class="ot-dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop PDF files here or click to browse">
+          <div class="ot-dropzone-icon">{{ icon('upload-cloud', 18) }}</div>
+          <p class="ot-dropzone-title">Drop PDF files here or click to browse</p>
+          <p class="ot-dropzone-meta">Select multiple PDFs at once &middot; max <span class="ot-mono">10</span> files</p>
+          <input type="file" id="file-input" class="ot-hidden" accept=".pdf,application/pdf" multiple>
+        </div>
 
-  <!-- TAHAP 2: INTERAKSI (Drag & Drop) -->
-  <div id="editor-section" class="d-none">
-    <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-body-tertiary rounded shadow-sm sticky-top" style="top: 70px; z-index: 100;">
-      <div class="fw-semibold"><span id="page-count">0</span> Halaman</div>
-      <div>
-        <button id="save-btn" class="btn btn-primary"><i class="bi bi-download me-1"></i>Simpan PDF Gabungan</button>
+        <div id="loading-upload" class="ot-progress-wrap ot-hidden">
+          <div class="ot-progress-head">
+            <span id="upload-status-text">Uploading &amp; rendering thumbnails...</span>
+            <span id="upload-percent-text" class="ot-mono">0%</span>
+          </div>
+          <div class="ot-progress-track" role="progressbar" aria-label="PDF upload progress">
+            <div id="upload-progress-bar" class="ot-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 2: Sortable Page Grid -->
+      <div id="editor-section" class="ot-hidden">
+        <div class="ot-org-bar">
+          <div class="ot-org-legend" id="source-legend" aria-label="Source PDF color legend"></div>
+          <button id="reset-btn" type="button" class="ot-btn ot-btn--sm">
+            {{ icon('rotate-ccw', 13) }}
+            <span>Start over</span>
+          </button>
+        </div>
+
+        <div id="page-grid" class="ot-org-grid" aria-label="PDF pages grid"></div>
       </div>
     </div>
 
-    <div id="page-grid" class="row g-3">
-      <!-- Kartu Halaman di-generate JS -->
-    </div>
-    
-    <div id="loading-save" class="text-center mt-4 d-none">
-      <div class="spinner-border text-success" role="status"></div>
-      <p class="mt-2 text-body-secondary">Menyusun PDF baru...</p>
-    </div>
+    <!-- Sticky Right Column: Live Document Summary & Export -->
+    <aside class="ot-workspace-side">
+      <div class="ot-panel">
+        <h2 class="ot-panel-title">Document Summary</h2>
+
+        <div class="ot-org-stats">
+          <div class="ot-org-stat-row">
+            <span>Pages remaining</span>
+            <span id="page-count" class="ot-org-stat-val">0</span>
+          </div>
+          <div class="ot-org-stat-row">
+            <span>Source PDFs</span>
+            <span id="source-count" class="ot-org-stat-val">0</span>
+          </div>
+          <div class="ot-org-stat-row">
+            <span>Rotated pages</span>
+            <span id="rotated-count" class="ot-org-stat-val">0</span>
+          </div>
+        </div>
+
+        <div id="alert-box" class="ot-inline-alert ot-hidden" role="alert"></div>
+
+        <div id="loading-save" class="ot-progress-wrap ot-hidden">
+          <div class="ot-progress-head">
+            <span>Building organized PDF...</span>
+            <span class="ot-mono">Working</span>
+          </div>
+          <div class="ot-progress-track" role="progressbar" aria-label="Saving organized PDF">
+            <div class="ot-progress-fill is-indeterminate"></div>
+          </div>
+        </div>
+
+        <div class="ot-action-bar">
+          <button id="save-btn" type="button" class="ot-btn ot-btn--primary ot-btn--full" disabled>
+            {{ icon('download', 15) }}
+            <span>Export organized PDF</span>
+          </button>
+          <a id="download-ready" class="ot-btn ot-btn--full ot-hidden" href="#">
+            {{ icon('download', 15) }}
+            <span>Download again</span>
+          </a>
+        </div>
+
+        <div class="ot-note-box">
+          {{ icon('info', 15) }}
+          <span>Drag any page card to reorder. Use Zoom, Rotate (<span class="ot-mono">90&deg;</span>), or Delete inside each card footer.</span>
+        </div>
+      </div>
+    </aside>
   </div>
 </div>
 
-<!-- Modal Zoom -->
-<div class="modal fade" id="zoomModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-xl modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Pratinjau Halaman</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-      </div>
-      <div class="modal-body">
-        <img id="zoom-image" src="" alt="Zoom">
-      </div>
+<!-- Native Accessible Zoom Preview Modal (Zero Bootstrap Modal Dependency) -->
+<div id="zoomModal" class="ot-modal-backdrop ot-hidden" role="dialog" aria-modal="true" aria-label="Page preview">
+  <div class="ot-modal-dialog">
+    <div class="ot-modal-head">
+      <h2 id="zoom-title" class="ot-modal-title">Page Preview</h2>
+      <button type="button" id="zoom-close" class="ot-icon-btn ot-icon-btn--ghost" aria-label="Close preview">
+        {{ icon('x', 16) }}
+      </button>
+    </div>
+    <div class="ot-modal-body">
+      <img id="zoom-image" class="ot-modal-img" src="" alt="Zoomed PDF page preview">
     </div>
   </div>
 </div>
-
-<!-- Library SortableJS -->
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <script src="{{ url_for('static', filename='js/organize.js') }}"></script>
 {% endblock %}

@@ -1,86 +1,73 @@
 {% extends "base.html" %}
-{% block title %}Kunci PDF{% endblock %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}Lock / Unlock PDF{% endblock %}
+
 {% block content %}
-<div class="container py-5" style="max-width: 800px;">
-  <h1 class="h3 mb-4"><i class="bi bi-lock text-primary me-2"></i>Kunci & Buka PDF</h1>
-  
-  <form id="tool-form" class="card shadow-sm" action="{{ url_for('pdf.lock_unlock_process') }}" method="post" enctype="multipart/form-data" data-accept=".pdf" data-max-files="{{ max_files }}" data-max-mb="{{ max_mb }}">
-    <div class="card-body p-4">
-      
-      <div class="dropzone" id="dropzone" tabindex="0" role="button">
-        <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
-        <p class="fw-semibold mb-1">Seret file PDF ke sini</p>
-        <p class="text-body-secondary small mb-0">Maksimal {{ max_files }} file</p>
-        <input type="file" id="file-input" class="d-none" multiple accept=".pdf">
-      </div>
-      
-      <ul id="file-list" class="list-group mt-3"></ul>
-      
-      <div class="row g-3 mt-2">
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Aksi</label>
-          <select class="form-select" name="action">
-            <option value="lock" selected>Kunci (Beri Password)</option>
-            <option value="unlock">Buka Kunci (Hapus Password)</option>
-          </select>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Password</label>
-          <input type="text" class="form-control" name="password" required placeholder="Masukkan password">
-        </div>
-      </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='Lock / Unlock PDF',
+    summary='Protect PDF documents with a password or decrypt password-protected files you own.',
+    formats=['PDF'],
+    icon_name='lock'
+  ) }}
 
-      <!-- ===== ELEMEN WAJIB UNTUK MAIN.JS ===== -->
-      <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('pdf.lock_unlock_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept=".pdf"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
 
-      <div id="progress-wrap" class="mt-4 d-none">
-        <div class="d-flex justify-content-between small mb-1">
-          <span id="status-text">Memproses...</span>
-          <span id="percent-text">0%</span>
-        </div>
-        <div class="progress" role="progressbar">
-          <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
-        </div>
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept='.pdf,application/pdf',
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop PDF files here or click to browse',
+          hint='PDF documents'
+        ) }}
+
+        {{ result_panel(title='Processed PDFs', col_metric='Status') }}
       </div>
 
-      <div class="d-flex flex-wrap gap-2 mt-4">
-        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg px-4" disabled>
-          <i class="bi bi-shield-lock me-1"></i>Proses PDF
-        </button>
-        <button type="button" id="reset-btn" class="btn btn-outline-secondary btn-lg">Reset</button>
-      </div>
-      <!-- ======================================= -->
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Security Settings</h2>
 
+          <div class="ot-field">
+            <label for="pdf_action" class="ot-label">Action</label>
+            <select class="ot-select" id="pdf_action" name="action">
+              <option value="lock" selected>Lock (add password)</option>
+              <option value="unlock">Unlock (remove password)</option>
+            </select>
+          </div>
+
+          <div class="ot-field">
+            <label for="pdf_password" class="ot-label">Password</label>
+            <div class="ot-input-wrap">
+              <input type="password" class="ot-input ot-input--with-action ot-mono" id="pdf_password"
+                     name="password" autocomplete="off" placeholder="Enter password">
+              <button type="button" class="ot-icon-btn ot-icon-btn--ghost ot-input-action"
+                      data-toggle-password="pdf_password" aria-label="Show password" title="Show password">
+                {{ icon('eye', 14) }}
+              </button>
+            </div>
+            <span class="ot-hint">Passwords are processed transiently and never logged or stored.</span>
+          </div>
+
+          {{ action_bar(submit_label='Process PDFs', submit_icon='lock', reset_label='Clear queue') }}
+        </div>
+      </aside>
     </div>
   </form>
-
-  <!-- ===== HASIL (Juga wajib ada id-nya) ===== -->
-  <div id="results" class="card shadow-sm mt-4 d-none">
-    <div class="card-body p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h2 class="h5 mb-1">Hasil</h2>
-          <div id="results-summary" class="text-body-secondary small"></div>
-        </div>
-        <a id="zip-btn" class="btn btn-success d-none" href="#">
-          <i class="bi bi-file-earmark-zip me-1"></i>Unduh semua (ZIP)
-        </a>
-      </div>
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th>File</th>
-              <th class="text-end">Asli</th>
-              <th class="text-end">Hasil</th>
-              <th class="text-end">Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="results-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
 </div>
 {% endblock %}

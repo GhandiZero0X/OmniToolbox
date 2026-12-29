@@ -1,125 +1,87 @@
 {% extends "base.html" %}
-{% block title %}PDF ke Gambar{% endblock %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}PDF to Image{% endblock %}
 
 {% block content %}
-<div class="container py-5" style="max-width: 920px;">
-  <div class="mb-4">
-    <h1 class="h3 mb-1"><i class="bi bi-file-earmark-image text-info me-2"></i>PDF ke Gambar</h1>
-    <p class="text-body-secondary mb-0">
-      Ekspor setiap halaman PDF menjadi gambar JPG atau PNG. Cocok untuk membuat pratinjau atau mengedit halaman.
-    </p>
-  </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='PDF to Image',
+    summary='Render every page of uploaded PDF documents into JPG or lossless PNG images with selectable DPI resolution.',
+    formats=['PDF', 'JPG', 'PNG'],
+    icon_name='images'
+  ) }}
 
-  <form id="tool-form" class="card shadow-sm"
-        action="{{ url_for('pdf.pdf_to_image_process') }}" method="post" enctype="multipart/form-data"
-        data-accept=".pdf" data-max-files="{{ max_files }}" data-max-mb="{{ max_mb }}" novalidate>
-    <div class="card-body p-4">
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('pdf.pdf_to_image_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept=".pdf"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
 
-      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret PDF ke sini">
-        <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
-        <p class="fw-semibold mb-1">Seret &amp; lepas file PDF di sini</p>
-        <p class="text-body-secondary small mb-0">
-          Maksimal {{ max_files }} file &middot; total {{ max_mb }} MB &middot; maksimal {{ max_pages }} halaman per PDF
-        </p>
-        <input type="file" id="file-input" class="d-none" multiple accept=".pdf,application/pdf">
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept='.pdf,application/pdf',
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop PDF files here or click to browse',
+          hint='Max ' ~ max_pages ~ ' pages per PDF'
+        ) }}
+
+        {{ result_panel(title='Exported images', col_metric='Format', show_preview_hint=True) }}
       </div>
 
-      <ul id="file-list" class="list-group mt-3"></ul>
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Render Settings</h2>
 
-      <div class="row g-4 mt-1">
-        <div class="col-md-4">
-          <label for="dpi" class="form-label fw-semibold">Resolusi</label>
-          <select class="form-select" id="dpi" name="dpi">
-            {% for key in dpi_choices %}
-            <option value="{{ key }}" {{ 'selected' if key == default_dpi }}>
-              {{ key }} DPI{{ ' (disarankan)' if key == '150' }}{{ ' (cetak)' if key == '300' }}
-            </option>
-            {% endfor %}
-          </select>
-          <div class="form-text">150 DPI cukup untuk layar. 300 DPI untuk cetak (file lebih besar).</div>
-        </div>
-        <div class="col-md-4">
-          <label for="format" class="form-label fw-semibold">Format gambar</label>
-          <select class="form-select" id="format" name="format">
-            <option value="jpg" selected>JPG (kecil)</option>
-            <option value="png">PNG (lossless)</option>
-          </select>
-        </div>
-        <div class="col-md-4" id="quality-group">
-          <label for="quality" class="form-label fw-semibold">
-            Kualitas JPG: <output id="quality-value" for="quality">90</output>%
-          </label>
-          <input type="range" class="form-range" id="quality" name="quality"
-                 min="50" max="100" step="5" value="90" data-output="quality-value">
-        </div>
-      </div>
+          <div class="ot-field-row">
+            <div class="ot-field">
+              <label for="dpi" class="ot-label">Resolution</label>
+              <select class="ot-select ot-mono" id="dpi" name="dpi">
+                {% for key in dpi_choices %}
+                <option value="{{ key }}" {{ 'selected' if key == default_dpi }}>
+                  {{ key }} DPI{{ ' *' if key == '150' }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="ot-field">
+              <label for="format" class="ot-label">Image format</label>
+              <select class="ot-select" id="format" name="format">
+                <option value="jpg" selected>JPG (smaller)</option>
+                <option value="png">PNG (lossless)</option>
+              </select>
+            </div>
+          </div>
+          <p class="ot-hint">150 DPI suits screens; 300 DPI suits print output.</p>
 
-      <div class="alert alert-secondary small mt-4 mb-0">
-        <i class="bi bi-info-circle me-1"></i>
-        Setiap halaman menjadi satu file gambar. Jika hasilnya banyak, gunakan tombol "Unduh semua (ZIP)".
-      </div>
+          <div class="ot-field" id="quality-group" data-hide-when="format=png">
+            <div class="ot-label-row">
+              <label for="quality" class="ot-label">JPG quality</label>
+              <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">90</output>%</span>
+            </div>
+            <input type="range" class="ot-range" id="quality" name="quality"
+                   min="50" max="100" step="5" value="90" data-output="quality-value">
+          </div>
 
-      <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
+          <div class="ot-note-box">
+            {{ icon('info', 15) }}
+            <span>Multi-page exports automatically include a bundled ZIP download link.</span>
+          </div>
 
-      <div id="progress-wrap" class="mt-4 d-none">
-        <div class="d-flex justify-content-between small mb-1">
-          <span id="status-text">Mengunggah...</span>
-          <span id="percent-text">0%</span>
+          {{ action_bar(submit_label='Export images', submit_icon='images', reset_label='Clear queue') }}
         </div>
-        <div class="progress" role="progressbar">
-          <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="d-flex flex-wrap gap-2 mt-4">
-        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg px-4" disabled>
-          <i class="bi bi-images me-1"></i>Ekstrak Gambar
-        </button>
-        <button type="button" id="reset-btn" class="btn btn-outline-secondary btn-lg">Reset</button>
-      </div>
+      </aside>
     </div>
   </form>
-
-  <div id="results" class="card shadow-sm mt-4 d-none">
-    <div class="card-body p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h2 class="h5 mb-1">Hasil</h2>
-          <div id="results-summary" class="text-body-secondary small"></div>
-        </div>
-        <a id="zip-btn" class="btn btn-success d-none" href="#">
-          <i class="bi bi-file-earmark-zip me-1"></i>Unduh semua (ZIP)
-        </a>
-      </div>
-      <p class="small text-body-secondary">Klik gambar mini untuk melihat hasil dalam ukuran penuh.</p>
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th>File</th>
-              <th class="text-end">Asli</th>
-              <th class="text-end">Hasil</th>
-              <th class="text-end">Format</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="results-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  // Slider kualitas hanya berlaku untuk JPG
-  (function () {
-    var select = document.getElementById("format");
-    var group = document.getElementById("quality-group");
-    function sync() { group.classList.toggle("d-none", select.value === "png"); }
-    select.addEventListener("change", sync);
-    sync();
-  })();
-</script>
 {% endblock %}
