@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}Transcribe &amp; Subtitles{% endblock %}
+
+{% block content %}
+<div class="ot-page">
+  {{ tool_header(
+    title='Transcribe & Subtitles',
+    summary='Transcribe local audio or video into plain TXT, SRT, and VTT subtitles—or burn captions directly onto MP4—using faster-whisper.',
+    formats=['SRT', 'VTT', 'TXT', 'MP4', 'MP3'],
+    icon_name='mic',
+    requires='whisper.ready',
+    requires_hint=setup_hint,
+    initially_missing=(not whisper_ready)
+  ) }}
+
+  <form id="tool-form"
+        data-ui="ot"
+        data-poll-ms="1500"
+        data-progress-unit="percent"
+        action="{{ url_for('ai.transcribe_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept="{{ accept }}"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
+
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept=accept,
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop an audio or video file here',
+          hint='MP4, MOV, MKV, MP3, WAV, M4A, FLAC, OGG · supports Send to chaining',
+          multiple=False
+        ) }}
+
+        <section id="transcript-preview-card" class="ot-panel ot-hidden" aria-live="polite">
+          <div class="ot-code-head">
+            <span>Transcript Preview &middot; <span id="transcript-preview-meta" class="ot-mono"></span></span>
+            <button type="button" id="copy-transcript-btn" class="ot-btn ot-btn--sm">
+              {{ icon('copy', 13) }}
+              <span>Copy text</span>
+            </button>
+          </div>
+          <pre id="transcript-preview-text" class="ot-code-pre"></pre>
+        </section>
+
+        {{ result_panel(title='Generated transcripts & subtitles', col_metric='Format') }}
+      </div>
+
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Whisper Settings</h2>
+
+          <div class="ot-field">
+            <label for="model_size" class="ot-label">Model size</label>
+            <select class="ot-select" id="model_size" name="model_size">
+              {% for m in models %}
+              <option value="{{ m }}" {{ 'selected' if m == default_model }}>{{ m|capitalize }}{{ ' (balanced)' if m == 'base' else ' (fastest)' if m == 'tiny' else '' }}</option>
+              {% endfor %}
+            </select>
+            <span class="ot-hint">Models download locally on first run and stay cached on disk.</span>
+          </div>
+
+          <div class="ot-field">
+            <label for="language" class="ot-label">Spoken language</label>
+            <select class="ot-select" id="language" name="language">
+              {% for code, label in languages.items() %}
+              <option value="{{ code }}" {{ 'selected' if code == 'auto' }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="ot-field">
+            <span class="ot-label">Output subtitle formats</span>
+            <div class="ot-checklist">
+              <label class="ot-check-row" for="fmt_txt">
+                <input type="checkbox" id="fmt_txt" name="output_formats" value="txt" checked>
+                <span class="ot-mono">.txt</span>
+              </label>
+              <label class="ot-check-row" for="fmt_srt">
+                <input type="checkbox" id="fmt_srt" name="output_formats" value="srt" checked>
+                <span class="ot-mono">.srt</span>
+              </label>
+              <label class="ot-check-row" for="fmt_vtt">
+                <input type="checkbox" id="fmt_vtt" name="output_formats" value="vtt">
+                <span class="ot-mono">.vtt</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="ot-field">
+            <label class="ot-check-row" for="burn_subtitles">
+              <input type="checkbox" id="burn_subtitles" name="burn_subtitles" value="1">
+              <span>Burn subtitles into video (.mp4)</span>
+            </label>
+            <span class="ot-hint">Available when uploading a video file. Uses FFmpeg H.264 re-encode.</span>
+          </div>
+
+          <div class="ot-note-box">
+            {{ icon('cpu', 15) }}
+            <span>Runs asynchronously in the isolated Local AI worker queue. Keep this tab open while processing.</span>
+          </div>
+
+          {{ action_bar(submit_label='Start transcription', submit_icon='mic', reset_label='Clear media') }}
+        </div>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ai_transcribe.js') }}"></script>
+{% endblock %}

@@ -15,6 +15,7 @@ SUITES = [
     {"id": "archive", "label": "Archive", "icon": "archive"},
     {"id": "social", "label": "Social & Scrapers", "icon": "globe"},
     {"id": "utils", "label": "Dev & Utilities", "icon": "braces"},
+    {"id": "ai", "label": "Local AI", "icon": "sparkles"},
 ]
 
 TOOLS = [
@@ -480,6 +481,30 @@ TOOLS = [
         "keywords": "bulk rename batch filename prefix suffix regex numbering snake kebab ubah nama",
         "requires": None,
     },
+
+    # ---- Local AI Suite ----
+    {
+        "id": "ai-transcribe",
+        "endpoint": "ai.transcribe_page",
+        "suite": "ai",
+        "name": "Transcribe & Subtitles",
+        "short_desc": "Transcribe audio/video locally into TXT, SRT, VTT, or burned subtitles via faster-whisper.",
+        "icon": "mic",
+        "formats": ["SRT", "VTT", "TXT", "MP4"],
+        "keywords": "whisper transcribe speech to text subtitle srt vtt caption audio video ai local",
+        "requires": "whisper.ready",
+    },
+    {
+        "id": "ai-ocr",
+        "endpoint": "ai.ocr_page",
+        "suite": "ai",
+        "name": "OCR Image & Scanned PDF",
+        "short_desc": "Extract copyable text or create searchable PDFs from scans using local Tesseract OCR.",
+        "icon": "scan-text",
+        "formats": ["TXT", "MD", "PDF"],
+        "keywords": "ocr tesseract scan scanned pdf image to text searchable pdf ind eng ai",
+        "requires": "ocr.available",
+    },
 ]
 
 _IMG_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"]
@@ -526,6 +551,8 @@ _ACCEPTS_BY_ENDPOINT = {
     "zip.extract_page": _ARCHIVE_EXTS,
     "utils.data_formatter_page": [".json", ".csv", ".yaml", ".yml", ".xml"],
     "utils.bulk_rename_page": ["*"],
+    "ai.transcribe_page": _VID_EXTS + _AUD_EXTS,
+    "ai.ocr_page": _IMG_EXTS + _PDF_EXTS,
 }
 
 for _tool in TOOLS:
@@ -540,6 +567,8 @@ _PROCESS_ENDPOINT_MAP = {
     "social.telegram_status": "social.telegram_page",
     "pdf.organize_save": "pdf.organize_page",
     "pdf.sign_apply": "pdf.sign_page",
+    "ai.transcribe_status": "ai.transcribe_page",
+    "ai.ocr_status": "ai.ocr_page",
 }
 
 

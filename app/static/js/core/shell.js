@@ -518,6 +518,13 @@
       const plats = ck.platforms || {};
       const readyPlats = Object.keys(plats).filter((p) => plats[p] && plats[p].available);
       envGrid.appendChild(buildEnvCard("Social Cookies", readyPlats.length > 0, ck.default_cookies_present ? "DEFAULT" : readyPlats.length ? "CUSTOM" : "NONE", readyPlats.length ? `Ready: ${readyPlats.join(", ")}` : "Place cookies.txt in project root", true));
+
+      const wh = deps.whisper || {};
+      envGrid.appendChild(buildEnvCard("Whisper AI", wh.ready, wh.ready ? "READY" : "OPTIONAL", wh.ready ? "faster-whisper + FFmpeg ready" : "pip install -r requirements-ai.txt", true));
+
+      const ocr = deps.ocr || {};
+      const ocrLangs = (ocr.languages || []).slice(0, 4).join(", ");
+      envGrid.appendChild(buildEnvCard("Tesseract OCR", ocr.available, ocr.available ? "READY" : "OPTIONAL", ocr.available ? `Langs: ${ocrLangs || "default"}` : "Install pytesseract + Tesseract OCR", true));
     }
   }
 
@@ -528,6 +535,7 @@
     if (res.ok && res.data) {
       OmniUI.systemStatus = res.data;
       renderSystemStatus(res.data);
+      window.dispatchEvent(new CustomEvent("omni:systemStatus", { detail: res.data }));
       return res.data;
     }
     return null;

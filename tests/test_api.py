@@ -9,7 +9,7 @@ from app.utils.tool_registry import TOOLS
 
 def test_all_get_routes_return_200(app, client):
     endpoints = ["main.index"] + [tool["endpoint"] for tool in TOOLS]
-    assert len(endpoints) == 42
+    assert len(endpoints) == 44
 
     with app.test_request_context():
         urls = [url_for(ep) for ep in endpoints]
@@ -25,7 +25,7 @@ def test_system_status_schema_and_cache_behavior(client):
     data1 = first.get_json()
     assert data1["cached"] is False
     deps = data1["dependencies"]
-    for key in ("ffmpeg", "ghostscript", "ms_office", "winrar", "realesrgan", "social_tools", "telegram", "cookies"):
+    for key in ("ffmpeg", "ghostscript", "ms_office", "winrar", "realesrgan", "social_tools", "telegram", "cookies", "whisper", "ocr"):
         assert key in deps
 
     second = client.get("/api/system-status")

@@ -11,12 +11,14 @@ import time
 
 from . import (
     archive_service,
+    ocr_service,
     office_service,
     pdf_service,
     social_service,
     telegram_service,
     upscale_service,
     video_service,
+    whisper_service,
 )
 
 _cache_lock = threading.Lock()
@@ -45,6 +47,11 @@ def _build_status(config) -> dict:
     tg_lib = telegram_service.is_telethon_available()
     tg_session = telegram_service.has_telegram_session()
     cookies = social_service.list_cookie_status(config.get("BASE_DIR"))
+
+    whisper_lib = whisper_service.is_whisper_available()
+    pytess_lib = ocr_service.is_pytesseract_available()
+    tess_bin = ocr_service.find_tesseract(config.get("TESSERACT_PATH", ""))
+    tess_langs = ocr_service.list_tesseract_languages(tess_bin) if tess_bin else []
 
     return {
         "status": "ok",
@@ -83,6 +90,17 @@ def _build_status(config) -> dict:
                 "ready": tg_lib and tg_configured and tg_session,
             },
             "cookies": cookies,
+            "whisper": {
+                "available": whisper_lib,
+                "ffmpeg": ffmpeg_path is not None,
+                "ready": whisper_lib and (ffmpeg_path is not None),
+            },
+            "ocr": {
+                "available": pytess_lib and (tess_bin is not None),
+                "pytesseract": pytess_lib,
+                "tesseract_bin": tess_bin is not None,
+                "languages": tess_langs,
+            },
         },
     }
 

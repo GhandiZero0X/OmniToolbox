@@ -94,6 +94,13 @@ class Config:
     TELEGRAM_API_HASH = os.getenv("TELEGRAM_API_HASH", "")
     TELEGRAM_MAX_MESSAGES = _env_int("TELEGRAM_MAX_MESSAGES", 50) # Batasi untuk web
 
+    # ----- Optional Local AI (Whisper & Tesseract OCR) -----
+    WHISPER_MODEL_DEFAULT = os.getenv("WHISPER_MODEL_DEFAULT", "base").strip().lower()
+    WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "auto").strip().lower()
+    WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8").strip().lower()
+    TESSERACT_PATH = os.getenv("TESSERACT_PATH", "").strip()
+    AI_WORKERS = _env_int("AI_WORKERS", 1)
+
     # ----- Keamanan, proxy, rate limit & status sistem -----
     CSRF_ENABLED = True
     RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")

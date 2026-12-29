@@ -30,10 +30,36 @@
     openMenu = null;
   }
 
+  function positionMenu(btn, menu) {
+    const rect = btn.getBoundingClientRect();
+    const menuW = Math.min(240, window.innerWidth - 16);
+    const maxH = 260;
+
+    // Align right edge of menu with right edge of button, clamped to viewport
+    let left = rect.right - menuW;
+    left = Math.max(8, Math.min(left, window.innerWidth - menuW - 8));
+
+    // Open below by default; flip above if insufficient space below
+    const spaceBelow = window.innerHeight - rect.bottom - 10;
+    const spaceAbove = rect.top - 10;
+    let top = rect.bottom + 5;
+    if (spaceBelow < 180 && spaceAbove > spaceBelow) {
+      const h = Math.min(maxH, menu.scrollHeight || maxH);
+      top = Math.max(8, rect.top - h - 5);
+    }
+
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.width = `${Math.round(menuW)}px`;
+  }
+
   document.addEventListener("click", (e) => {
     if (!openMenu) return;
     if (!openMenu.wrap.contains(e.target)) closeOpenMenu();
   });
+
+  window.addEventListener("resize", closeOpenMenu);
+  window.addEventListener("scroll", closeOpenMenu, true);
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeOpenMenu();
@@ -136,6 +162,7 @@
       closeOpenMenu();
       if (willOpen) {
         menu.classList.remove("ot-hidden");
+        positionMenu(btn, menu);
         btn.setAttribute("aria-expanded", "true");
         openMenu = { wrap, btn, menu };
       }

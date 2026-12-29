@@ -26,7 +26,7 @@ def app(tmp_path: Path):
     flask_app = create_app(TestConfig)
     yield flask_app
 
-    for key in ("job_manager", "io_job_manager"):
+    for key in ("job_manager", "io_job_manager", "ai_job_manager"):
         manager = flask_app.extensions.get(key)
         if manager is not None:
             manager.shutdown()

@@ -152,7 +152,7 @@
         metricCell.append(el("span", "ot-badge ot-badge--mono ot-badge--accent", item.badge || "FILE"));
         tr.append(metricCell);
 
-        const actionCell = el("td", "ot-col-right");
+        const actionCell = el("td", "ot-col-right ot-col-actions");
         const actionsWrap = el("div", "ot-result-actions");
 
         if (OmniUI.chain) {

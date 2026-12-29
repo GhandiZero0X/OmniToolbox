@@ -60,11 +60,22 @@
 - **X / Twitter Scraper:** Collect tweet text metadata (`CSV`) and media by keyword, hashtag, or `@username`, bundled into a single `.zip`.
 - **Telegram Downloader:** Archive photos, videos, and documents from Telegram channels, groups, or message links as an async background ZIP job via `Telethon`.
 
+### Dev & Utilities Suite (2 tools)
+- **Data Formatter & Base64:** Validate, beautify, minify, and safely convert between **JSON, CSV, YAML, and XML** (using `yaml.safe_load` and `defusedxml` against XXE / Billion Laughs), plus **Image ↔ Base64 / Data URI** encode & decode.
+- **Bulk File Renamer:** Batch-rename files or folders with live preview, prefix/suffix, regex find & replace (with ReDoS guard), case transforms (`snake`/`kebab`/`title`), zero-padded sequential numbering, deterministic collision dedup, and ZIP export.
+
+### Local AI Suite (2 optional tools)
+- **Transcribe & Subtitles (Whisper):** Transcribe local audio or video into `.txt`, `.srt`, `.vtt`, or subtitle-burned `.mp4` using `faster-whisper` + FFmpeg in an isolated async worker queue.
+- **OCR Image & Scanned PDF (Tesseract):** Extract copyable `.txt`/`.md` text or generate selectable **Searchable PDFs** from photos and scanned PDFs using `pytesseract` + Tesseract OCR.
+
 ### Workspace & Local Readiness
 - **Custom Light / Dark Design System** with zero Node/Webpack/Vite build step and zero Bootstrap dependency.
 - **Offline-safe monochrome Lucide SVG icons** (no UI emojis).
 - **`Ctrl+K` / `Cmd+K` Command Palette** to jump to any tool by name or format.
-- **Live Engine Status (`GET /api/system-status`)** displaying cached availability of FFmpeg, Ghostscript, Microsoft Office, WinRAR/UnRAR, Real-ESRGAN, `yt-dlp`/`gallery-dl`, Telegram, and platform `cookies*.txt` presence.
+- **Tool Chaining ("Send to Tool"):** Send any processed file directly into a compatible downstream tool (e.g., YouTube MP4 → Whisper Transcriber, Background Remover PNG → Resize, Merged PDF → Sign PDF) via safe same-origin Blob handoff.
+- **Recent Jobs Drawer:** Topbar **History** slide-over drawer listing recent outputs with live retention countdowns, Download/ZIP links, **Send to** actions, and CSRF-protected delete (`GET`/`DELETE /api/recent-jobs`).
+- **Saved Presets (`localStorage`):** Save, apply, and delete reusable tool configurations per page (never stores files, passwords, or CSRF tokens).
+- **Live Engine Status (`GET /api/system-status`)** displaying cached availability of FFmpeg, Ghostscript, Microsoft Office, WinRAR/UnRAR, Real-ESRGAN, `yt-dlp`/`gallery-dl`, Telegram, platform `cookies*.txt`, Whisper AI, and Tesseract OCR.
 
 ---
 
@@ -93,6 +104,9 @@
 | **Archive handling** | `zipfile`, `py7zr`, `rarfile`, **WinRAR / UnRAR / 7-Zip** |
 | **Social downloads & scraping** | `yt-dlp`, `gallery-dl` |
 | **Telegram downloads** | `Telethon` |
+| **Data formatting & XXE-safe XML** | `PyYAML` (`safe_load`), `defusedxml` |
+| **Local AI Transcription (optional)** | `faster-whisper`, **FFmpeg** |
+| **Local AI OCR (optional)** | `pytesseract`, **Tesseract OCR** |
 
 > **OpenCV note:** Install only `opencv-python-headless`. Do not install alongside `opencv-python` or `opencv-contrib-python`.
 
@@ -117,7 +131,18 @@ winget install Gyan.FFmpeg -e
 
 # Ghostscript
 winget install ArtifexSoftware.GhostScript -e
+
+# Optional: Tesseract OCR (for /ai/ocr)
+winget install UB-Mannheim.TesseractOCR -e
 ```
+
+### Optional: Install Local AI Dependencies (Whisper & OCR)
+Base OmniToolbox boots cleanly without ML dependencies. To enable `/ai/transcribe` and `/ai/ocr`:
+```powershell
+pip install -r requirements-ai.txt
+```
+- **Whisper models** (`tiny`, `base`, `small`, `medium`) download locally on first transcription run.
+- **Indonesian OCR (`ind`):** Download `ind.traineddata` from [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) and place it inside `C:\Program Files\Tesseract-OCR\tessdata\`.
 
 ---
 
@@ -223,6 +248,11 @@ Values below match the defaults in `app/config.py` and `.env.example`:
 | `TELEGRAM_API_HASH` | `""` | Telegram app `api_hash` from `my.telegram.org` |
 | `TELEGRAM_MAX_MESSAGES` | `50` | Max messages fetched per Telegram download job |
 | `SYSTEM_STATUS_CACHE_SECONDS` | `30` | Cache TTL for `GET /api/system-status` |
+| `WHISPER_MODEL_DEFAULT` | `base` | Default Whisper model (`tiny`, `base`, `small`, `medium`) |
+| `WHISPER_DEVICE` | `auto` | Whisper inference device (`auto`, `cpu`, `cuda`) |
+| `WHISPER_COMPUTE_TYPE` | `int8` | CTranslate2 compute quantization (`int8`, `float16`, `float32`) |
+| `TESSERACT_PATH` | `""` | Auto-detect `tesseract` on `PATH` or `C:\Program Files\Tesseract-OCR\tesseract.exe` |
+| `AI_WORKERS` | `1` | Worker threads in the isolated `ai_job_manager` queue |
 
 ---
 
@@ -237,11 +267,14 @@ pytest -v
 
 Test coverage (`tests/`):
 - `tests/test_security.py` — Social URL allowlists & flag/SSRF injection rejection, Zip Slip / absolute path / symlink / Zip Bomb protection, magic-byte validation, CSRF enforcement, HTTP security headers / CSP nonce (`media-src 'self' blob:`), and production `SECRET_KEY` fail-fast guard.
-- `tests/test_api.py` — All `40` `GET` routes (`/` + `39` tools), `/api/system-status` schema & cache behavior, standardized `{ status, code, message }` errors (`400`/`403`/`404`/`405`), and end-to-end smoke tests (ZIP create/extract, Pillow image conversion, Organize PDF JSON validation).
+- `tests/test_api.py` — All `44` `GET` routes (`/` + `43` tools), `/api/system-status` schema & cache behavior, standardized `{ status, code, message }` errors (`400`/`403`/`404`/`405`), and end-to-end smoke tests (ZIP create/extract, Pillow image conversion, Organize PDF JSON validation).
 - `tests/test_jobs.py` — `JobManager` task transitions, Telegram-style variable-count completion (`auto_progress=False`), and `cleanup_old_jobs` skipping active job IDs.
 - `tests/test_media.py` — Media Suite routes, `is_audio_file` magic-byte checks, timestamp range validation, and safe mocked FFmpeg argument verification.
 - `tests/test_image_tools.py` — Resize presets (including Pas Foto 300 DPI), EXIF inspection/stripping, text/logo watermarking, and Favicon ZIP pack contents.
 - `tests/test_pdf_tools.py` — Visual PDF Sign upload/apply workflow, safe Page Number templates + cover-page skipping, and Text/Embedded Image extraction.
+- `tests/test_workspace_ux.py` — Tool chaining catalog (`/api/tools/chain-map`), Recent Jobs history & `.job_meta.json` download blocking, and CSRF-protected delete with active-job guard.
+- `tests/test_utils_suite.py` — JSON/CSV/YAML/XML conversions, XXE/Billion Laughs blocking, Image ↔ Base64, and Bulk File Renamer rules/regex safety/dedup.
+- `tests/test_ai_suite.py` — Clean boot without optional AI libs, Whisper/OCR status probes, `503`/`400` validation, and mocked async Whisper + Tesseract OCR workflows.
 
 ---
 
@@ -256,11 +289,11 @@ OmniToolbox/
 │   ├── controllers/             # Route blueprints (main, image, media, pdf, office, zip, social)
 │   ├── services/                # Processing engines & isolated COM worker
 │   ├── utils/                   # validators, file_utils, tool_registry
-│   ├── templates/               # Base shell, reusable macros, and 39 tool pages
+│   ├── templates/               # Base shell, reusable macros, and 43 tool pages
 │   └── static/
 │       ├── css/design-system.css
 │       ├── img/Logo.png
-│       └── js/                  # core/ modules + tool controllers (organize, pdf_sign, media_tools, exif, watermark_add, favicon, social, watermark)
+│       └── js/                  # core/ modules (chain, presets, shell, tool_form, http, toast, icons) + tool scripts
 ├── tests/                       # Automated pytest security & regression suite
 ├── session/                     # Telegram session files (git-ignored)
 ├── tools/                       # Optional local binaries (Real-ESRGAN)
@@ -269,6 +302,7 @@ OmniToolbox/
 ├── setup_realesrgan.py          # Real-ESRGAN installer helper
 ├── setup_telegram.py            # One-time Telegram login helper
 ├── requirements.txt
+├── requirements-ai.txt          # Optional Local AI (faster-whisper, pytesseract)
 ├── requirements-dev.txt
 ├── .env.example
 ├── run.py
@@ -296,7 +330,9 @@ OmniToolbox/
 - [x] Document & PDF Suite (16 tools: images ↔ PDF, merge, split, organize, compress, lock/unlock, watermark, Office ↔ PDF, sign/stamp, page numbers, extract text/images)
 - [x] Archive Utility (2 tools: `.zip`, `.7z`, `.rar` create & safe extract)
 - [x] Social & Scrapers Suite (6 tools: Instagram, YouTube, TikTok, X/Twitter downloaders, X/Twitter scraper, Telegram downloader + `setup_telegram.py`)
-- [x] Custom Light/Dark Design System + `Ctrl+K` Command Palette + `/api/system-status`
+- [x] Dev & Utilities Suite (2 tools: Data Formatter & Base64, Bulk File Renamer)
+- [x] Local AI Suite (2 optional tools: Whisper Transcriber & Subtitles, Tesseract OCR Image & Scanned PDF)
+- [x] Workspace UX (Tool Chaining, Recent Jobs History Drawer, Saved Presets, Custom Light/Dark Design System, `Ctrl+K` Command Palette, `/api/system-status`)
 - [x] Automated `pytest` security & regression test suite
 - [ ] Optional multi-worker external job queue & non-Windows LibreOffice fallback (`P2-06`)
 

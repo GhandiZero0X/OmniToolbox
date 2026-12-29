@@ -404,7 +404,7 @@
         }
         tr.append(metricCell);
 
-        const actionCell = el("td", "ot-col-right");
+        const actionCell = el("td", "ot-col-right ot-col-actions");
         const actionsWrap = el("div", "ot-result-actions");
 
         if (OmniUI.chain) {
@@ -497,13 +497,20 @@
         onProgress: (p) => {
           const total = p.total || 0;
           const pct = total ? (p.done / total) * 100 : 0;
-          setProgress(pct, `Processing ${p.done} of ${total}...`, p.done === 0, `${p.done}/${total}`);
+          const isPct = form.dataset.progressUnit === "percent";
+          const label = isPct ? `Processing (${Math.round(pct)}%)...` : `Processing ${p.done} of ${total}...`;
+          const badge = isPct ? `${Math.round(pct)}%` : `${p.done}/${total}`;
+          setProgress(pct, label, p.done === 0, badge);
         },
       });
       setBusy(false);
       toggleHidden(progressWrap, true);
-      if (pollRes.ok && pollRes.data) renderResults(pollRes.data);
-      else showError(pollRes.error || "Job failed.");
+      if (pollRes.ok && pollRes.data) {
+        renderResults(pollRes.data);
+        form.dispatchEvent(new CustomEvent("toolResult", { detail: pollRes.data }));
+      } else {
+        showError(pollRes.error || "Job failed.");
+      }
       return;
     }
 

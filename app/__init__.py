@@ -72,19 +72,21 @@ def _wants_json() -> bool:
     )
 
 
-def _start_cleanup_daemon(app: Flask, gpu_manager: JobManager, io_manager: JobManager) -> None:
+def _start_cleanup_daemon(app: Flask, managers: list[JobManager]) -> None:
     stop_event = threading.Event()
     folders = [app.config["UPLOAD_FOLDER"], app.config["OUTPUT_FOLDER"]]
     retention = app.config["FILE_RETENTION_MINUTES"]
 
     def _run_cleanup_once(upload_only_age_minutes: int | None = None) -> None:
-        active = gpu_manager.active_job_ids() | io_manager.active_job_ids()
+        active = set()
+        for mgr in managers:
+            active |= mgr.active_job_ids()
         if upload_only_age_minutes is not None:
             cleanup_old_jobs([app.config["UPLOAD_FOLDER"]], upload_only_age_minutes, active_job_ids=active)
         else:
             cleanup_old_jobs(folders, retention, active_job_ids=active)
-        gpu_manager.purge(retention)
-        io_manager.purge(retention)
+        for mgr in managers:
+            mgr.purge(retention)
 
     # Bersihkan sisa uploadyatim saat app baru menyala (aman jika server sebelumnya crash)
     _run_cleanup_once(upload_only_age_minutes=5)
@@ -101,8 +103,8 @@ def _start_cleanup_daemon(app: Flask, gpu_manager: JobManager, io_manager: JobMa
 
     def _shutdown() -> None:
         stop_event.set()
-        gpu_manager.shutdown()
-        io_manager.shutdown()
+        for mgr in managers:
+            mgr.shutdown()
 
     atexit.register(_shutdown)
     app.extensions["cleanup_stop_event"] = stop_event
@@ -137,16 +139,19 @@ def create_app(config_class=Config) -> Flask:
     app.config.setdefault("RATELIMIT_STORAGE_URI", "memory://")
     limiter.init_app(app)
 
-    # Antrean terpisah: GPU (Real-ESRGAN) vs I/O (Telegram, dll) agar tidak saling memblokir
+    # Antrean terpisah: GPU (Real-ESRGAN) vs I/O (Telegram) vs Local AI (Whisper/OCR)
     gpu_manager = JobManager(
         max_workers=app.config["UPSCALE_WORKERS"],
         max_queue=app.config["UPSCALE_MAX_QUEUE"],
     )
     io_manager = JobManager(max_workers=2, max_queue=20)
+    ai_manager = JobManager(max_workers=max(1, app.config["AI_WORKERS"]), max_queue=10)
     app.extensions["job_manager"] = gpu_manager
     app.extensions["io_job_manager"] = io_manager
+    app.extensions["ai_job_manager"] = ai_manager
 
     # Daftarkan controller (routes)
+    from .controllers.ai_controller import bp as ai_bp
     from .controllers.image_controller import bp as image_bp
     from .controllers.main_controller import bp as main_bp
     from .controllers.media_controller import bp as media_bp
@@ -164,9 +169,10 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(office_bp)
     app.register_blueprint(social_bp)
     app.register_blueprint(utils_bp)
+    app.register_blueprint(ai_bp)
 
     if not app.config.get("TESTING"):
-        _start_cleanup_daemon(app, gpu_manager, io_manager)
+        _start_cleanup_daemon(app, [gpu_manager, io_manager, ai_manager])
 
     @app.context_processor
     def inject_globals():

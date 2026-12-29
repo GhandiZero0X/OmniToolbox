@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}OCR Image &amp; Scanned PDF{% endblock %}
+
+{% block content %}
+<div class="ot-page">
+  {{ tool_header(
+    title='OCR Image & Scanned PDF',
+    summary='Recognize printed text in photos or scanned PDFs into copyable TXT/Markdown or selectable Searchable PDFs via local Tesseract OCR.',
+    formats=['PDF', 'PNG', 'JPG', 'TXT', 'MD'],
+    icon_name='scan-text',
+    requires='ocr.available',
+    requires_hint=setup_hint,
+    initially_missing=(not ocr_ready)
+  ) }}
+
+  <form id="tool-form"
+        data-ui="ot"
+        data-poll-ms="1200"
+        action="{{ url_for('ai.ocr_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept="{{ accept }}"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
+
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept=accept,
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop images or scanned PDFs here',
+          hint='PDF (max ' ~ max_pages ~ ' pages), JPG, PNG, WebP, HEIC'
+        ) }}
+
+        <section id="ocr-preview-card" class="ot-panel ot-hidden" aria-live="polite">
+          <div class="ot-code-head">
+            <span>Extracted Text Preview</span>
+            <button type="button" id="copy-ocr-btn" class="ot-btn ot-btn--sm">
+              {{ icon('copy', 13) }}
+              <span>Copy text</span>
+            </button>
+          </div>
+          <pre id="ocr-preview-text" class="ot-code-pre"></pre>
+        </section>
+
+        {{ result_panel(title='OCR outputs', col_metric='Format') }}
+      </div>
+
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">OCR Settings</h2>
+
+          <div class="ot-field">
+            <label for="ocr-language" class="ot-label">Recognition language</label>
+            <select class="ot-select" id="ocr-language" name="language">
+              <option value="eng" selected>English (eng)</option>
+              <option value="ind">Indonesian (ind)</option>
+              <option value="eng+ind">English + Indonesian (eng+ind)</option>
+            </select>
+            <span class="ot-hint">Installed Tesseract language packs from <code class="ot-mono">/api/system-status</code> appear automatically.</span>
+          </div>
+
+          <div class="ot-field">
+            <span class="ot-label">Output mode</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="OCR output mode">
+              <label class="ot-seg-option" for="ocr-mode-text">
+                <input type="radio" id="ocr-mode-text" name="output_mode" value="text" checked>
+                <span class="ot-seg-label">Copyable Text</span>
+              </label>
+              <label class="ot-seg-option" for="ocr-mode-pdf">
+                <input type="radio" id="ocr-mode-pdf" name="output_mode" value="searchable_pdf">
+                <span class="ot-seg-label">Searchable PDF</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="ot-field" data-show-when="ocr-mode-text=text">
+            <label for="text_format" class="ot-label">Text format</label>
+            <select class="ot-select" id="text_format" name="text_format">
+              <option value="txt" selected>Plain text (.txt)</option>
+              <option value="md">Markdown (.md)</option>
+            </select>
+          </div>
+
+          <div class="ot-field">
+            <label for="dpi" class="ot-label">PDF rasterization DPI</label>
+            <select class="ot-select ot-mono" id="dpi" name="dpi">
+              <option value="150">150 DPI (faster)</option>
+              <option value="200" selected>200 DPI (balanced)</option>
+              <option value="300">300 DPI (highest accuracy)</option>
+            </select>
+            <span class="ot-hint">Used when rasterizing scanned PDF pages prior to OCR.</span>
+          </div>
+
+          <div class="ot-note-box">
+            {{ icon('cpu', 15) }}
+            <span>Runs asynchronously page-by-page in the Local AI queue without blocking other suites.</span>
+          </div>
+
+          {{ action_bar(submit_label='Run OCR', submit_icon='scan-text', reset_label='Clear queue') }}
+        </div>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/ai_ocr.js') }}"></script>
+{% endblock %}

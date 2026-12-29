@@ -73,7 +73,7 @@ def delete_recent_job(job_id):
         return error_response("Job ID tidak valid.", 400, "invalid_job_id")
 
     active_ids = set()
-    for key in ("job_manager", "io_job_manager"):
+    for key in ("job_manager", "io_job_manager", "ai_job_manager"):
         mgr = current_app.extensions.get(key)
         if mgr is not None:
             active_ids |= mgr.active_job_ids()
