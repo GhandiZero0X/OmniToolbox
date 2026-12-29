@@ -1,0 +1,6 @@
+# Optional Browser End-to-End (E2E) Test Dependencies for OmniToolbox
+# Install with:
+#   pip install -r requirements-e2e.txt
+#   python -m playwright install chromium
+-r requirements-dev.txt
+playwright>=1.48.0

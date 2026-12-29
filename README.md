@@ -599,11 +599,19 @@ OmniToolbox/
 
 ## Running Tests
 
-Install dev dependencies and run the offline-safe `pytest` suite (mocks external AI/FFmpeg calls so tests finish in seconds without downloading models):
+Install dev dependencies and run the fast offline-safe `pytest` suite (mocks external AI/FFmpeg calls so tests finish in seconds without downloading models or launching a browser):
 
 ```powershell
 pip install -r requirements-dev.txt
-pytest -v
+pytest -v -m "not e2e"
+```
+
+To run the headless Chromium End-to-End (E2E) browser suite (`tests/e2e/`)—which verifies real DOM interactions, `Ctrl+K` navigation, light/dark theme persistence, `EN`/`ID`/`JA` switching, Tool Chaining, Recent Jobs history, `SortableJS` drag-and-drop, canvas signature drawing, and zero CSP violations:
+
+```powershell
+pip install -r requirements-e2e.txt
+python -m playwright install chromium
+pytest -v -m e2e
 ```
 
 | Test Module | Coverage |
