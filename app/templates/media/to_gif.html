@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}Video to GIF / WebP{% endblock %}
+
+{% block content %}
+<div class="ot-page">
+  {{ tool_header(
+    title='Video to GIF / WebP',
+    summary='Convert video clips into crisp two-stage palette GIFs or compact animated WebP loops using local FFmpeg.',
+    formats=['GIF', 'WebP', 'MP4', 'MOV', 'MKV'],
+    icon_name='clapperboard',
+    requires='ffmpeg.available',
+    requires_hint=setup_hint,
+    initially_missing=(not ffmpeg_ready)
+  ) }}
+
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('media.to_gif_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept="{{ accept }}"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
+
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept=accept,
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop video files here or click to browse',
+          hint='MOV, MP4, M4V, AVI, MKV, WebM, 3GP'
+        ) }}
+
+        {{ result_panel(title='Animated outputs', col_metric='Format', show_preview_hint=True) }}
+      </div>
+
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Animation Settings</h2>
+
+          <div class="ot-field">
+            <label for="output_format" class="ot-label">Output format</label>
+            <select class="ot-select" id="output_format" name="output_format">
+              <option value="gif" selected>GIF (two-stage palettegen / paletteuse)</option>
+              <option value="webp">Animated WebP (libwebp, smaller size)</option>
+            </select>
+          </div>
+
+          <div class="ot-field-row">
+            <div class="ot-field">
+              <div class="ot-label-row">
+                <label for="fps" class="ot-label">FPS</label>
+                <span class="ot-badge ot-badge--mono"><output id="fps-val" for="fps">{{ fps_default }}</output></span>
+              </div>
+              <input type="range" class="ot-range" id="fps" name="fps"
+                     min="{{ fps_min }}" max="{{ fps_max }}" step="1" value="{{ fps_default }}" data-output="fps-val">
+            </div>
+
+            <div class="ot-field">
+              <label for="width" class="ot-label">Width (px)</label>
+              <input type="number" class="ot-input ot-mono" id="width" name="width"
+                     min="{{ width_min }}" max="{{ width_max }}" step="10" value="{{ width_default }}">
+            </div>
+          </div>
+
+          <div class="ot-field ot-hidden" id="webp-quality-group" data-show-when="output_format=webp">
+            <div class="ot-label-row">
+              <label for="quality" class="ot-label">WebP quality</label>
+              <span class="ot-badge ot-badge--mono"><output id="quality-val" for="quality">{{ quality_default }}</output>%</span>
+            </div>
+            <input type="range" class="ot-range" id="quality" name="quality"
+                   min="10" max="100" step="5" value="{{ quality_default }}" data-output="quality-val">
+          </div>
+
+          <div class="ot-field">
+            <label for="loop" class="ot-label">Loop behavior</label>
+            <select class="ot-select" id="loop" name="loop">
+              <option value="0" selected>Loop infinitely</option>
+              <option value="1">Play once</option>
+            </select>
+          </div>
+
+          <div class="ot-field-row">
+            <div class="ot-field">
+              <label for="start_time" class="ot-label">Start (optional)</label>
+              <input type="text" class="ot-input ot-mono" id="start_time" name="start_time" placeholder="00:00:00">
+            </div>
+            <div class="ot-field">
+              <label for="end_time" class="ot-label">End (optional)</label>
+              <input type="text" class="ot-input ot-mono" id="end_time" name="end_time" placeholder="Full clip">
+            </div>
+          </div>
+          <span class="ot-hint">Aspect ratio is preserved automatically (<code class="ot-mono">-2</code> height rounding).</span>
+
+          {{ action_bar(submit_label='Generate animation', submit_icon='play', reset_label='Clear queue') }}
+        </div>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}

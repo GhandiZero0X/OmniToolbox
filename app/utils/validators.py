@@ -22,6 +22,10 @@ _HEIF_BRANDS = {
     b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis",
     b"mif1", b"msf1", b"avif", b"avis",
 }
+_M4A_BRANDS = {
+    b"m4a ", b"m4b ", b"m4p ", b"mp41", b"mp42",
+    b"isom", b"iso2", b"iso5", b"dash", b"3gp4", b"3gp5",
+}
 _OLE2_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 _ZIP_MAGICS = (b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")
 _RAR4_MAGIC = b"Rar!\x1a\x07\x00"
@@ -187,4 +191,46 @@ def is_video_file(path) -> bool:
     # MKV / WebM: EBML header
     if header[:4] == b"\x1a\x45\xdf\xa3":
         return True
+    return False
+
+
+def is_audio_file(path) -> bool:
+    """
+    Validasi file audio via magic bytes:
+      - MP3: ID3 tag atau MPEG Layer I/II/III frame sync
+      - WAV: RIFF....WAVE
+      - FLAC: fLaC
+      - OGG: OggS
+      - M4A / AAC: ISO BMFF ftyp brand atau ADTS frame sync
+    """
+    header = _read_header(path, 16)
+    if len(header) < 2:
+        return False
+
+    # FLAC
+    if header.startswith(b"fLaC"):
+        return True
+    # OGG (Vorbis / Opus)
+    if header.startswith(b"OggS"):
+        return True
+    # WAV (RIFF....WAVE)
+    if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WAVE":
+        return True
+    # MP3 with ID3v2 header
+    if header.startswith(b"ID3"):
+        return True
+    # M4A / MP4 audio container (ftyp box at offset 4)
+    if len(header) >= 12 and header[4:8] == b"ftyp" and header[8:12].lower() in _M4A_BRANDS:
+        return True
+    # MPEG Audio frame sync (MP3 / MP2 / MP1) or AAC ADTS frame sync
+    if header[0] == 0xFF and (header[1] & 0xE0) == 0xE0:
+        version_bits = (header[1] & 0x18) >> 3
+        layer_bits = (header[1] & 0x06) >> 1
+        # Valid ADTS AAC: layer == 0 and version in (0=MPEG-4, 2=MPEG-2 -> bit 0 is 0)
+        if layer_bits == 0 and (header[1] & 0xF6) == 0xF0:
+            return True
+        # Valid MPEG audio: version != reserved (1) and layer != reserved (0)
+        if version_bits != 1 and layer_bits != 0:
+            return True
+
     return False

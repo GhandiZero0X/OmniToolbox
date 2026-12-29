@@ -23,7 +23,7 @@
       const eq = expr.indexOf("=");
       if (eq < 1) return;
       const controlId = expr.slice(0, eq).trim();
-      const expected = expr.slice(eq + 1).trim();
+      const expectedList = expr.slice(eq + 1).split(",").map((v) => v.trim()).filter(Boolean);
       const control = document.getElementById(controlId);
       if (!control) return;
 
@@ -31,7 +31,7 @@
         const val = control.type === "checkbox" || control.type === "radio"
           ? (control.checked ? control.value : "")
           : control.value;
-        handler(target, val === expected);
+        handler(target, expectedList.includes(val));
       };
 
       if (control.type === "radio" && control.name) {

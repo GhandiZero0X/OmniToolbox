@@ -268,6 +268,7 @@ def test_security_headers_and_csp_nonce_match_template(client):
 
     csp = resp.headers.get("Content-Security-Policy", "")
     assert "img-src 'self' data: blob:" in csp
+    assert "media-src 'self' blob:" in csp
     assert "connect-src 'self'" in csp
     assert "https://cdn.jsdelivr.net" in csp
     assert "object-src 'none'" in csp
