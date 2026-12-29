@@ -14,6 +14,7 @@ SUITES = [
     {"id": "pdf", "label": "PDF & Docs", "icon": "file-text"},
     {"id": "archive", "label": "Archive", "icon": "archive"},
     {"id": "social", "label": "Social & Scrapers", "icon": "globe"},
+    {"id": "utils", "label": "Dev & Utilities", "icon": "braces"},
 ]
 
 TOOLS = [
@@ -455,6 +456,30 @@ TOOLS = [
         "keywords": "telegram channel group media telethon download t.me",
         "requires": "telegram.ready",
     },
+
+    # ---- Dev & Utilities Suite ----
+    {
+        "id": "utils-data-formatter",
+        "endpoint": "utils.data_formatter_page",
+        "suite": "utils",
+        "name": "Data Formatter & Base64",
+        "short_desc": "Validate, beautify, minify, and convert JSON, CSV, YAML, XML, plus Image ↔ Base64.",
+        "icon": "braces",
+        "formats": ["JSON", "CSV", "YAML", "XML", "B64"],
+        "keywords": "json csv yaml xml format beautify minify convert validate base64 data uri image",
+        "requires": None,
+    },
+    {
+        "id": "utils-bulk-rename",
+        "endpoint": "utils.bulk_rename_page",
+        "suite": "utils",
+        "name": "Bulk File Renamer",
+        "short_desc": "Batch-rename files with live preview, regex replace, case rules, and zero-padded numbering.",
+        "icon": "file-cog",
+        "formats": ["ZIP", "REGEX"],
+        "keywords": "bulk rename batch filename prefix suffix regex numbering snake kebab ubah nama",
+        "requires": None,
+    },
 ]
 
 _IMG_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"]
@@ -499,6 +524,8 @@ _ACCEPTS_BY_ENDPOINT = {
     "pdf.extract_page": _PDF_EXTS,
     "zip.folder_page": ["*"],
     "zip.extract_page": _ARCHIVE_EXTS,
+    "utils.data_formatter_page": [".json", ".csv", ".yaml", ".yml", ".xml"],
+    "utils.bulk_rename_page": ["*"],
 }
 
 for _tool in TOOLS:

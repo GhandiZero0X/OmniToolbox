@@ -33,5 +33,9 @@ Telethon>=1.36.0
 py7zr>=0.21.0
 rarfile>=4.1
 
+# ===== Dev & Utilities =====
+PyYAML>=6.0,<7
+defusedxml>=0.7.1,<1
+
 # ===== Production server (Linux/Docker saja) =====
 gunicorn>=22.0; sys_platform != "win32"

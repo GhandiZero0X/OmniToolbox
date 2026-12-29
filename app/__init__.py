@@ -153,6 +153,7 @@ def create_app(config_class=Config) -> Flask:
     from .controllers.office_controller import bp as office_bp
     from .controllers.pdf_controller import bp as pdf_bp
     from .controllers.social_controller import bp as social_bp
+    from .controllers.utils_controller import bp as utils_bp
     from .controllers.zip_controller import bp as zip_bp
 
     app.register_blueprint(main_bp)
@@ -162,6 +163,7 @@ def create_app(config_class=Config) -> Flask:
     app.register_blueprint(media_bp)
     app.register_blueprint(office_bp)
     app.register_blueprint(social_bp)
+    app.register_blueprint(utils_bp)
 
     if not app.config.get("TESTING"):
         _start_cleanup_daemon(app, gpu_manager, io_manager)

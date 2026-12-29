@@ -2794,3 +2794,166 @@ html.ot-sidebar-collapsed .ot-content-wrap {
   height: 30px;
   font-size: 12px;
 }
+
+/* ============================================================================
+ * Dev & Utilities Suite: Data Formatter Editors & Bulk Rename Preview Table
+ * ========================================================================== */
+.ot-mode-switch {
+  display: inline-flex;
+  margin-bottom: 14px;
+}
+
+.ot-data-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.ot-data-toolbar-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.ot-data-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.ot-split-editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .ot-split-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ot-editor-pane {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.ot-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+}
+
+.ot-editor-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ot-editor-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ot-code-textarea {
+  width: 100%;
+  min-height: 360px;
+  resize: vertical;
+  border: none;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  box-sizing: border-box;
+}
+
+.ot-code-textarea:focus {
+  outline: none;
+}
+
+.ot-code-textarea--sm {
+  min-height: 150px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.ot-editor-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.ot-b64-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .ot-b64-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ot-b64-preview-box {
+  min-height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-top: 10px;
+}
+
+.ot-b64-preview-img {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  display: block;
+}
+
+.ot-rename-table-wrap {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.ot-rename-changed {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.ot-rename-collision {
+  color: var(--status-warn);
+  font-weight: 600;
+}
