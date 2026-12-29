@@ -502,6 +502,7 @@
 
     if (res.ok && res.data && res.data.results) {
       renderResults(res.data);
+      form.dispatchEvent(new CustomEvent("toolResult", { detail: res.data }));
       files = [];
       renderFileList();
     } else {

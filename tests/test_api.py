@@ -9,7 +9,7 @@ from app.utils.tool_registry import TOOLS
 
 def test_all_get_routes_return_200(app, client):
     endpoints = ["main.index"] + [tool["endpoint"] for tool in TOOLS]
-    assert len(endpoints) == 33
+    assert len(endpoints) == 37
 
     with app.test_request_context():
         urls = [url_for(ep) for ep in endpoints]

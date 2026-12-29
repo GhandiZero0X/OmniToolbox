@@ -2135,3 +2135,177 @@ html.ot-sidebar-collapsed .ot-content-wrap {
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+/* ============================================================================
+ * Image Suite Batch Extensions: Resize, EXIF, Watermark Adder & Favicon Pack
+ * ========================================================================== */
+.ot-check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ot-check-row input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+}
+
+.ot-exif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ot-exif-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.ot-exif-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+}
+
+.ot-exif-item-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.ot-exif-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ot-exif-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.ot-exif-table th,
+.ot-exif-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ot-exif-table tr:last-child th,
+.ot-exif-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ot-exif-table th {
+  width: 130px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.ot-exif-table td {
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.ot-wm-frame {
+  position: relative;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.ot-wm-canvas {
+  max-width: 100%;
+  max-height: 400px;
+  display: block;
+  border-radius: 3px;
+  border: 1px solid var(--border-subtle);
+}
+
+.ot-favicon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.ot-favicon-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ot-favicon-canvas {
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  display: block;
+}
+
+.ot-favicon-tab-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 8px 8px 0 0;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  font-size: 12px;
+  color: var(--text-primary);
+  max-width: 240px;
+}
+
+.ot-code-wrap {
+  margin-top: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+}
+
+.ot-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.ot-code-pre {
+  margin: 0;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  overflow-x: auto;
+  white-space: pre;
+}

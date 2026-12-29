@@ -4,7 +4,7 @@ from functools import partial
 from flask import Blueprint, current_app, jsonify, render_template, request, url_for
 
 from ..extensions import limiter
-from ..services import image_service, upscale_service, watermark_service, bg_service
+from ..services import image_service, image_tools_service, upscale_service, watermark_service, bg_service
 from ..services.job_service import Job
 from ..utils.file_utils import merge_results, save_uploaded_files
 from .helpers import (
@@ -176,6 +176,7 @@ def watermark_process():
     return build_job_response(job_id, results, output_dir, show_savings=False, previews=True)
 
 
+
 # ---------------------------------------------------------
 # Upscale foto (Real-ESRGAN) - berjalan di latar belakang
 # ---------------------------------------------------------
@@ -334,3 +335,266 @@ def remove_bg_process():
 
     results = merge_results(entries, processed)
     return build_job_response(job_id, results, output_dir, show_savings=False, previews=True)
+
+
+# ---------------------------------------------------------
+# 1. Batch Resize & Crop Preset
+# ---------------------------------------------------------
+
+@bp.get("/resize")
+def resize_page():
+    context = _page_context()
+    context.update(
+        presets=image_tools_service.RESIZE_PRESETS,
+        min_dim=image_tools_service.MIN_DIM,
+        max_dim=image_tools_service.MAX_DIM,
+    )
+    return render_template("image/resize.html", **context)
+
+
+@bp.post("/resize/process")
+@limiter.limit("20 per minute")
+def resize_process():
+    cfg = current_app.config
+    files, error = get_upload_files()
+    if error:
+        return error_response(error, 400)
+
+    mode = request.form.get("mode", "pixels")
+    if mode not in image_tools_service.RESIZE_MODES:
+        return error_response("Mode resize tidak valid.", 400)
+
+    fit = request.form.get("fit", "cover")
+    if fit not in image_tools_service.RESIZE_FIT_MODES:
+        fit = "cover"
+
+    output_format = request.form.get("output_format", "keep")
+    if output_format not in image_tools_service.RESIZE_OUTPUT_FORMATS:
+        output_format = "keep"
+
+    raw_w = (request.form.get("width") or "").strip()
+    raw_h = (request.form.get("height") or "").strip()
+    width = int(_form_number("width", 1080, image_tools_service.MIN_DIM, image_tools_service.MAX_DIM)) if raw_w else None
+    height = int(_form_number("height", 1080, image_tools_service.MIN_DIM, image_tools_service.MAX_DIM)) if raw_h else None
+
+    opts = image_tools_service.ResizeOptions(
+        mode=mode,
+        width=width,
+        height=height,
+        keep_aspect=request.form.get("keep_aspect") in ("1", "true", "on", "yes"),
+        percent=int(_form_number("percent", 50, 10, 200)),
+        preset=request.form.get("preset", "1:1") if request.form.get("preset") in image_tools_service.RESIZE_PRESETS else "1:1",
+        fit=fit,
+        bg_color=image_tools_service.sanitize_hex_color(request.form.get("bg_color"), "#ffffff"),
+        output_format=output_format,
+        quality=image_service.clamp_quality(request.form.get("quality"), default=90),
+    )
+
+    job_id, upload_dir, output_dir = new_job_dirs()
+    try:
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
+        valid_entries = [e for e in entries if e["path"] is not None]
+        processed = image_tools_service.resize_images(
+            valid_entries, output_dir, opts, cfg["IMAGE_WORKERS"]
+        )
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    results = merge_results(entries, processed)
+    return build_job_response(job_id, results, output_dir, show_savings=False, previews=True)
+
+
+# ---------------------------------------------------------
+# 2. EXIF & Metadata Stripper
+# ---------------------------------------------------------
+
+@bp.get("/exif")
+def exif_page():
+    return render_template("image/exif.html", **_page_context())
+
+
+@bp.post("/exif/inspect")
+@limiter.limit("30 per minute")
+def exif_inspect():
+    files, error = get_upload_files()
+    if error:
+        return error_response(error, 400)
+
+    _job_id, upload_dir, output_dir = new_job_dirs()
+    try:
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
+        items = []
+        for entry in entries:
+            if entry["path"] is None:
+                items.append({
+                    "name": entry["original_name"],
+                    "status": "failed",
+                    "error": entry["error"] or "File gambar tidak valid.",
+                })
+            else:
+                items.append(image_tools_service.inspect_exif(entry["path"], entry["original_name"]))
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        shutil.rmtree(output_dir, ignore_errors=True)
+
+    return jsonify(status="ok", items=items)
+
+
+@bp.post("/exif/process")
+@limiter.limit("20 per minute")
+def exif_process():
+    cfg = current_app.config
+    files, error = get_upload_files()
+    if error:
+        return error_response(error, 400)
+
+    quality = image_service.clamp_quality(request.form.get("quality"), default=95)
+    job_id, upload_dir, output_dir = new_job_dirs()
+    try:
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
+        valid_entries = [e for e in entries if e["path"] is not None]
+        processed = image_tools_service.strip_exif_many(
+            valid_entries, output_dir, quality, cfg["IMAGE_WORKERS"]
+        )
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    results = merge_results(entries, processed)
+    return build_job_response(job_id, results, output_dir, show_savings=True, previews=True)
+
+
+# ---------------------------------------------------------
+# 3. Image Watermark Adder (Text / Logo)
+# ---------------------------------------------------------
+
+@bp.get("/watermark-add")
+def watermark_add_page():
+    return render_template("image/watermark_add.html", **_page_context())
+
+
+@bp.post("/watermark-add/process")
+@limiter.limit("10 per minute")
+def watermark_add_process():
+    cfg = current_app.config
+    files, error = get_upload_files()
+    if error:
+        return error_response(error, 400)
+
+    mode = request.form.get("mode", "text")
+    if mode not in image_tools_service.WATERMARK_MODES:
+        return error_response("Mode watermark tidak valid.", 400)
+
+    position = request.form.get("position", "bottom-right")
+    if position not in image_tools_service.WATERMARK_POSITIONS:
+        position = "bottom-right"
+
+    output_format = request.form.get("output_format", "keep")
+    if output_format not in image_tools_service.RESIZE_OUTPUT_FORMATS:
+        output_format = "keep"
+
+    logo_upload = request.files.get("logo_file") if mode == "logo" else None
+    if mode == "logo" and (not logo_upload or not logo_upload.filename):
+        return error_response("Pilih file logo (PNG/WebP/JPG) terlebih dahulu.", 400)
+
+    job_id, upload_dir, output_dir = new_job_dirs()
+    try:
+        logo_path = None
+        if mode == "logo" and logo_upload is not None:
+            logo_entries = save_uploaded_files(
+                [logo_upload], upload_dir / "logo",
+                {".png", ".webp", ".jpg", ".jpeg"},
+                validator=image_service.is_image_file,
+            )
+            if not logo_entries or logo_entries[0]["path"] is None:
+                msg = logo_entries[0]["error"] if logo_entries else "File logo tidak valid."
+                return error_response(msg, 400, "invalid_logo")
+            logo_path = logo_entries[0]["path"]
+
+        opts = image_tools_service.WatermarkAddOptions(
+            mode=mode,
+            text=request.form.get("text", "© OmniToolbox"),
+            font_scale=int(_form_number("font_scale", 100, 25, 250)),
+            text_color=image_tools_service.sanitize_hex_color(request.form.get("text_color"), "#ffffff"),
+            opacity=int(_form_number("opacity", 60, 5, 100)),
+            position=position,
+            margin=int(_form_number("margin", 24, 0, 200)),
+            logo_path=logo_path,
+            logo_scale=int(_form_number("logo_scale", 20, 5, 60)),
+            output_format=output_format,
+            quality=image_service.clamp_quality(request.form.get("quality"), default=92),
+        )
+
+        entries = save_uploaded_files(
+            files, upload_dir / "images", image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
+        valid_entries = [e for e in entries if e["path"] is not None]
+        processed = image_tools_service.apply_watermarks(
+            valid_entries, output_dir, opts, cfg["IMAGE_WORKERS"]
+        )
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    results = merge_results(entries, processed)
+    return build_job_response(job_id, results, output_dir, show_savings=False, previews=True)
+
+
+# ---------------------------------------------------------
+# 4. Favicon & App Icon Generator
+# ---------------------------------------------------------
+
+@bp.get("/favicon")
+def favicon_page():
+    ctx = _page_context()
+    ctx["max_files"] = 1
+    return render_template("image/favicon.html", **ctx)
+
+
+@bp.post("/favicon/process")
+@limiter.limit("10 per minute")
+def favicon_process():
+    files, error = get_upload_files(1)
+    if error:
+        return error_response(error, 400)
+
+    fit_mode = request.form.get("fit_mode", "cover")
+    bg_mode = request.form.get("bg_mode", "transparent")
+    bg_color = image_tools_service.sanitize_hex_color(request.form.get("bg_color"), "#ffffff")
+    app_name = request.form.get("app_name", "OmniToolbox App")
+    theme_color = image_tools_service.sanitize_hex_color(request.form.get("theme_color"), "#2563eb")
+
+    job_id, upload_dir, output_dir = new_job_dirs()
+    snippet = ""
+    try:
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
+        valid_entries = [e for e in entries if e["path"] is not None]
+        processed = []
+        for entry in valid_entries:
+            res = image_tools_service.generate_favicon_pack(
+                entry["path"], output_dir, entry["original_name"],
+                fit_mode=fit_mode, bg_mode=bg_mode, bg_color=bg_color,
+                app_name=app_name, theme_color=theme_color,
+            )
+            if res.get("snippet"):
+                snippet = res.pop("snippet")
+            processed.append(res)
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    results = merge_results(entries, processed)
+    payload = build_job_payload(job_id, results, output_dir, show_savings=False)
+    if snippet:
+        payload["snippet"] = snippet
+    return jsonify(payload)

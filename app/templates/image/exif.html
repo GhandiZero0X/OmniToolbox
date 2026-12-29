@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}EXIF &amp; Metadata Stripper{% endblock %}
+
+{% block content %}
+<div class="ot-page">
+  {{ tool_header(
+    title='EXIF & Metadata Stripper',
+    summary='Inspect camera, lens, date, and GPS location tags embedded in images, then strip all EXIF, GPS, IPTC, and XMP metadata in one click.',
+    formats=['JPG', 'PNG', 'WebP', 'HEIC'],
+    icon_name='shield-off'
+  ) }}
+
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('image.exif_process') }}"
+        data-inspect-url="{{ url_for('image.exif_inspect') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept="{{ accept }}"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
+
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept=accept,
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop images to inspect metadata',
+          hint='HEIC, HEIF, JPG, JPEG, PNG, WebP'
+        ) }}
+
+        <section id="exif-inspect-panel" class="ot-panel ot-hidden" aria-live="polite">
+          <div class="ot-panel-title">
+            <span>Metadata Inspection</span>
+            <span id="exif-status" class="ot-badge ot-badge--mono">Waiting</span>
+          </div>
+          <div id="exif-list" class="ot-exif-list"></div>
+        </section>
+
+        {{ result_panel(title='Cleaned images', col_metric='Saved', show_preview_hint=True) }}
+      </div>
+
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Privacy Strip</h2>
+
+          <div class="ot-note-box">
+            {{ icon('info', 15) }}
+            <span>Images are visually auto-oriented via EXIF orientation first, then rebuilt from raw pixels so zero EXIF, GPS, IPTC, XMP, or comment chunks remain.</span>
+          </div>
+
+          <div class="ot-field">
+            <div class="ot-label-row">
+              <label for="quality" class="ot-label">JPG / WebP re-save quality</label>
+              <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">95</output>%</span>
+            </div>
+            <input type="range" class="ot-range" id="quality" name="quality"
+                   min="70" max="100" step="5" value="95" data-output="quality-value">
+            <span class="ot-hint">PNG files remain lossless automatically.</span>
+          </div>
+
+          {{ action_bar(submit_label='Strip All Metadata', submit_icon='shield-off', reset_label='Clear queue') }}
+        </div>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/exif.js') }}"></script>
+{% endblock %}
