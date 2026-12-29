@@ -246,14 +246,14 @@ def test_magic_byte_validators_accept_real_files(tmp_path):
 # 4. CSRF, security headers, CSP nonce, ProxyFix & production SECRET_KEY guard
 # ---------------------------------------------------------------------------
 def test_csrf_enforced_on_post_endpoints(client, csrf_headers):
-    no_csrf = client.post("/media/convert/process", data={"target": "mp4"})
+    no_csrf = client.post("/image/convert/process", data={"target_format": "jpg"})
     assert no_csrf.status_code == 403
     body = no_csrf.get_json()
     assert body["status"] == "error"
     assert body["code"] == "csrf_error"
     assert body["message"]
 
-    with_csrf = client.post("/media/convert/process", headers=csrf_headers, data={"target": "mp4"})
+    with_csrf = client.post("/image/convert/process", headers=csrf_headers, data={"target_format": "jpg"})
     # Passes CSRF; fails only because no files were uploaded (400)
     assert with_csrf.status_code == 400
     assert with_csrf.get_json()["code"] == "bad_request"
