@@ -131,6 +131,21 @@ Runs the Image suite (except Real-ESRGAN), most PDF tools, Archive (`.zip`/`.7z`
    Open **http://127.0.0.1:5000** in your browser.
    *(On Windows, `run.py` uses `use_reloader=False` so temporary files written under `uploads/` or `outputs/` never restart Flask mid-job.)*
 
+### Run with Docker (GitHub Packages)
+
+Run OmniToolbox immediately without installing Python or system binaries locally:
+
+```bash
+docker pull ghcr.io/ghandizero0x/omnitoolbox:latest
+docker run -d -p 5000:5000 ghcr.io/ghandizero0x/omnitoolbox:latest
+```
+
+Open **http://127.0.0.1:5000**.
+
+- A strong random `SECRET_KEY` is auto-generated on startup when omitted; pass `-e SECRET_KEY=<random-hex>` to keep sessions persistent across restarts.
+- The container includes FFmpeg, Ghostscript, LibreOffice headless (for Word/Excel/PowerPoint → PDF), Tesseract OCR (`eng` + `ind`), and 7-Zip.
+- To include optional local AI packages (`faster-whisper`, `pytesseract`) when building from source: `docker build --build-arg INSTALL_AI=1 -t omnitoolbox:ai .`.
+
 ---
 
 ### Stage B — Full Feature Parity Setup (Optional Engines)
@@ -641,8 +656,9 @@ pytest -v
 - [x] Dev & Utilities Suite (2 tools)
 - [x] Local AI Suite (2 optional tools: Whisper & Tesseract OCR)
 - [x] Workspace UX (Tool Chaining, Recent Jobs Drawer, Saved Presets, `Ctrl+K` Palette, Light/Dark Design System, `/api/system-status`)
-- [x] Automated `pytest` security & regression test suite (`176` tests)
-- [ ] Optional multi-worker external job queue & non-Windows LibreOffice fallback (`P2-06`)
+- [x] Automated `pytest` security & regression test suite
+- [x] Linux LibreOffice headless fallback (`P2-06`) & GHCR Docker image
+- [ ] Optional multi-worker external job queue
 
 ---
 

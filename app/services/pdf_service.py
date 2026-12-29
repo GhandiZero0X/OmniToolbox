@@ -2,6 +2,7 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -404,20 +405,20 @@ def render_pdfs(entries, output_dir, dpi: int, fmt: str, quality: int,
 WORD_INPUT_EXTENSIONS = {".docx"}   # .doc lama tidak didukung docx2pdf
 
 WORD_SETUP_HINT = (
-    "Microsoft Word tidak terdeteksi. Fitur ini membutuhkan Microsoft Word terinstall & teraktivasi "
-    "serta paket pywin32 pada Windows."
+    "Microsoft Word (Windows) atau LibreOffice headless (soffice) di Linux/Docker tidak terdeteksi. "
+    "Install Microsoft Word + pywin32 di Windows, atau paket LibreOffice di Linux."
 )
 
 
 def is_word_via_com_available() -> bool:
-    """Cek apakah Microsoft Word terpasang & bisa dipakai via COM (Windows)."""
-    if os.name != "nt":
-        return False
+    """Cek apakah konverter Word -> PDF tersedia (COM di Windows, LibreOffice di non-Windows)."""
+    if sys.platform != "win32":
+        return office_service.find_libreoffice() is not None
     return office_service.check_office_apps()["word"]
 
 
 def word_to_pdf(path, output_dir, original_name: str, timeout: int = 120) -> dict:
-    """Konversi satu .docx ke PDF via Microsoft Word (subprocess terisolasi + timeout)."""
+    """Konversi satu .docx ke PDF (Word COM di Windows, LibreOffice headless di non-Windows)."""
     path, output_dir = Path(path), Path(output_dir)
     result = {"name": original_name, "status": "failed", "error": None}
 

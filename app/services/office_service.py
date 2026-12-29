@@ -1,11 +1,14 @@
 import io
 import logging
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 from pathlib import Path
 
+from ..utils.file_utils import safe_filename
 from ..utils.validators import is_excel_file, is_ppt_file  # noqa: F401 - re-exported
 
 logger = logging.getLogger("omnitoolbox.office")
@@ -18,9 +21,18 @@ PPT_EXTENSIONS = {".ppt", ".pptx"}
 COM_LOCK = threading.Lock()
 
 OFFICE_SETUP_HINT = (
-    "Microsoft Office (Word/Excel/PowerPoint) tidak terdeteksi. "
-    "Fitur ini membutuhkan aplikasi Office yang terinstall di Windows."
+    "Microsoft Office (Word/Excel/PowerPoint) di Windows atau LibreOffice headless (soffice) "
+    "di Linux/Docker tidak terdeteksi."
 )
+
+
+def find_libreoffice() -> str | None:
+    """Cari executable LibreOffice headless (`soffice` / `libreoffice`) di PATH."""
+    for candidate in ("soffice", "libreoffice"):
+        found = shutil.which(candidate)
+        if found:
+            return found
+    return None
 
 
 def _has_win32com() -> bool:
@@ -46,17 +58,33 @@ def _prog_id_registered(prog_id: str) -> bool:
 
 
 def check_office_apps() -> dict:
-    """Cek ringan (via registry Windows, tanpa spawn COM) ketersediaan aplikasi Office."""
-    pywin32_ok = _has_win32com()
-    word_ok = pywin32_ok and _prog_id_registered("Word.Application")
-    excel_ok = pywin32_ok and _prog_id_registered("Excel.Application")
-    ppt_ok = pywin32_ok and _prog_id_registered("PowerPoint.Application")
+    """Cek ringan ketersediaan engine Office (COM di Windows, LibreOffice headless di non-Windows)."""
+    if sys.platform == "win32":
+        pywin32_ok = _has_win32com()
+        word_ok = pywin32_ok and _prog_id_registered("Word.Application")
+        excel_ok = pywin32_ok and _prog_id_registered("Excel.Application")
+        ppt_ok = pywin32_ok and _prog_id_registered("PowerPoint.Application")
+        available = word_ok or excel_ok or ppt_ok
+        return {
+            "pywin32": pywin32_ok,
+            "libreoffice": None,
+            "engine": "com" if available else None,
+            "word": word_ok,
+            "excel": excel_ok,
+            "powerpoint": ppt_ok,
+            "available": available,
+        }
+
+    soffice_path = find_libreoffice()
+    lo_ok = soffice_path is not None
     return {
-        "pywin32": pywin32_ok,
-        "word": word_ok,
-        "excel": excel_ok,
-        "powerpoint": ppt_ok,
-        "available": word_ok or excel_ok or ppt_ok,
+        "pywin32": False,
+        "libreoffice": soffice_path,
+        "engine": "libreoffice" if lo_ok else None,
+        "word": lo_ok,
+        "excel": lo_ok,
+        "powerpoint": lo_ok,
+        "available": lo_ok,
     }
 
 
@@ -78,11 +106,105 @@ def _kill_pid(pid: int) -> None:
         pass
 
 
+def _sanitize_office_filename(name: str, suffix: str) -> str:
+    cleaned = safe_filename(name, fallback="document").lstrip("-")
+    stem = Path(cleaned).stem.lstrip("-.")
+    ext = suffix.lower() if suffix else Path(cleaned).suffix.lower()
+    if not stem:
+        stem = "document"
+    return f"{stem}{ext}"
+
+
+def run_libreoffice(kind: str, input_path: Path, output_path: Path, timeout: int = 120) -> tuple[bool, str | None]:
+    """
+    Konversi dokumen (.docx, .xls/.xlsx, .ppt/.pptx) ke PDF via LibreOffice headless.
+    Digunakan sebagai fallback di platform non-Windows (Linux/Docker/macOS).
+    """
+    soffice = find_libreoffice()
+    if not soffice:
+        return False, OFFICE_SETUP_HINT
+
+    src = Path(input_path).resolve()
+    dst = Path(output_path).resolve()
+    output_dir = dst.parent
+    output_dir.mkdir(parents=True, exist_ok=True)
+    dst.unlink(missing_ok=True)
+
+    safe_name = _sanitize_office_filename(src.name, src.suffix)
+    produced: Path | None = None
+
+    with COM_LOCK, tempfile.TemporaryDirectory(prefix="omni_lo_") as tmp_dir:
+        try:
+            if src.name == safe_name:
+                target_input = src
+            else:
+                target_input = Path(tmp_dir) / safe_name
+                shutil.copy2(src, target_input)
+
+            produced = output_dir / f"{target_input.stem}.pdf"
+            if produced != dst:
+                produced.unlink(missing_ok=True)
+
+            cmd = [
+                soffice,
+                "--headless",
+                "--nologo",
+                "--nofirststartwizard",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                str(output_dir),
+                str(target_input),
+            ]
+            subprocess.run(
+                cmd,
+                shell=False,
+                timeout=timeout,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+            if not produced.exists() or produced.stat().st_size == 0:
+                produced.unlink(missing_ok=True)
+                logger.warning("LibreOffice (%s) tidak menghasilkan PDF valid untuk %s", kind, safe_name)
+                return False, f"Gagal mengonversi dokumen {kind.title()}. Pastikan file tidak rusak atau berpassword."
+
+            if produced != dst:
+                shutil.move(str(produced), str(dst))
+
+            return True, None
+        except subprocess.TimeoutExpired:
+            if produced is not None:
+                produced.unlink(missing_ok=True)
+            dst.unlink(missing_ok=True)
+            logger.warning("LibreOffice (%s) timeout setelah %ss untuk %s", kind, timeout, safe_name)
+            return False, f"Proses konversi {kind.title()} melebihi batas waktu ({timeout} detik)."
+        except subprocess.CalledProcessError as exc:
+            if produced is not None:
+                produced.unlink(missing_ok=True)
+            dst.unlink(missing_ok=True)
+            stderr = (exc.stderr or "")[:300]
+            logger.warning("LibreOffice (%s) gagal (code=%s): %s", kind, exc.returncode, stderr)
+            return False, f"Gagal mengonversi dokumen {kind.title()}. Pastikan file tidak rusak atau berpassword."
+        except Exception as exc:  # noqa: BLE001
+            if produced is not None:
+                produced.unlink(missing_ok=True)
+            dst.unlink(missing_ok=True)
+            logger.exception("Error menjalankan LibreOffice (%s): %s", kind, exc)
+            return False, f"Gagal menjalankan konversi {kind.title()}."
+
+
 def run_office_com(kind: str, input_path: Path, output_path: Path, timeout: int = 120) -> tuple[bool, str | None]:
     """
-    Jalankan konversi Office COM di subprocess terisolasi dengan lock global + timeout.
+    Jalankan konversi Office -> PDF.
+    - Windows (`sys.platform == "win32"`): COM worker terisolasi dengan lock global + timeout.
+    - Non-Windows: fallback ke LibreOffice headless (`soffice` / `libreoffice`).
     Mengembalikan (sukses, pesan_error_aman).
     """
+    if sys.platform != "win32":
+        return run_libreoffice(kind, input_path, output_path, timeout=timeout)
+
     src = Path(input_path).resolve()
     dst = Path(output_path).resolve()
     dst.unlink(missing_ok=True)

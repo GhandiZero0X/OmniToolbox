@@ -1,0 +1,37 @@
+# Version control & CI
+.git
+.github
+
+# Python virtual environments & caches
+venv
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+
+# Tests & docs
+tests
+docs
+AUDIT_REPORT*.md
+
+# Runtime data & local state
+uploads/*
+outputs/*
+!uploads/.gitkeep
+!outputs/.gitkeep
+legacy
+tools
+
+# Secrets & sessions
+.env
+cookies*.txt
+session
+*.session*
+
+# Editor & OS files
+.vscode
+.idea
+.DS_Store
+Thumbs.db

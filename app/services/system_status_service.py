@@ -67,6 +67,10 @@ def _build_status(config) -> dict:
                 "path": gs_path,
             },
             "ms_office": office,
+            "libreoffice": {
+                "available": office.get("libreoffice") is not None,
+                "path": office.get("libreoffice"),
+            },
             "winrar": {
                 "create_rar": winrar_exe is not None,
                 "extract_rar": unrar_tool is not None,
