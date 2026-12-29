@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import shutil
 import time
@@ -159,16 +160,26 @@ def write_job_meta(
     tool_endpoint: str,
     files: list[dict],
     zip_url: str | None = None,
+    elapsed_seconds: float | None = None,
 ) -> None:
     """Tulis metadata ringkas job ke .job_meta.json untuk fitur Recent Jobs."""
     output_dir = Path(output_dir)
     if not output_dir.is_dir():
         return
+    normalized_elapsed = None
+    if elapsed_seconds is not None and not isinstance(elapsed_seconds, bool):
+        try:
+            parsed = float(elapsed_seconds)
+            if math.isfinite(parsed) and parsed >= 0:
+                normalized_elapsed = round(parsed, 2)
+        except (TypeError, ValueError):
+            normalized_elapsed = None
     meta = {
         "job_id": job_id,
         "tool_name": tool_name or "OmniToolbox",
         "tool_endpoint": tool_endpoint or "",
         "created_at": time.time(),
+        "elapsed_seconds": normalized_elapsed,
         "files": files,
         "zip_url": zip_url,
     }
@@ -218,6 +229,7 @@ def list_recent_jobs(
         created_at = None
         tool_name = "Recent Job"
         tool_endpoint = ""
+        elapsed_seconds = None
         files_list: list[dict] = []
         zip_url = None
 
@@ -226,6 +238,14 @@ def list_recent_jobs(
                 created_at = float(meta.get("created_at") or 0)
             except (TypeError, ValueError):
                 created_at = 0.0
+            raw_elapsed = meta.get("elapsed_seconds")
+            if raw_elapsed is not None and not isinstance(raw_elapsed, bool):
+                try:
+                    parsed_elapsed = float(raw_elapsed)
+                    if math.isfinite(parsed_elapsed) and parsed_elapsed >= 0:
+                        elapsed_seconds = round(parsed_elapsed, 2)
+                except (TypeError, ValueError):
+                    elapsed_seconds = None
             tool_name = str(meta.get("tool_name") or "Recent Job")[:80]
             tool_endpoint = str(meta.get("tool_endpoint") or "")[:80]
             raw_zip = meta.get("zip_url")
@@ -285,6 +305,7 @@ def list_recent_jobs(
             "tool_endpoint": tool_endpoint,
             "created_at": round(created_at, 3),
             "expires_in_seconds": expires_in,
+            "elapsed_seconds": elapsed_seconds,
             "files": files_list,
             "zip_url": zip_url,
         })

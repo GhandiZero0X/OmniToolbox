@@ -235,7 +235,9 @@ def telegram_status(job_id):
         return error_response("Proses tidak ditemukan atau sudah kedaluwarsa.", 404, "not_found")
 
     if job.state != "done":
-        return jsonify(state="running", done=job.done, total=job.total)
+        return jsonify(job.to_dict())
 
-    payload = build_job_payload(job_id, job.final_results(), job.output_dir, show_savings=False)
+    payload = build_job_payload(
+        job_id, job.final_results(), job.output_dir, show_savings=False, elapsed_seconds=job.elapsed_seconds
+    )
     return jsonify(state="done", **payload)

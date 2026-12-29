@@ -33,7 +33,19 @@ class Job:
         self.processed = []
         self.state = "running"          # running | done
         self.created = time.time()
+        self.started_at = time.perf_counter()
         self.finished = None
+        self.elapsed_seconds: float | None = None
+
+    def to_dict(self) -> dict:
+        """Representasi ringkas status job untuk endpoint polling."""
+        return {
+            "job_id": self.id,
+            "state": self.state,
+            "done": self.done,
+            "total": self.total,
+            "elapsed_seconds": self.elapsed_seconds,
+        }
 
     def final_results(self) -> list:
         """Hasil akhir sesuai urutan upload, atau list hasil langsung bila entries=None."""
@@ -118,6 +130,9 @@ class JobManager:
             except Exception:  # noqa: BLE001
                 pass
         with self._lock:
+            raw_elapsed = max(0.0, time.perf_counter() - job.started_at)
+            rounded_elapsed = round(raw_elapsed, 2)
+            job.elapsed_seconds = 0.01 if raw_elapsed > 0 and rounded_elapsed == 0.0 else rounded_elapsed
             job.finished = time.time()
             job.state = "done"   # state diubah terakhir: saat 'done', semua file sudah siap
 

@@ -22,6 +22,8 @@ def test_job_manager_completes_standard_tasks(tmp_path):
             {"original_name": "b.txt", "path": None, "error": "Unsupported"},
         ]
         job = Job("1" * 32, entries=entries, output_dir=tmp_path, total=1, auto_progress=True)
+        assert job.to_dict()["elapsed_seconds"] is None
+        assert job.to_dict()["state"] == "running"
         assert job.id in manager.active_job_ids() or manager.get(job.id) is None
 
         manager.submit(
@@ -31,6 +33,11 @@ def test_job_manager_completes_standard_tasks(tmp_path):
         assert _wait_until_done(job)
         assert job.done == 1
         assert job.id not in manager.active_job_ids()
+        assert isinstance(job.elapsed_seconds, float)
+        assert job.elapsed_seconds > 0
+        job_dict = job.to_dict()
+        assert job_dict["state"] == "done"
+        assert job_dict["elapsed_seconds"] == job.elapsed_seconds
 
         final = job.final_results()
         assert len(final) == 2
@@ -63,6 +70,9 @@ def test_job_manager_telegram_style_variable_count_finishes_cleanly(tmp_path):
         assert job.state == "done"
         assert job.done == 3
         assert job.total == 3
+        assert isinstance(job.elapsed_seconds, float)
+        assert job.elapsed_seconds > 0
+        assert job.to_dict()["elapsed_seconds"] == job.elapsed_seconds
         final = job.final_results()
         assert len(final) == 1
         assert final[0]["name"] == "telegram_download.zip"

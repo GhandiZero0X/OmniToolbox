@@ -202,6 +202,7 @@
     "summary_completed": "{count} selesai",
     "summary_ready": "{count} siap",
     "summary_failed": ", {count} gagal",
+    "completed_in": "Selesai dalam {duration}",
     "toast_processed_one": "Berhasil memproses {count} berkas.",
     "toast_processed_other": "Berhasil memproses {count} berkas.",
     "toast_partial": "{success} berhasil, {failed} gagal.",
@@ -229,7 +230,8 @@
     "delete_aria": "Hapus {name}",
     "delete_title": "Hapus berkas pekerjaan",
     "deleted_toast": "Berkas hasil pekerjaan dihapus.",
-    "delete_error": "Tidak dapat menghapus pekerjaan."
+    "delete_error": "Tidak dapat menghapus pekerjaan.",
+    "duration_title": "Waktu proses: {duration}"
   },
   "presets": {
     "select_aria": "Preset tersimpan",

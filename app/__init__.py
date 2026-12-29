@@ -4,6 +4,7 @@ import logging
 import os
 import secrets
 import threading
+import time
 from pathlib import Path
 
 from flask import Flask, g, request, session
@@ -201,6 +202,10 @@ def create_app(config_class=Config) -> Flask:
         if "Content-Security-Policy" not in response.headers:
             response.headers["Content-Security-Policy"] = _build_csp(_get_csp_nonce())
         return response
+
+    @app.before_request
+    def record_request_start():
+        g.request_start_time = time.perf_counter()
 
     @app.before_request
     def verify_csrf():

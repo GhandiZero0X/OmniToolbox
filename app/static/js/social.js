@@ -184,7 +184,20 @@
       let summary = t("results.summary_ready", { count: s.success }, `${s.success} ready`);
       if (s.failed) summary += t("results.summary_failed", { count: s.failed }, `, ${s.failed} failed`);
       if (s.success && s.new_size_h) summary += ` · ${s.new_size_h}`;
-      resultsSummary.textContent = summary;
+      const summaryText = el("span", null, summary);
+      resultsSummary.replaceChildren(summaryText);
+      const formattedDuration = OmniUI.formatDuration ? OmniUI.formatDuration(data.elapsed_seconds) : null;
+      if (formattedDuration) {
+        const durBadge = el("span", "ot-mono ot-duration-badge", formattedDuration);
+        const durLabel = t(
+          "results.completed_in",
+          { duration: formattedDuration },
+          `Completed in ${formattedDuration}`
+        );
+        durBadge.title = durLabel;
+        durBadge.setAttribute("aria-label", durLabel);
+        resultsSummary.append(durBadge);
+      }
     }
 
     if (zipBtn) {

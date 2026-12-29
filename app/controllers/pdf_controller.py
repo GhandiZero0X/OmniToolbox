@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from ..extensions import limiter
 from ..services import image_service, pdf_service, pdf_tools_service
 from ..utils.file_utils import merge_results, save_uploaded_files, is_valid_job_id, write_job_meta
-from .helpers import build_job_response, error_response, get_upload_files, new_job_dirs
+from .helpers import build_job_response, error_response, get_upload_files, new_job_dirs, resolve_elapsed_seconds
 
 bp = Blueprint("pdf", __name__, url_prefix="/pdf")
 
@@ -543,6 +543,7 @@ def organize_save(job_id):
         tool_name="Organize PDF",
         tool_endpoint="pdf.organize_page",
         files=[{"name": "organized.pdf", "filename": "organized.pdf", "size": final_size, "download_url": download_url}],
+        elapsed_seconds=resolve_elapsed_seconds(),
     )
 
     return jsonify({
@@ -746,6 +747,7 @@ def sign_apply(job_id):
         tool_name="Sign / Stamp PDF",
         tool_endpoint="pdf.sign_page",
         files=[{"name": "signed.pdf", "filename": "signed.pdf", "size": outcome["final_size"], "download_url": download_url}],
+        elapsed_seconds=resolve_elapsed_seconds(),
     )
 
     return jsonify(

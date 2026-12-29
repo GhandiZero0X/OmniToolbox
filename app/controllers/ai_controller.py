@@ -143,13 +143,15 @@ def transcribe_status(job_id):
         return error_response("Transcription job not found or expired.", 404, "not_found")
 
     if job.state != "done":
-        return jsonify(state="running", done=job.done, total=job.total)
+        return jsonify(job.to_dict())
 
     raw = job.final_results()
     bundle = raw[0] if raw and isinstance(raw[0], dict) and "results" in raw[0] else {"results": raw, "preview_text": ""}
     results = bundle.get("results") or []
 
-    payload = build_job_payload(job_id, results, job.output_dir, show_savings=False)
+    payload = build_job_payload(
+        job_id, results, job.output_dir, show_savings=False, elapsed_seconds=job.elapsed_seconds
+    )
     payload["preview_text"] = bundle.get("preview_text", "")
     payload["detected_language"] = bundle.get("detected_language", "")
     payload["segment_count"] = bundle.get("segment_count", 0)
@@ -264,12 +266,14 @@ def ocr_status(job_id):
         return error_response("OCR job not found or expired.", 404, "not_found")
 
     if job.state != "done":
-        return jsonify(state="running", done=job.done, total=job.total)
+        return jsonify(job.to_dict())
 
     raw = job.final_results()
     bundle = raw[0] if raw and isinstance(raw[0], dict) and "results" in raw[0] else {"results": raw, "preview_text": ""}
     results = bundle.get("results") or []
 
-    payload = build_job_payload(job_id, results, job.output_dir, show_savings=False)
+    payload = build_job_payload(
+        job_id, results, job.output_dir, show_savings=False, elapsed_seconds=job.elapsed_seconds
+    )
     payload["preview_text"] = bundle.get("preview_text", "")
     return jsonify(state="done", **payload)

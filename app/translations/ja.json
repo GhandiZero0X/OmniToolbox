@@ -202,6 +202,7 @@
     "summary_completed": "{count} 件完了",
     "summary_ready": "{count} 件準備完了",
     "summary_failed": "、{count} 件失敗",
+    "completed_in": "処理時間: {duration}",
     "toast_processed_one": "{count} 件のファイルを正常に処理しました。",
     "toast_processed_other": "{count} 件のファイルを正常に処理しました。",
     "toast_partial": "{success} 件成功、{failed} 件失敗しました。",
@@ -229,7 +230,8 @@
     "delete_aria": "{name} を削除",
     "delete_title": "ジョブファイルを削除",
     "deleted_toast": "ジョブの出力ファイルを削除しました。",
-    "delete_error": "ジョブを削除できませんでした。"
+    "delete_error": "ジョブを削除できませんでした。",
+    "duration_title": "処理時間: {duration}"
   },
   "presets": {
     "select_aria": "保存済みプリセット",

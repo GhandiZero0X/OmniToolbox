@@ -44,11 +44,17 @@ def test_recent_jobs_lists_outputs_and_blocks_job_meta_download(app, client, csr
         content_type="multipart/form-data",
     )
     assert conv.status_code == 200
-    job_id = conv.get_json()["job_id"]
+    conv_json = conv.get_json()
+    job_id = conv_json["job_id"]
+    assert isinstance(conv_json["elapsed_seconds"], (int, float))
+    assert not isinstance(conv_json["elapsed_seconds"], bool)
+    assert conv_json["elapsed_seconds"] > 0
 
-    # .job_meta.json exists on disk but MUST NEVER be downloadable
+    # .job_meta.json exists on disk, stores elapsed_seconds, and MUST NEVER be downloadable
     meta_path = app.config["OUTPUT_FOLDER"] / job_id / JOB_META_FILENAME
     assert meta_path.is_file()
+    meta_data = json.loads(meta_path.read_text(encoding="utf-8"))
+    assert meta_data["elapsed_seconds"] == conv_json["elapsed_seconds"]
     meta_dl = client.get(f"/download/{job_id}/{JOB_META_FILENAME}")
     assert meta_dl.status_code == 404
     meta_prev = client.get(f"/preview/{job_id}/{JOB_META_FILENAME}")
@@ -73,20 +79,42 @@ def test_recent_jobs_lists_outputs_and_blocks_job_meta_download(app, client, csr
     )
     os.utime(exp_dir / "old.txt", (old_ts, old_ts))
 
+    # Legacy job without elapsed_seconds should still surface elapsed_seconds: null
+    legacy_id = "d" * 32
+    legacy_dir = app.config["OUTPUT_FOLDER"] / legacy_id
+    legacy_dir.mkdir(parents=True, exist_ok=True)
+    (legacy_dir / "legacy.txt").write_bytes(b"ok")
+    (legacy_dir / JOB_META_FILENAME).write_text(
+        json.dumps({
+            "job_id": legacy_id,
+            "tool_name": "Legacy Tool",
+            "tool_endpoint": "",
+            "created_at": time.time(),
+            "files": [{"name": "legacy.txt", "filename": "legacy.txt", "size": 2, "download_url": f"/download/{legacy_id}/legacy.txt"}],
+            "zip_url": None,
+        }),
+        encoding="utf-8",
+    )
+
     rec = client.get("/api/recent-jobs")
     assert rec.status_code == 200
     body = rec.get_json()
     assert body["status"] == "ok"
     ids = [j["job_id"] for j in body["jobs"]]
     assert job_id in ids
+    assert legacy_id in ids
     assert expired_id not in ids
 
     job_entry = next(j for j in body["jobs"] if j["job_id"] == job_id)
     assert job_entry["tool_name"] == "Convert Image"
+    assert job_entry["elapsed_seconds"] == conv_json["elapsed_seconds"]
     assert 0 < job_entry["expires_in_seconds"] <= app.config["FILE_RETENTION_MINUTES"] * 60
     filenames = [f["filename"] for f in job_entry["files"]]
     assert JOB_META_FILENAME not in filenames
     assert any(fn.endswith(".jpg") for fn in filenames)
+
+    legacy_entry = next(j for j in body["jobs"] if j["job_id"] == legacy_id)
+    assert legacy_entry["elapsed_seconds"] is None
 
 
 def test_delete_recent_job_csrf_validation_active_guard_and_cleanup(app, client, csrf_headers):
@@ -153,3 +181,40 @@ def test_shell_embeds_history_drawer_chain_map_and_presets_script(client):
     assert 'id="ot-chain-map"' in html
     assert "js/core/chain.js" in html
     assert "js/core/presets.js" in html
+
+
+def test_async_status_endpoint_propagates_job_elapsed_seconds(app, client):
+    job_id = "c" * 32
+    out_dir = app.config["OUTPUT_FOLDER"] / job_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_file = out_dir / "upscaled.png"
+    out_file.write_bytes(_png_bytes())
+
+    mgr = app.extensions["job_manager"]
+    job = Job(job_id, entries=None, output_dir=out_dir, total=1)
+    job.done = 1
+    job.elapsed_seconds = 12.4
+    job.state = "done"
+    job.processed = [{
+        "name": "sample.png",
+        "status": "success",
+        "output": "upscaled.png",
+        "original_size": 100,
+        "new_size": out_file.stat().st_size,
+    }]
+    mgr._jobs[job_id] = job
+    try:
+        resp = client.get(f"/image/upscale/status/{job_id}")
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["state"] == "done"
+        assert data["elapsed_seconds"] == 12.4
+
+        meta_data = json.loads((out_dir / JOB_META_FILENAME).read_text(encoding="utf-8"))
+        assert meta_data["elapsed_seconds"] == 12.4
+
+        rec = client.get("/api/recent-jobs").get_json()
+        entry = next(j for j in rec["jobs"] if j["job_id"] == job_id)
+        assert entry["elapsed_seconds"] == 12.4
+    finally:
+        mgr._jobs.pop(job_id, None)

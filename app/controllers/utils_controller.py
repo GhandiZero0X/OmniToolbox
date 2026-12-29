@@ -5,7 +5,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request, url
 from ..extensions import limiter
 from ..services import data_service, image_service, rename_service
 from ..utils.file_utils import save_uploaded_files, write_job_meta
-from .helpers import build_job_payload, error_response, get_upload_files, new_job_dirs
+from .helpers import build_job_payload, error_response, get_upload_files, new_job_dirs, resolve_elapsed_seconds
 
 bp = Blueprint("utils", __name__, url_prefix="/utils")
 
@@ -112,6 +112,7 @@ def data_formatter_image_base64():
                 tool_name="Data Formatter (Base64)",
                 tool_endpoint="utils.data_formatter_page",
                 files=[{"name": info["output"], "filename": info["output"], "size": info["bytes"], "download_url": dl_url}],
+                elapsed_seconds=resolve_elapsed_seconds(),
             )
             return jsonify(
                 status="ok",

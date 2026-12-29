@@ -1,6 +1,8 @@
+import math
+import time
 from pathlib import Path
 
-from flask import current_app, jsonify, request, url_for
+from flask import current_app, g, has_request_context, jsonify, request, url_for
 
 from ..services.archive_service import make_zip
 from ..utils.file_utils import human_size, new_job_id, write_job_meta
@@ -59,8 +61,32 @@ def get_upload_files(max_files=None):
     return files, None
 
 
+def resolve_elapsed_seconds(elapsed_seconds: float | None = None) -> float | None:
+    """
+    Hitung durasi proses dalam detik (dibulatkan 2 desimal, minimal 0.01 saat > 0).
+    Jika tidak diberikan secara eksplisit, gunakan g.request_start_time.
+    """
+    raw: float | None = None
+    if elapsed_seconds is not None and not isinstance(elapsed_seconds, bool):
+        try:
+            parsed = float(elapsed_seconds)
+            if math.isfinite(parsed) and parsed >= 0:
+                raw = parsed
+        except (TypeError, ValueError):
+            raw = None
+    elif has_request_context():
+        start_time = getattr(g, "request_start_time", None)
+        if start_time is not None:
+            raw = max(0.0, time.perf_counter() - float(start_time))
+
+    if raw is None:
+        return None
+    rounded = round(raw, 2)
+    return 0.01 if raw > 0 and rounded == 0.0 else rounded
+
+
 def build_job_payload(job_id: str, results: list, output_dir, show_savings: bool = True,
-                      previews: bool = False) -> dict:
+                      previews: bool = False, elapsed_seconds: float | None = None) -> dict:
     """
     Susun data hasil proses untuk frontend (lengkap dengan link unduhan).
     Aman dipanggil berulang kali untuk job yang sama (ZIP hanya dibuat sekali).
@@ -70,6 +96,7 @@ def build_job_payload(job_id: str, results: list, output_dir, show_savings: bool
     previews=True      -> sertakan link pratinjau untuk hasil berupa gambar
     """
     output_dir = Path(output_dir)
+    resolved_elapsed = resolve_elapsed_seconds(elapsed_seconds)
     success = [r for r in results if r["status"] == "success"]
     failed = [r for r in results if r["status"] != "success"]
 
@@ -113,12 +140,14 @@ def build_job_payload(job_id: str, results: list, output_dir, show_savings: bool
             tool_endpoint=tool_info["endpoint"] if tool_info else "",
             files=meta_files,
             zip_url=zip_url,
+            elapsed_seconds=resolved_elapsed,
         )
 
     return {
         "job_id": job_id,
         "results": results,
         "zip_url": zip_url,
+        "elapsed_seconds": resolved_elapsed,
         "summary": {
             "success": len(success),
             "failed": len(failed),
@@ -131,6 +160,6 @@ def build_job_payload(job_id: str, results: list, output_dir, show_savings: bool
 
 
 def build_job_response(job_id: str, results: list, output_dir, show_savings: bool = True,
-                       previews: bool = False):
+                       previews: bool = False, elapsed_seconds: float | None = None):
     """Versi JSON dari build_job_payload (untuk proses yang selesai dalam satu request)."""
-    return jsonify(build_job_payload(job_id, results, output_dir, show_savings, previews))
+    return jsonify(build_job_payload(job_id, results, output_dir, show_savings, previews, elapsed_seconds))

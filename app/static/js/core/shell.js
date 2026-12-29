@@ -310,6 +310,22 @@
     loadRecentJobs();
   }
 
+  function formatDuration(seconds) {
+    if (seconds === null || seconds === undefined || seconds === "" || typeof seconds === "boolean") {
+      return null;
+    }
+    const n = Number(seconds);
+    if (!Number.isFinite(n) || n < 0) return null;
+    if (n < 10) return `${n.toFixed(2)}s`;
+    if (n < 59.95) return `${n.toFixed(1)}s`;
+    const totalTenths = Math.round(n * 10);
+    const mins = Math.floor(totalTenths / 600);
+    const rem = (totalTenths % 600) / 10;
+    return `${mins}m ${rem.toFixed(1)}s`;
+  }
+
+  OmniUI.formatDuration = formatDuration;
+
   function formatRelativeTime(createdAtSec) {
     const diff = Math.max(0, Math.floor(Date.now() / 1000 - Number(createdAtSec || 0)));
     if (diff < 60) return t("history.just_now", {}, "Just now");
@@ -362,7 +378,21 @@
       title.textContent = jobTitle;
       const meta = document.createElement("div");
       meta.className = "ot-history-card-meta";
-      meta.textContent = formatRelativeTime(job.created_at);
+      meta.append(document.createTextNode(formatRelativeTime(job.created_at)));
+      const formattedDuration = formatDuration(job.elapsed_seconds);
+      if (formattedDuration) {
+        const durBadge = document.createElement("span");
+        durBadge.className = "ot-mono ot-duration-badge ot-duration-badge--compact";
+        durBadge.textContent = formattedDuration;
+        const durLabel = t(
+          "history.duration_title",
+          { duration: formattedDuration },
+          `Processing time: ${formattedDuration}`
+        );
+        durBadge.title = durLabel;
+        durBadge.setAttribute("aria-label", durLabel);
+        meta.append(durBadge);
+      }
       titleWrap.append(title, meta);
 
       const headRight = document.createElement("div");

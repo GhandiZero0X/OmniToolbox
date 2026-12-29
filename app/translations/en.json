@@ -202,6 +202,7 @@
     "summary_completed": "{count} completed",
     "summary_ready": "{count} ready",
     "summary_failed": ", {count} failed",
+    "completed_in": "Completed in {duration}",
     "toast_processed_one": "Processed {count} file successfully.",
     "toast_processed_other": "Processed {count} files successfully.",
     "toast_partial": "{success} succeeded, {failed} failed.",
@@ -229,7 +230,8 @@
     "delete_aria": "Delete {name}",
     "delete_title": "Delete job files",
     "deleted_toast": "Deleted job outputs.",
-    "delete_error": "Could not delete job."
+    "delete_error": "Could not delete job.",
+    "duration_title": "Processing time: {duration}"
   },
   "presets": {
     "select_aria": "Saved presets",

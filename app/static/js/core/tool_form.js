@@ -445,7 +445,20 @@
         summary += ` · ${s.original_size_h} -> ${s.new_size_h}`;
         if (s.show_savings) summary += ` (-${s.saved_percent}%)`;
       }
-      resultsSummary.textContent = summary;
+      const summaryText = el("span", null, summary);
+      resultsSummary.replaceChildren(summaryText);
+      const formattedDuration = OmniUI.formatDuration ? OmniUI.formatDuration(data.elapsed_seconds) : null;
+      if (formattedDuration) {
+        const durBadge = el("span", "ot-mono ot-duration-badge", formattedDuration);
+        const durLabel = t(
+          "results.completed_in",
+          { duration: formattedDuration },
+          `Completed in ${formattedDuration}`
+        );
+        durBadge.title = durLabel;
+        durBadge.setAttribute("aria-label", durLabel);
+        resultsSummary.append(durBadge);
+      }
     }
 
     if (zipBtn) {
