@@ -9,11 +9,13 @@
     <img src="https://img.shields.io/badge/Flask-3.0-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask 3" />
     <img src="https://img.shields.io/badge/UI-Vanilla%20JS%20Design%20System-2563eb?style=flat-square" alt="Vanilla JS Design System" />
     <img src="https://img.shields.io/badge/Tools-43-16a34a?style=flat-square" alt="43 Tools" />
+    <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ID%20%7C%20JA-0ea5e9?style=flat-square" alt="Languages: EN | ID | JA" />
     <img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License" />
   </p>
 
   <p>
     <a href="#visual-walkthrough">Visual Walkthrough</a> ·
+    <a href="#windows-desktop-app-no-terminal-required">Desktop App</a> ·
     <a href="#quick-start">Quick Start</a> ·
     <a href="#full-setup">Full Setup</a> ·
     <a href="#tool-usage-guide">Tool Usage Guide</a> ·
@@ -63,7 +65,7 @@ OmniToolbox replaces dozens of ad-heavy, file-size-limited online converters wit
 | :--- | :---: | :--- | :--- |
 | **Image** | 9 | `Pillow`, `pillow-heif`, `opencv-python-headless`, `rembg` | Real-ESRGAN + Vulkan GPU *(for AI Upscale only)* |
 | **Media** | 6 | **FFmpeg** | FFmpeg binary on `PATH` |
-| **Document & PDF** | 16 | `pypdf`, `PyMuPDF`, `img2pdf`, `pdf2docx`, `python-pptx`, `win32com` | Ghostscript *(Compress PDF)*, MS Office *(Office → PDF on Windows)* |
+| **Document & PDF** | 16 | `pypdf`, `PyMuPDF`, `img2pdf`, `pdf2docx`, `python-pptx`, `win32com` | Ghostscript *(Compress PDF)*, MS Office *(Windows)* or LibreOffice headless *(Linux/Docker)* |
 | **Archive** | 2 | `zipfile`, `py7zr`, `rarfile` | WinRAR `rar.exe` *(create `.rar`)*, `unrar`/`bsdtar`/`7z` *(extract `.rar`)* |
 | **Social & Scrapers** | 6 | `yt-dlp`, `gallery-dl`, `Telethon` | `cookies*.txt` *(IG/X/TikTok)*, `setup_telegram.py` *(Telegram)* |
 | **Dev & Utilities** | 2 | `PyYAML` (`safe_load`), `defusedxml`, stdlib `json`/`csv`/`re` | None |
@@ -74,6 +76,7 @@ OmniToolbox replaces dozens of ad-heavy, file-size-limited online converters wit
 - **`Ctrl+K` / `Cmd+K` Command Palette:** Jump to any of the 43 tools by name, suite, or file format (e.g., `heic`, `mp3`, `pas foto`, `srt`, `sign`).
 - **Tool Chaining ("Send to..."):** Forward any output file directly into a compatible downstream tool (e.g., YouTube MP4 → Whisper Transcriber, Remove Background PNG → Resize, Merged PDF → Sign PDF) via safe same-origin Blob handoff.
 - **Recent Jobs History Drawer:** Click **History** in the topbar to inspect active outputs, see remaining retention countdowns, download single files or ZIP bundles, chain files, or delete finished jobs early.
+- **Processing Time Telemetry:** Monospace execution duration badges (e.g., `0.38s`) appear on every tool result card and inside the Recent Jobs History drawer to highlight native local throughput.
 - **Saved Presets (`localStorage`):** Save, apply, and delete custom settings per tool page (passwords, files, hidden inputs, and CSRF tokens are never stored).
 - **Light / Dark Theme & Offline SVG Icons:** Persisted theme switcher with zero flash-of-wrong-theme, responsive collapsible sidebar, and monochrome Lucide inline SVG icons.
 - **Multi-Language UI (`EN` / `ID` / `JA`):** Zero-compile JSON internationalization across all 43 tools with an accessible topbar language switcher (`English`, `Bahasa Indonesia`, `日本語`), trilingual `Ctrl+K` search keywords, CJK font stack polish, and session + `ot_lang` cookie persistence under strict nonce CSP.
@@ -514,7 +517,8 @@ Instagram, X/Twitter, and sometimes TikTok block anonymous requests.
 | **Backend** | Python 3.10+, Flask 3 (MVC Blueprints), `Flask-Limiter` |
 | **Frontend** | HTML5, Jinja2 macros, custom Light/Dark Design System CSS, offline Lucide SVG icons, Vanilla JS (`OmniUI` core modules) |
 | **Drag-and-Drop Grid** | `SortableJS 1.15.6` *(loaded only on Organize PDF)* |
-| **Testing** | `pytest` (offline-safe security, API, media, image, PDF, utility, and AI suites) |
+| **Testing & CI** | `pytest` *(offline-safe unit, security, i18n, and desktop suites)*, `Playwright` *(headless Chromium E2E browser suite with CSP violation auditing)*, `GitHub Actions` *(automated CI & GHCR Docker publishing)* |
+| **Desktop Packaging** | `pystray` *(Windows System Tray launcher)*, `PyInstaller` *(`--onedir` windowed bundle)*, `Inno Setup 6` *(Windows installer wizard)* |
 | **Production Server** | Gunicorn behind Nginx *(optional, Linux/Docker)* |
 
 ---
@@ -592,30 +596,51 @@ Defaults match `app/config.py` and `.env.example`:
 
 ```text
 OmniToolbox/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml               # Automated Python/JS syntax, pytest & Playwright E2E CI
+│       └── docker-publish.yml   # GHCR container build & publish workflow
 ├── app/
 │   ├── __init__.py              # App factory, CSRF, CSP/security headers, cleanup daemon, job queues
-│   ├── config.py                # Env-driven Config & defaults
+│   ├── config.py                # Env-driven Config & frozen/runtime path resolution
 │   ├── extensions.py            # Flask-Limiter setup
 │   ├── controllers/             # Blueprints: main, image, media, pdf, office, zip, social, utils, ai
 │   ├── services/                # Processing engines (archive, bg, data, image, image_tools, job, ocr,
 │   │                            # office, _office_worker, pdf, pdf_tools, rename, social,
 │   │                            # system_status, telegram, upscale, video, watermark, whisper)
-│   ├── utils/                   # validators, file_utils, tool_registry
+│   ├── translations/            # i18n catalogs: en.json, id.json, ja.json
+│   ├── utils/                   # validators, file_utils, i18n, tool_registry
 │   ├── templates/               # base.html, index.html, components/, and 43 tool pages
 │   └── static/
 │       ├── css/design-system.css
 │       ├── img/Logo.png
-│       └── js/                  # core/ (chain, http, icons, presets, shell, toast, tool_form) + tool scripts
-├── tests/                       # Automated pytest suite (10 test modules + conftest.py)
+│       └── js/                  # core/ (chain, http, i18n, icons, presets, shell, toast, tool_form) + tool scripts
+├── docs/
+│   ├── ARCHITECTURE_CASE_STUDIES.md
+│   └── media/                   # Demo WebPs (demo-chaining, demo-organize-pdf, demo-pdf-sign)
+├── installer/
+│   └── OmniToolbox.iss          # Inno Setup 6 Windows installer script
+├── tests/                       # 12 offline test modules + conftest.py + e2e/
+│   └── e2e/
+│       ├── conftest.py
+│       └── test_browser_workflows.py
 ├── session/                     # Telegram session files (git-ignored)
 ├── tools/                       # Optional local binaries (Real-ESRGAN)
 ├── uploads/                     # Temporary uploads (auto-cleaned)
 ├── outputs/                     # Temporary outputs (auto-cleaned)
+├── desktop_launcher.py          # Windows System Tray launcher & `--office-worker` dispatch
+├── build_desktop.py             # Icon, PyInstaller, portable ZIP, smoke test & Inno Setup pipeline
+├── OmniToolbox.spec             # PyInstaller `--onedir` windowed bundle spec
+├── Dockerfile                   # Production container with FFmpeg, Ghostscript, LibreOffice, Tesseract
+├── .dockerignore
+├── pytest.ini                   # Pytest config & `e2e` marker definition
 ├── setup_realesrgan.py          # Real-ESRGAN installer helper
 ├── setup_telegram.py            # One-time Telegram login helper
 ├── requirements.txt             # Core Python dependencies
 ├── requirements-ai.txt          # Optional Local AI dependencies (faster-whisper, pytesseract)
+├── requirements-desktop.txt     # Desktop packaging dependencies (pystray, pyinstaller)
 ├── requirements-dev.txt         # Dev & testing dependencies (pytest)
+├── requirements-e2e.txt         # Headless browser E2E dependencies (Playwright)
 ├── .env.example
 ├── run.py
 └── README.md
@@ -626,6 +651,8 @@ OmniToolbox/
 <a id="running-tests"></a>
 
 ## Running Tests
+
+OmniToolbox maintains **209 automated tests** (`201` offline tests via `pytest -v -m "not e2e"` + `8` Playwright browser tests via `pytest -v -m e2e`). GitHub Actions CI (`.github/workflows/ci.yml`) runs both suites automatically on pushes and pull requests alongside Python bytecode and JavaScript syntax checks.
 
 Install dev dependencies and run the fast offline-safe `pytest` suite (mocks external AI/FFmpeg calls so tests finish in seconds without downloading models or launching a browser):
 
@@ -650,9 +677,13 @@ pytest -v -m e2e
 | `tests/test_media.py` | New Media Suite routes, `is_audio_file` magic bytes, timestamp validation, mocked safe FFmpeg command checks |
 | `tests/test_image_tools.py` | Resize/Pas Foto 300 DPI presets, EXIF inspect & full strip, text/logo watermark, Favicon ZIP contents |
 | `tests/test_pdf_tools.py` | Visual PDF Sign upload/apply, safe `{page}/{total}` templates + cover skip, text & embedded image extraction |
-| `tests/test_workspace_ux.py` | `/api/tools/chain-map`, `/api/recent-jobs`, `.job_meta.json` download blocking, CSRF-protected `DELETE` + active-job guard |
+| `tests/test_workspace_ux.py` | `/api/tools/chain-map`, `/api/recent-jobs`, `.job_meta.json` download blocking, CSRF-protected `DELETE` + active-job guard, elapsed duration propagation |
 | `tests/test_utils_suite.py` | JSON/CSV/YAML/XML conversions, XXE/Billion Laughs blocking, Image ↔ Base64, Bulk File Renamer rules/regex safety/dedup |
 | `tests/test_ai_suite.py` | Clean boot without optional AI libs, Whisper/OCR status probes, `503`/`400` validation, mocked async Whisper & OCR |
+| `tests/test_i18n.py` | 3-way `EN`/`ID`/`JA` key & placeholder parity, all 43 tools raw-key leakage check, `/api/set-language` CSRF & cookie persistence, open-redirect protection |
+| `tests/test_office_fallback.py` | Linux/non-Windows headless LibreOffice `soffice` fallback command construction & availability probes |
+| `tests/test_desktop_launcher.py` | `sys.frozen` `%LOCALAPPDATA%\OmniToolbox` path isolation, persistent `.secret_key`, `--office-worker` dispatch, free-port selection |
+| `tests/e2e/test_browser_workflows.py` | 8 real headless Chromium browser tests covering theme persistence, `EN`/`ID`/`JA` switching, `Ctrl+K` Command Palette, Processing Time badge + Tool Chaining, Recent Jobs drawer, `SortableJS` Organize PDF drag/rotate, visual PDF Sign canvas drawing, and zero CSP violations |
 
 ---
 
@@ -668,6 +699,8 @@ pytest -v -m e2e
 | Word / Excel / PowerPoint → PDF fails | Requires desktop Microsoft Office activated on Windows. Legacy `.doc` files must be re-saved as `.docx` first. |
 | AI Upscale / Whisper / OCR unavailable | Run `python setup_realesrgan.py` (for Upscale), `pip install -r requirements-ai.txt` (for Whisper/OCR), install Tesseract OCR, and place `ind.traineddata` in `tessdata\` for Indonesian OCR. |
 | `Port 5000 is already in use` | Set a different port (e.g., `PORT=5050`) in `.env` and restart `python run.py`. |
+| Where to put `cookies*.txt` / `.env` or view `desktop.log` in the Windows Desktop App | Right-click the tray icon and choose **Buka Folder Data** to open `%LOCALAPPDATA%\OmniToolbox` (logs are stored at `%LOCALAPPDATA%\OmniToolbox\logs\desktop.log`). |
+| Windows SmartScreen shows *"Windows protected your PC"* | Unsigned self-built `.exe` binaries trigger this notice on first launch—click **More info → Run anyway** (or build locally with `python build_desktop.py`). |
 
 ---
 
@@ -694,6 +727,10 @@ pytest -v -m e2e
 - [x] Workspace UX (Tool Chaining, Recent Jobs Drawer, Saved Presets, `Ctrl+K` Palette, Light/Dark Design System, `/api/system-status`)
 - [x] Automated `pytest` security & regression test suite
 - [x] Linux LibreOffice headless fallback (`P2-06`) & GHCR Docker image
+- [x] Multi-language UI (`EN` / `ID` / `JA`)
+- [x] Processing time telemetry
+- [x] Playwright headless browser E2E suite & CSP audit
+- [x] Windows Desktop App (`pystray` + `PyInstaller` + `Inno Setup`)
 - [ ] Optional multi-worker external job queue
 
 ---
