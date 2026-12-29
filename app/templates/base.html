@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/Logo.png') }}">
 
   <!-- Apply persisted theme & sidebar state before first paint (zero FOUC) -->
-  <script>
+  <script nonce="{{ csp_nonce() }}">
     (function () {
       try {
         var theme = localStorage.getItem("omni-theme");

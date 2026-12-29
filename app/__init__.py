@@ -1,11 +1,13 @@
 import atexit
 import hmac
 import logging
+import os
 import secrets
 import threading
 from pathlib import Path
 
-from flask import Flask, request, session
+from flask import Flask, g, request, session
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Config
 from .controllers.helpers import error_response
@@ -18,6 +20,30 @@ logger = logging.getLogger("omnitoolbox")
 
 _CLEANUP_INTERVAL_SECONDS = 60
 _CSRF_SAFE_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
+_PLACEHOLDER_SECRETS = {"dev-secret-change-me", "change-this-to-a-random-string"}
+
+
+def _get_csp_nonce() -> str:
+    nonce = getattr(g, "_csp_nonce", None)
+    if not nonce:
+        nonce = secrets.token_urlsafe(16)
+        g._csp_nonce = nonce
+    return nonce
+
+
+def _build_csp(nonce: str) -> str:
+    return "; ".join([
+        "default-src 'self'",
+        f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net",
+        "style-src 'self' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "frame-ancestors 'self'",
+        "form-action 'self'",
+    ])
 
 
 def _configure_logging(app: Flask) -> None:
@@ -86,9 +112,28 @@ def create_app(config_class=Config) -> Flask:
     app.config.from_object(config_class)
     _configure_logging(app)
 
+    env_name = str(app.config.get("FLASK_ENV") or os.getenv("FLASK_ENV") or "production").strip().lower()
+    secret_key = app.config.get("SECRET_KEY")
+    if env_name != "development" and not app.config.get("TESTING"):
+        if not secret_key or not str(secret_key).strip() or str(secret_key).strip() in _PLACEHOLDER_SECRETS:
+            raise RuntimeError(
+                "SECRET_KEY must be set to a strong random value when FLASK_ENV is not 'development'."
+            )
+
+    proxy_hops = int(app.config.get("TRUST_PROXY_HOPS", 0) or 0)
+    if proxy_hops > 0:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=proxy_hops,
+            x_proto=proxy_hops,
+            x_host=proxy_hops,
+            x_prefix=proxy_hops,
+        )
+
     for folder in (app.config["UPLOAD_FOLDER"], app.config["OUTPUT_FOLDER"]):
         Path(folder).mkdir(parents=True, exist_ok=True)
 
+    app.config.setdefault("RATELIMIT_STORAGE_URI", "memory://")
     limiter.init_app(app)
 
     # Antrean terpisah: GPU (Real-ESRGAN) vs I/O (Telegram, dll) agar tidak saling memblokir
@@ -122,9 +167,21 @@ def create_app(config_class=Config) -> Flask:
 
     @app.context_processor
     def inject_globals():
-        ctx = {"csrf_token": _get_csrf_token}
+        ctx = {
+            "csrf_token": _get_csrf_token,
+            "csp_nonce": _get_csp_nonce,
+        }
         ctx.update(build_nav_context(request.endpoint))
         return ctx
+
+    @app.after_request
+    def apply_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if "Content-Security-Policy" not in response.headers:
+            response.headers["Content-Security-Policy"] = _build_csp(_get_csp_nonce())
+        return response
 
     @app.before_request
     def verify_csrf():

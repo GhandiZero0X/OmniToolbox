@@ -22,6 +22,7 @@ def _env_float(name: str, default: float) -> float:
 
 
 class Config:
+    FLASK_ENV = os.getenv("FLASK_ENV", "development").strip().lower()
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
     BASE_DIR = BASE_DIR
 
@@ -93,6 +94,8 @@ class Config:
     TELEGRAM_API_HASH = os.getenv("TELEGRAM_API_HASH", "")
     TELEGRAM_MAX_MESSAGES = _env_int("TELEGRAM_MAX_MESSAGES", 50) # Batasi untuk web
 
-    # ----- Keamanan & status sistem -----
+    # ----- Keamanan, proxy, rate limit & status sistem -----
     CSRF_ENABLED = True
+    RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+    TRUST_PROXY_HOPS = _env_int("TRUST_PROXY_HOPS", 0)
     SYSTEM_STATUS_CACHE_SECONDS = _env_int("SYSTEM_STATUS_CACHE_SECONDS", 30)

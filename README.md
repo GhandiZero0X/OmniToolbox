@@ -1,218 +1,261 @@
-# 🧰 OmniToolbox
+# OmniToolbox
 
-> An all-in-one web utility suite to convert, compress, merge, organize, upscale, download, and scrape media (images, videos, audio, documents, and social media) in one place.
+> A localhost-first web utility suite to convert, compress, merge, organize, upscale, archive, download, and scrape images, video, audio, documents, and social media in one workspace.
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-MVC-lightgrey?style=flat-square&logo=flask&logoColor=white)
-![Bootstrap](https://img.shields.io/badge/Bootstrap-5-purple?style=flat-square&logo=bootstrap&logoColor=white)
-![FFmpeg](https://img.shields.io/badge/FFmpeg-required-green?style=flat-square&logo=ffmpeg&logoColor=white)
+![Frontend](https://img.shields.io/badge/UI-Vanilla%20JS%20%2B%20Design%20System-2563eb?style=flat-square)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-optional-green?style=flat-square&logo=ffmpeg&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)
 
 ---
 
-## ✨ Features
+## Features
 
-### 🖼️ Image Suite
-- **Format Converter:** Convert between **JPG, JPEG, PNG, WebP, and HEIC** formats.
-- **Image Compression:** Reduce the file size of JPG, JPEG, PNG, WebP, and HEIC images while maintaining visual quality.
-- **Image Upscaler:** Enlarge images by **2x, 3x, or 4x** using [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) ncnn Vulkan. Supports photo and anime models, with background processing and live progress updates.
-- **Text / Watermark Remover:** Remove text or watermarks from selected areas using OpenCV inpainting.
-- **AI Background Remover:** Automatically remove image backgrounds using AI (`rembg`). Replace the background with a solid color or keep it transparent (PNG).
+### Image Suite
+- **Convert Image:** Batch-convert between **HEIC, HEIF, JPG, JPEG, PNG, and WebP** with EXIF orientation and ICC profile preservation.
+- **Compress Image:** Reduce JPG, JPEG, PNG, WebP, and HEIC file sizes with tunable quality and smart PNG quantization.
+- **AI Upscale (Real-ESRGAN):** Enlarge images by **2x, 3x, or 4x** using Real-ESRGAN ncnn Vulkan (photo and anime models) with background queueing and live progress polling.
+- **Remove Text / Watermark:** Clean text overlays from selected ROI regions via OpenCV inpainting with interactive mask drawing, presets, undo, and reset.
+- **Remove Background:** Automatically cut out foreground subjects using `rembg` with transparent PNG or solid-color background preview.
 
-### 🎬 Media Suite (Video & Audio)
-- **Video Converter:** Convert between **MOV and MP4** using H.264 video and AAC audio for broad compatibility.
-- **Audio Extractor:** Extract **MP3** audio tracks directly from video files.
+### Media Suite (Video & Audio)
+- **Convert Video / Audio:** Transcode MOV, MP4, M4V, AVI, MKV, WebM, and 3GP to **MP4** or **MOV**, or extract **MP3** audio tracks via FFmpeg.
+- **Compress Video:** Shrink MP4, MOV, MKV, AVI, and WebM videos using configurable H.264 FFmpeg presets.
 
-### 📄 Document & PDF Suite
-- **Image to PDF:** Combine multiple images into one PDF. Reorder pages, select page size (image size, A4, or Letter), and configure margins.
-- **PDF to Image:** Export PDF pages as **JPG** or **PNG** with configurable DPI.
-- **Merge PDF:** Combine multiple PDF files into a single document.
-- **Split PDF:** Split a PDF into individual pages, or extract specific page ranges into a new document.
-- **Organize PDF:** Interactively arrange PDF pages. Drag & drop to reorder, rotate pages, delete pages, and merge multiple PDFs into one (with color-coded borders and zoom preview).
-- **Compress PDF:** Reduce PDF file sizes using Ghostscript.
-- **Word to PDF:** Convert `.docx` files to PDF. Requires Microsoft Word.
-- **PDF to Word:** Convert PDF files into editable `.docx` documents.
-- **Excel to PDF & PowerPoint to PDF:** Convert Office files to PDF via COM Automation.
-- **PDF to PowerPoint:** Convert PDF pages into an image-based `.pptx` presentation.
+### Document & PDF Suite
+- **Images to PDF:** Combine ordered images into a single PDF (native image size, A4, or Letter) with margin settings.
+- **PDF to Image:** Export PDF pages as **JPG** or **PNG** with configurable DPI (`72–300`).
+- **Merge PDF:** Combine multiple PDFs into one document in custom order.
+- **Split PDF:** Burst every page into separate PDFs or extract specific page ranges.
+- **Organize PDF:** Visually arrange pages across multiple PDFs with drag-and-drop reordering (`SortableJS 1.15.6`), per-page `90°` rotation, deletion, color-coded source borders, and zoom preview.
+- **Compress PDF:** Reduce PDF file sizes using Ghostscript presets.
+- **Word to PDF:** Convert `.docx` documents to PDF via isolated Microsoft Word COM automation (legacy `.doc` is not supported—re-save as `.docx`).
+- **PDF to Word:** Convert text-based PDFs into editable `.docx` files.
+- **Excel to PDF & PowerPoint to PDF:** Export `.xls`/`.xlsx` and `.ppt`/`.pptx` files to PDF via isolated Microsoft Office COM automation.
+- **PDF to PowerPoint:** Turn PDF pages into image-based `16:9` `.pptx` presentations.
+- **Lock / Unlock PDF:** Encrypt PDFs with password protection or decrypt password-protected PDFs.
+- **Watermark PDF:** Stamp diagonal translucent text watermarks across every page of a PDF.
 
-### 📦 Archive Utility
-- **Create Archive:** Package files or entire folders into `.zip`, `.7z`, or `.rar` while preserving the folder structure.
-- **Extract Archive:** Extract contents from `.zip`, `.7z`, and `.rar` files safely.
+### Archive Utility
+- **Create Archive:** Package files or nested folders into `.zip`, `.7z`, or `.rar` while preserving folder structure. Supports ZIP compression level selection (`deflate` / `store`).
+- **Extract Archive:** Safely unpack `.zip`, `.7z`, and `.rar` archives with Zip Slip, symlink, and Zip Bomb protections.
 
-### 🌐 Social Media Downloader & Scraper
-- **Instagram Downloader:** Download Reels, Videos, Photos (Carousels), and Stories. Includes options to extract video-only or thumbnail-only from Stories.
-- **YouTube Downloader:** Download YouTube videos up to 1080p (MP4) or extract audio to MP3.
-- **TikTok Downloader:** Download TikTok videos (no watermark), photo slideshows, and stories.
-- **Twitter / X Downloader:** Download Photos and Videos from a specific Tweet/Thread.
-- **Twitter / X Scraper:** Scrape tweets based on Keywords, Hashtags, or Usernames. Exports media and a `.csv` file containing tweet text, dates, and URLs.
+### Social Media Downloader & Scraper
+- **Instagram Downloader:** Download Reels, posts, carousels, and Stories via `gallery-dl` (supports video-only and thumbnail-only Story modes).
+- **YouTube Downloader:** Download videos up to `1080p` MP4 or extract best-quality MP3 audio via `yt-dlp` + FFmpeg.
+- **TikTok Downloader:** Download watermark-free videos, photo slideshows, and stories via `gallery-dl`.
+- **X / Twitter Downloader:** Save photos and videos from X / Twitter post URLs via `gallery-dl`.
+- **X / Twitter Scraper:** Collect tweet text metadata (`CSV`) and media by keyword, hashtag, or `@username`, bundled into a single `.zip`.
+- **Telegram Downloader:** Archive photos, videos, and documents from Telegram channels, groups, or message links as an async background ZIP job via `Telethon`.
+
+### Workspace & Local Readiness
+- **Custom Light / Dark Design System** with zero Node/Webpack/Vite build step and zero Bootstrap dependency.
+- **Offline-safe monochrome Lucide SVG icons** (no UI emojis).
+- **`Ctrl+K` / `Cmd+K` Command Palette** to jump to any tool by name or format.
+- **Live Engine Status (`GET /api/system-status`)** displaying cached availability of FFmpeg, Ghostscript, Microsoft Office, WinRAR/UnRAR, Real-ESRGAN, `yt-dlp`/`gallery-dl`, Telegram, and platform `cookies*.txt` presence.
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 | :--- | :--- |
-| **Backend** | Python 3.10+, Flask (MVC architecture) |
-| **Frontend** | HTML5, Jinja2 templates, Bootstrap 5, Vanilla JavaScript |
+| **Backend** | Python 3.10+, Flask 3 (MVC architecture, Blueprints) |
+| **Frontend** | HTML5, Jinja2 macros, custom Design System CSS (`Light`/`Dark`), offline Lucide SVG icons, Vanilla JS (`OmniUI` core modules), `Ctrl+K` Command Palette |
+| **Sortable Grid** | `SortableJS 1.15.6` (loaded only on Organize PDF) |
+| **Testing** | `pytest` (offline-safe security, API, and job queue test suite) |
 | **Production server** | Gunicorn (behind Nginx, optional) |
 
-### Processing Tools
+### Processing Engines
 
-| Feature | Library / Tool |
+| Feature | Library / System Tool |
 | :--- | :--- |
 | **Image convert & compress** | `Pillow`, `pillow-heif` |
 | **Remove text / watermark** | `opencv-python-headless`, `numpy` (`cv2.inpaint`) |
 | **AI Background Remover** | `rembg`, `onnxruntime` |
-| **Image upscale** | **Real-ESRGAN ncnn Vulkan** (requires Vulkan-capable GPU) |
-| **Video & audio conversion** | **FFmpeg** (system binary) |
-| **PDF manipulation** | `pypdf`, `PyMuPDF` (`fitz`), `img2pdf` |
-| **Office ↔ PDF** | `docx2pdf`, `pdf2docx`, `python-pptx`, `win32com.client` |
+| **Image upscale** | **Real-ESRGAN ncnn Vulkan** (Vulkan GPU required) |
+| **Video & audio transcode/compress** | **FFmpeg** (system binary) |
+| **PDF manipulation** | `pypdf`, `PyMuPDF` (`fitz`), `img2pdf`, `cryptography` |
+| **Office ↔ PDF** | `win32com.client` (isolated Windows worker), `pdf2docx`, `python-pptx` |
 | **Compress PDF** | **Ghostscript** (system binary) |
-| **Archive handling** | `zipfile`, `py7zr`, `rarfile`, **WinRAR** |
-| **YouTube & Media Downloads** | `yt-dlp` |
-| **Social Media Scraping** | `gallery-dl` |
+| **Archive handling** | `zipfile`, `py7zr`, `rarfile`, **WinRAR / UnRAR / 7-Zip** |
+| **Social downloads & scraping** | `yt-dlp`, `gallery-dl` |
+| **Telegram downloads** | `Telethon` |
 
-> ⚠️ **System dependencies:** FFmpeg, Ghostscript, Microsoft Office, and WinRAR are external system programs. Install them separately before using the related features.
->
-> **OpenCV:** Install only one OpenCV distribution (`opencv-python-headless`).
+> **OpenCV note:** Install only `opencv-python-headless`. Do not install alongside `opencv-python` or `opencv-contrib-python`.
 
 ---
 
-## 📋 Prerequisites
+## Prerequisites
 
-- Python 3.10 or newer
-- [FFmpeg](https://ffmpeg.org/download.html) (video/audio conversion)
-- [Ghostscript](https://ghostscript.com/releases/gsdnld.html) (PDF compression)
-- Microsoft Office (Word, Excel, PowerPoint) for Office conversions.
-- WinRAR (optional, required only for creating `.rar` files).
-- A Vulkan-compatible GPU (only for image upscaling).
+- **Python 3.10+** (tested on Python 3.12 on Windows)
+- **FFmpeg** (optional, required for Media Suite & YouTube HD/MP3 muxing)
+- **Ghostscript** (optional, required for Compress PDF)
+- **Microsoft Office** (Word, Excel, PowerPoint on Windows — required for Office → PDF conversions; `.docx`/`.xlsx`/`.xls`/`.pptx`/`.ppt`)
+- **WinRAR / UnRAR / 7-Zip** (optional):
+  - Creating `.rar` archives requires **WinRAR** (`rar.exe`).
+  - Extracting `.rar` archives requires **`unrar`**, **`bsdtar`**, or **`7z`** available on `PATH` (or installed in standard Windows `Program Files` paths for WinRAR / 7-Zip).
+- **Vulkan-compatible GPU** (optional, required for Real-ESRGAN AI Upscale)
 
-### Install System Tools (Windows)
+### Install Common System Tools (Windows)
 
 ```powershell
-# Install FFmpeg via Winget
+# FFmpeg
 winget install Gyan.FFmpeg -e
 
-# Install Ghostscript via Winget
+# Ghostscript
 winget install ArtifexSoftware.GhostScript -e
 ```
 
-*(For Linux/macOS, install via `apt` or `brew`).*
-
 ---
 
-## 🔑 Social Media Authentication (`cookies.txt`)
+## Getting Started (Local Installation)
 
-To download from Instagram, TikTok, or Twitter/X, you must provide authentication cookies. Platforms block anonymous requests.
-
-1. Install the browser extension **"Get cookies.txt LOCALLY"** (Chrome/Edge).
-2. Login to the target platform (Instagram, X, etc.) in your browser.
-3. Click the extension icon and **Export**.
-4. Save the file as `cookies.txt` in the root directory of this project (next to `run.py`).
-5. *(Optional)* If you want separate cookies per platform, you can save them as `cookies_instagram.txt`, `cookies_twitter.txt`, etc. The app will automatically prioritize these specific files.
-6. **Important:** Add `cookies*.txt` to your `.gitignore` to prevent leaking your session.
-
----
-
-## 🚀 Getting Started (Local Installation)
-
-### 1. Clone the repository
-```bash
+### 1. Clone and enter the repository
+```powershell
 git clone https://github.com/username/omni-toolbox.git
 cd omni-toolbox
 ```
 
 ### 2. Create and activate a virtual environment
-```bash
+```powershell
 python -m venv venv
-venv\Scripts\Activate.ps1   # Windows
-source venv/bin/activate    # Linux/macOS
+venv\Scripts\Activate.ps1   # Windows PowerShell
+# source venv/bin/activate  # Linux/macOS
 ```
 
-### 3. Install Python dependencies
-```bash
+### 3. Install dependencies
+```powershell
 pip install -r requirements.txt
+# Optional: test runner
+pip install -r requirements-dev.txt
 ```
 
 ### 4. Configure environment variables
-```bash
-cp .env.example .env
+```powershell
+Copy-Item .env.example .env   # Windows PowerShell
+# cp .env.example .env        # Linux/macOS
 ```
 
-### 5. Run the application
-```bash
+### 5. Optional: Set up Real-ESRGAN (AI Upscale)
+```powershell
+python setup_realesrgan.py
+```
+
+### 6. Optional: Set up Telegram Downloader
+1. Obtain `TELEGRAM_API_ID` and `TELEGRAM_API_HASH` from <https://my.telegram.org>.
+2. Add them to `.env`.
+3. Run the one-time interactive login helper to create `session/telegram_session.session`:
+   ```powershell
+   python setup_telegram.py
+   ```
+4. Never commit `session/` or `*.session*` files (already listed in `.gitignore`).
+
+### 7. Optional: Social Media Cookies (`cookies*.txt`)
+Instagram, TikTok, and X/Twitter often block anonymous requests.
+1. Export browser cookies in Netscape format (e.g. via **"Get cookies.txt LOCALLY"**).
+2. Save as `cookies.txt` in the project root, or per-platform files (`cookies_instagram.txt`, `cookies_twitter.txt`, `cookies_tiktok.txt`, `cookies_youtube.txt`).
+3. Platform-specific cookie files automatically take priority over `cookies.txt`. All `cookies*.txt` files are git-ignored.
+
+### 8. Run the server
+```powershell
 python run.py
 ```
 
-> ⚠️ **Note for Windows Users:** If you are running the app locally in development mode, the `run.py` file is configured with `use_reloader=False`. This prevents Flask from restarting itself unexpectedly while the app is downloading large files into the `outputs/` folder.
+> **Windows localhost note:** `run.py` runs with `use_reloader=False` so creating temporary files inside `uploads/` or `outputs/` never restarts Flask mid-request.
 
-Open `http://127.0.0.1:5000` in your browser.
+Open `http://127.0.0.1:5000` in your browser. Inspect local engine readiness anytime at `http://127.0.0.1:5000/api/system-status` (add `?refresh=1` to bypass cache).
 
 ---
 
-## ⚙️ Configuration (`.env`)
+## Configuration (`.env`)
 
-```env
-FLASK_ENV=development
-SECRET_KEY=change-this-to-a-random-string
-PORT=5000
+Values below match the defaults in `app/config.py` and `.env.example`:
 
-# Upload limits
-MAX_CONTENT_LENGTH_MB=200
-MAX_FILES_PER_REQUEST=20
-MAX_FILES_MERGE=100
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `FLASK_ENV` | `development` | Set to `production` when deploying (enables strict `SECRET_KEY` startup guard) |
+| `SECRET_KEY` | `dev-secret-change-me` | Required strong random secret when `FLASK_ENV != development` |
+| `PORT` | `5000` | HTTP port for `python run.py` |
+| `TRUST_PROXY_HOPS` | `0` | Number of trusted reverse-proxy hops for `Werkzeug` `ProxyFix` (`0` = disabled locally) |
+| `RATELIMIT_STORAGE_URI` | `memory://` | `Flask-Limiter` storage backend (e.g. `redis://localhost:6379` in multi-worker production) |
+| `MAX_CONTENT_LENGTH_MB` | `200` | Max total HTTP upload payload size (MB) |
+| `MAX_FILES_PER_REQUEST` | `20` | Max files per standard batch request |
+| `MAX_FILES_MERGE` | `100` | Max files for Images to PDF / Merge PDF |
+| `FILE_RETENTION_MINUTES` | `60` | Background cleanup retention for `uploads/` and `outputs/` |
+| `IMAGE_WORKERS` | `4` | Parallel worker threads for image processing |
+| `PDF_WORKERS` | `2` | Parallel worker threads for PDF processing |
+| `GHOSTSCRIPT_PATH` | `""` | Auto-detect `gswin64c` / `gs` when empty |
+| `PDF_TIMEOUT_SECONDS` | `300` | Ghostscript compression timeout |
+| `REALESRGAN_PATH` | `""` | Auto-detect `tools/realesrgan-ncnn-vulkan` or `PATH` |
+| `UPSCALE_WORKERS` | `2` | Parallel GPU upscale workers |
+| `UPSCALE_TILE_SIZE` | `128` | Tile size (`0` = auto; smaller saves VRAM) |
+| `UPSCALE_GPU_ID` | `""` | Optional Vulkan GPU device index |
+| `UPSCALE_MAX_FILES` | `10` | Max images per upscale batch |
+| `UPSCALE_MAX_INPUT_MP` | `30` | Max input megapixels for Real-ESRGAN |
+| `UPSCALE_MAX_OUTPUT_MP` | `200` | Max output megapixels for Real-ESRGAN |
+| `UPSCALE_MAX_QUEUE` | `30` | Max pending GPU jobs across requests |
+| `UPSCALE_TIMEOUT_SECONDS` | `900` | Per-image upscale timeout |
+| `BG_MAX_INPUT_MP` | `25` | Max input megapixels for `rembg` |
+| `ARCHIVE_MAX_EXTRACT_MB` | `500` | Anti-Zip-Bomb uncompressed byte cap |
+| `ARCHIVE_MAX_EXTRACT_FILES` | `2000` | Anti-Zip-Bomb max extracted file count |
+| `PDF_RENDER_MAX_PAGES` | `100` | Max rendered pages for PDF → Image / Organize PDF |
+| `PDF_TO_PPT_MAX_PAGES` | `50` | Max pages for PDF → PowerPoint |
+| `PDF_TO_WORD_MAX_PAGES` | `50` | Max pages for PDF → Word |
+| `WORD_TIMEOUT_SECONDS` | `120` | Isolated Word COM conversion timeout |
+| `OFFICE_TIMEOUT_SECONDS` | `120` | Isolated Excel / PowerPoint COM conversion timeout |
+| `FFMPEG_PATH` | `""` | Auto-detect `ffmpeg` in `PATH` when empty |
+| `VIDEO_TIMEOUT_SECONDS` | `600` | FFmpeg transcode/compress timeout |
+| `VIDEO_WORKERS` | `2` | Parallel FFmpeg worker threads |
+| `TELEGRAM_API_ID` | `""` | Telegram app `api_id` from `my.telegram.org` |
+| `TELEGRAM_API_HASH` | `""` | Telegram app `api_hash` from `my.telegram.org` |
+| `TELEGRAM_MAX_MESSAGES` | `50` | Max messages fetched per Telegram download job |
+| `SYSTEM_STATUS_CACHE_SECONDS` | `30` | Cache TTL for `GET /api/system-status` |
 
-# Temporary files are deleted after this many minutes
-FILE_RETENTION_MINUTES=60
+---
 
-# Parallel processing
-IMAGE_WORKERS=4
-PDF_WORKERS=2
+## Running Tests
 
-# System binaries (empty = auto-detect in PATH)
-GHOSTSCRIPT_PATH=gswin64c
-FFMPEG_PATH=
+Install dev dependencies and run the offline-safe `pytest` suite:
 
-# Upscale (Real-ESRGAN)
-REALESRGAN_PATH=
-UPSCALE_WORKERS=2
-UPSCALE_TILE_SIZE=128
-UPSCALE_MAX_FILES=10
-UPSCALE_MAX_INPUT_MP=30
-UPSCALE_MAX_OUTPUT_MP=200
-UPSCALE_MAX_QUEUE=30
-UPSCALE_TIMEOUT_SECONDS=900
-
-# PDF & Office limits
-PDF_RENDER_MAX_PAGES=100
-PDF_TO_WORD_MAX_PAGES=50
-PDF_TO_PPT_MAX_PAGES=50
-WORD_TIMEOUT_SECONDS=120
-
-# Video & Audio
-VIDEO_TIMEOUT_SECONDS=600
-VIDEO_WORKERS=2
+```powershell
+pip install -r requirements-dev.txt
+pytest -v
 ```
 
+Test coverage (`tests/`):
+- `tests/test_security.py` — Social URL allowlists & flag/SSRF injection rejection, Zip Slip / absolute path / symlink / Zip Bomb protection, magic-byte validation, CSRF enforcement, HTTP security headers / CSP nonce, and production `SECRET_KEY` fail-fast guard.
+- `tests/test_api.py` — All `29` `GET` routes (`/` + `28` tools), `/api/system-status` schema & cache behavior, standardized `{ status, code, message }` errors (`400`/`403`/`404`/`405`), and end-to-end smoke tests (ZIP create/extract, Pillow image conversion, Organize PDF JSON validation).
+- `tests/test_jobs.py` — `JobManager` task transitions, Telegram-style variable-count completion (`auto_progress=False`), and `cleanup_old_jobs` skipping active job IDs.
+
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```text
-omni-toolbox/
+OmniToolbox/
 ├── app/
-│   ├── __init__.py          # Flask application factory
-│   ├── config.py            # Configuration & env variables
-│   ├── controllers/         # Routes (image, pdf, office, media, social, zip)
-│   ├── services/            # Processing logic (bg, image, pdf, office, social)
-│   ├── templates/           # Jinja2 templates
-│   ├── utils/               # Helper functions
-│   └── static/              # CSS, JS, images
-├── uploads/                 # Temporary uploaded files
-├── outputs/                 # Temporary processed files
-├── tools/                   # External binaries (Real-ESRGAN)
-├── cookies.txt              # (You create this) Social media auth
+│   ├── __init__.py              # App factory, CSRF, CSP/security headers, cleanup daemon
+│   ├── config.py                # Env-driven Config & production guards
+│   ├── extensions.py            # Flask-Limiter setup
+│   ├── controllers/             # Route blueprints (main, image, media, pdf, office, zip, social)
+│   ├── services/                # Processing engines & isolated COM worker
+│   ├── utils/                   # validators, file_utils, tool_registry
+│   ├── templates/               # Base shell, reusable macros, and 28 tool pages
+│   └── static/
+│       ├── css/design-system.css
+│       ├── img/Logo.png
+│       └── js/                  # core/ modules + organize.js, social.js, watermark.js
+├── tests/                       # Automated pytest security & regression suite
+├── session/                     # Telegram session files (git-ignored)
+├── tools/                       # Optional local binaries (Real-ESRGAN)
+├── uploads/                     # Temporary uploads (auto-cleaned)
+├── outputs/                     # Temporary outputs (auto-cleaned)
+├── setup_realesrgan.py          # Real-ESRGAN installer helper
+├── setup_telegram.py            # One-time Telegram login helper
 ├── requirements.txt
+├── requirements-dev.txt
 ├── .env.example
 ├── run.py
 └── README.md
@@ -220,32 +263,34 @@ omni-toolbox/
 
 ---
 
-## 🔒 Privacy & Safety Notes
+## Security & Privacy Notes
 
-- Uploaded and processed files are temporary and are automatically deleted after the retention period.
-- Filenames are sanitized using `werkzeug.utils.secure_filename`.
-- Uploaded files are validated by magic bytes before processing.
-- Rate limiting is applied via `Flask-Limiter` to prevent abuse.
-- Cookies are not uploaded to any server; they are only used locally by your machine to authenticate with the respective social media platforms.
-
----
-
-## 🗺️ Roadmap
-
-- [x] Image converter, compressor, & watermark remover
-- [x] AI Background Remover
-- [x] Image ↔ PDF, Merge, Split, & Organize PDF
-- [x] Compress PDF
-- [x] Zip / 7z / RAR Archive Utility
-- [x] MOV ↔ MP4 & MP3 extractor
-- [x] Word / Excel / PowerPoint ↔ PDF
-- [x] Image upscaler (Real-ESRGAN background queue)
-- [x] Instagram, YouTube, TikTok, & Twitter Downloaders
-- [x] Twitter Scraper (Keyword & Profile)
-- [ ] Shared background job queue across workers (Celery + Redis)
+- **Temporary files:** Uploads and outputs are stored per job ID, skipped during cleanup while active, and purged automatically after `FILE_RETENTION_MINUTES`.
+- **Upload validation:** Extensions and file magic bytes (plus Pillow / OOXML internal structure checks) are validated before processing.
+- **Archive safety:** Extraction enforces Zip Slip checks, rejects absolute paths, drive letters, and symlinks, and caps uncompressed byte size and file count.
+- **CSRF & DOM safety:** All non-safe requests require a valid `X-CSRFToken` matching the session token, and dynamic UI rendering uses safe DOM APIs without raw `innerHTML` data interpolation.
+- **HTTP security headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and nonce-based `Content-Security-Policy`.
+- **Cookies & sessions:** Local `cookies*.txt` files and `session/telegram_session.session` stay on your machine and are excluded via `.gitignore`.
+- **Rate limiting:** Applied via `Flask-Limiter` (memory locally, Redis-capable via `RATELIMIT_STORAGE_URI`).
 
 ---
 
-## 📜 License
+## Roadmap
+
+- [x] Image converter, compressor, watermark remover, & AI background remover
+- [x] AI image upscaler (Real-ESRGAN background queue)
+- [x] Video converter, MP3 extractor, & video compressor (FFmpeg)
+- [x] PDF suite (Images ↔ PDF, Merge, Split, Organize, Compress, Lock/Unlock, Watermark)
+- [x] Office ↔ PDF (Word, Excel, PowerPoint via isolated Windows COM worker)
+- [x] Archive Utility (`.zip`, `.7z`, `.rar` create & safe extract)
+- [x] Instagram, YouTube, TikTok, X/Twitter downloaders & X/Twitter scraper
+- [x] Telegram media downloader + `setup_telegram.py`
+- [x] Custom Light/Dark Design System + `Ctrl+K` Command Palette + `/api/system-status`
+- [x] Automated `pytest` security & regression test suite
+- [ ] Optional multi-worker external job queue & non-Windows LibreOffice fallback (`P2-06`)
+
+---
+
+## License
 
 This project is licensed under the MIT License.

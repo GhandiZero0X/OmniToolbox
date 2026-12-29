@@ -313,7 +313,7 @@ Audited `run.py:11-16`, `app/__init__.py:11, 46-58`, and `app/utils/file_utils.p
 - [x] [P1-06] [Backend] Standardize API error responses, HTTP status codes, and server-side logging — File: `app/__init__.py`, `app/controllers/pdf_controller.py`, `app/controllers/social_controller.py`, `app/controllers/zip_controller.py` — Fix: Add content-negotiated error handlers for `400`/`404`/`405`/`500` (returning JSON for XHR/`Accept: application/json`), change missing Ghostscript from `500` to `503`, remove dead `isinstance(results, dict)` checks in `social_controller.py` so missing tools/cookies return proper `400`/`503` codes, and replace leaked raw `str(exc)` messages with sanitized user messages while logging full tracebacks via Python `logging`.
 - [x] [P1-07] [Backend] Fix `zip_controller.py` stream-size bug, uncaught 7z/RAR exceptions, and archive naming — File: `app/controllers/zip_controller.py`, `app/services/archive_service.py` — Fix: Wrap `compress_to_7z`/`compress_to_rar` error handling cleanly, return `original_size` from all three archive functions instead of seeking consumed `FileStorage` streams, strip `.zip`/`.7z`/`.rar` in `clean_zip_name`, remove dead `success` variable in `extract_process`, and verify output archive existence before calling `.stat()`.
 - [x] [P1-08] [Config] Reconcile `requirements.txt`, `.env.example`, `app/config.py`, and remove dead files/imports — File: `requirements.txt`, `.env.example`, `app/config.py`, `app/services/media_service.py`, `app/services/office_service.py`, `app/services/pdf_service.py`, `app/services/telegram_service.py`, `app/controllers/zip_controller.py` — Fix: Add `pywin32>=306; sys_platform == "win32"`, `onnxruntime`, and `cryptography`; remove unused `instaloader`, `zipfile36`, and `tqdm`; constrain `numpy` and review `pillow`/`pillow-heif` pins; add `PDF_TIMEOUT_SECONDS` to `.env.example` and align `UPSCALE_*` and `GHOSTSCRIPT_PATH` defaults with `config.py`; delete empty `app/services/media_service.py` and unused imports.
-- [ ] [P1-09] [Docs] Sync `README.md`, fix stale LibreOffice UI copy, and add Telegram session setup script — File: `README.md`, `app/templates/pdf/word_to_pdf.html`, `app/templates/index.html`, `setup_telegram.py` — Fix: Document Telegram Downloader, Compress Video, Lock/Unlock PDF, Watermark PDF, `unrar`/`7z` extraction requirement, and accurate env vars in `README.md`; create `setup_telegram.py` for one-time interactive Telegram login; update `word_to_pdf.html` and `index.html` from LibreOffice/`.doc` to Microsoft Word/`.docx` only.
+- [x] [P1-09] [Docs] Sync `README.md`, fix stale LibreOffice UI copy, and add Telegram session setup script — File: `README.md`, `app/templates/pdf/word_to_pdf.html`, `app/templates/index.html`, `setup_telegram.py` — Fix: Documented Telegram Downloader (`setup_telegram.py`), Compress Video, Lock/Unlock PDF, Watermark PDF, `unrar`/`bsdtar`/`7z` extraction requirement, new Design System frontend stack, accurate `.env` defaults, and `pytest` instructions in `README.md`; created `setup_telegram.py` writing to `session/telegram_session.session`; verified zero user-facing LibreOffice/`.doc` drift.
 - [x] [P1-10] [Frontend] Fix broken drag-and-drop in `organize.js`, Telegram polling state, and social error tables — File: `app/static/js/organize.js`, `app/static/js/social.js`, `app/templates/social/{telegram,instagram,tiktok,twitter,twitter_scrape,youtube}.html` — Fix: Drag-and-drop listeners and `OmniUI.toast` alerts implemented in `organize.js`; unified `social.js` adds retry cap, `404` handling, guaranteed `#submit-btn` re-enable in `finally`, unified 5-column error `colSpan=4` alignment, and `#zip-btn` multi-file download support across all 6 social pages.
 
 ### P2 — UI Redesign & Online-Readiness
@@ -322,9 +322,9 @@ Audited `run.py:11-16`, `app/__init__.py:11, 46-58`, and `app/utils/file_utils.p
 - [x] [P2-02] [Frontend] Consolidate duplicated inline scripts into shared static JS modules — File: `app/static/js/core/{icons,toast,http,shell,tool_form}.js`, `app/static/js/social.js` — Fix: Shared core JS modules and unified `social.js` replaced all inline upload, toggle, polling, and result-rendering scripts across all 29 rendered pages.
 - [x] [P2-03] [Frontend] Fix Dark Mode contrast, navbar completeness, password masking, and icon/copy consistency — File: `app/templates/base.html`, `app/templates/index.html`, all 28 tool templates, `app/static/css/design-system.css` — Fix: Full Light/Dark design system, complete sidebar (all 28 tools + active states), masked password input with eye toggle, unified Create Archive (`ZIP`/`7Z`/`RAR` + compression selector), and monochrome SVG icons completed; orphaned `style.css` and `main.js` deleted.
 - [x] [P2-04] [Frontend] Fix mobile/tablet overflow and harden/vendor third-party frontend assets — File: `app/static/css/design-system.css`, `app/templates/base.html`, `app/templates/pdf/organize.html` — Fix: Responsive off-canvas drawer (<1024px), zero horizontal overflow, local offline-safe SVG icons, responsive `.ot-result-table`, pinned `sortablejs@1.15.6` on Organize PDF, and Bootstrap 5 / Bootstrap Icons CDN completely removed.
-- [ ] [P2-05] [Security] Add HTTP security headers, production `SECRET_KEY` guard, and reverse-proxy/rate-limit config — File: `app/__init__.py`, `app/config.py`, `app/extensions.py`, `run.py` — Fix: Attach `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and baseline CSP in `@app.after_request`; fail fast in non-development mode if `SECRET_KEY` is still the default; make `RATELIMIT_STORAGE_URI` env-configurable (`memory://` default locally) and support `Werkzeug` `ProxyFix` when deployed behind Nginx.
+- [x] [P2-05] [Security] Add HTTP security headers, production `SECRET_KEY` guard, and reverse-proxy/rate-limit config — File: `app/__init__.py`, `app/config.py`, `app/extensions.py`, `app/templates/base.html`, `.env.example` — Fix: Added `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and nonce-based `Content-Security-Policy` in `@app.after_request`; added production `SECRET_KEY` `RuntimeError` guard when `FLASK_ENV != "development"` and not `TESTING`; wired env-configurable `RATELIMIT_STORAGE_URI` (`memory://` default) and gated `ProxyFix` via `TRUST_PROXY_HOPS` (`0` default).
 - [ ] [P2-06] [Backend] Add pluggable multi-worker job backend and Linux/Docker Office fallback — File: `app/services/job_service.py`, `app/services/office_service.py`, `app/services/pdf_service.py` — Fix: Keep the default in-memory `JobManager` for localhost `python run.py`, add an optional external queue adapter (Redis/RQ or Celery) for multi-worker Gunicorn deployments, and add an optional LibreOffice (`soffice --headless`) fallback for non-Windows servers.
-- [ ] [P2-07] [Backend] Add automated `pytest` security and regression test suite — File: `tests/test_security.py`, `tests/test_api.py`, `tests/test_jobs.py` — Fix: Add tests covering social URL/flag-injection rejection, Zip Slip/symlink rejection, magic-byte validation, CSRF enforcement, JSON error schema consistency, and `JobManager` completion/cleanup behavior.
+- [x] [P2-07] [Backend] Add automated `pytest` security and regression test suite — File: `requirements-dev.txt`, `tests/conftest.py`, `tests/test_security.py`, `tests/test_api.py`, `tests/test_jobs.py` — Fix: Added 42 offline-safe `pytest` tests covering social URL/flag-injection rejection, Zip Slip/absolute/drive/symlink/Zip Bomb rejection, magic-byte validation, CSRF enforcement, CSP nonce & security headers, production `SECRET_KEY` guard, `ProxyFix` gating, all 29 GET routes, `/api/system-status`, standardized JSON error schemas, ZIP/image round-trips, Organize PDF JSON validation, and `JobManager` completion/cleanup behavior.
 
 
 ---
@@ -511,3 +511,45 @@ Audited `run.py:11-16`, `app/__init__.py:11, 46-58`, and `app/utils/file_utils.p
 4. **Media Suite:** Switch Convert Media target to `MP3` (preset hides, bitrate shows) and back to `MP4`; confirm FFmpeg banner reflects actual local installation; run a short video convert & compress.
 5. **Archive Suite:** Use **Select folder** on Create Archive to keep nested folders, verify `ZIP compression` hides when switching to `7Z`, confirm `.rar` disables cleanly if WinRAR is missing, and extract a `.zip`/`.7z`/`.rar` archive.
 6. **Social & Scrapers:** Test Instagram Story hint (`story_*` modes), verify YouTube/TikTok/Twitter cookie/CLI notices, paste an invalid URL to confirm standardized error toast renders cleanly, and check Telegram setup checklist (`Telethon` / `.env` / `session`) + Light/Dark contrast on all cards and result tables.
+
+
+---
+
+## Execution Log (Final Docs, Security Headers & Tests)
+
+### Completed Items
+- **`P1-09` `[Docs]`** — Synced `README.md`, added `setup_telegram.py`, and confirmed zero stale user-facing LibreOffice / `.doc` copy across `index.html`, `tool_registry.py`, and `word_to_pdf.html`.
+- **`P2-05` `[Security]`** — Added HTTP security headers + per-request nonce-based CSP, production `SECRET_KEY` fail-fast guard, env-configurable `RATELIMIT_STORAGE_URI`, and gated `ProxyFix` (`TRUST_PROXY_HOPS`).
+- **`P2-07` `[Backend]`** — Added offline-safe `pytest` test suite under `tests/` and separated `pytest>=8.0,<9` into `requirements-dev.txt`.
+- **Intentionally Deferred:** `P2-06` remains `- [ ]` for future multi-worker cloud / non-Windows deployment.
+
+### Files Created
+- `setup_telegram.py` — Interactive one-time Telethon login helper writing to `session/telegram_session.session`.
+- `requirements-dev.txt` — Includes `-r requirements.txt` and `pytest>=8.0,<9`.
+- `tests/conftest.py` — Isolated `tmp_path` Flask app/client and CSRF header fixtures.
+- `tests/test_security.py` — URL/flag/SSRF, Zip Slip/absolute/drive/symlink/Zip Bomb, magic-byte, CSRF, CSP nonce, security headers, production `SECRET_KEY` guard, and `ProxyFix` tests.
+- `tests/test_api.py` — All 29 `GET` routes, `/api/system-status` cache behavior, `400`/`403`/`404`/`405` JSON error schema, ZIP round-trip, PNG→JPG conversion, and Organize PDF invalid JSON validation.
+- `tests/test_jobs.py` — `JobManager` standard and Telegram-style variable-count completion (`auto_progress=False`) and `cleanup_old_jobs` active-ID skipping.
+
+### Files Modified
+- `app/__init__.py` — Added `_get_csp_nonce()`, `_build_csp()`, `@app.after_request` security headers, production `SECRET_KEY` guard, and gated `ProxyFix`.
+- `app/config.py` — Added `FLASK_ENV`, `RATELIMIT_STORAGE_URI`, and `TRUST_PROXY_HOPS`.
+- `app/extensions.py` — Read `RATELIMIT_STORAGE_URI` from environment (default `"memory://"`).
+- `app/templates/base.html` — Added `nonce="{{ csp_nonce() }}"` to the early `<head>` theme-init inline `<script>`.
+- `.env.example` — Documented `TRUST_PROXY_HOPS=0` and `RATELIMIT_STORAGE_URI=memory://`.
+- `README.md` — Full sync with current features, frontend stack, system dependencies, `.env` defaults, `setup_telegram.py`, security architecture, and `pytest -v`.
+
+### Verification Results
+- `python -m compileall -q app run.py setup_telegram.py`: **passed**.
+- `python -m pytest -v` (Python 3.12.2, `pytest 8.4.2`, Windows): **`42 passed in 3.57s`**.
+
+### CSP Verification Notes
+- Policy enforced on all responses:
+  - `default-src 'self'`
+  - `script-src 'self' 'nonce-<per-request>' https://cdn.jsdelivr.net` (no `'unsafe-inline'`)
+  - `style-src 'self' https://fonts.googleapis.com`
+  - `font-src 'self' https://fonts.gstatic.com data:`
+  - `img-src 'self' data: blob:`
+  - `connect-src 'self'`
+  - `object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'`
+- Confirmed zero JS files use `setAttribute("style", ...)` or inline `style=` markup; CSSOM writes (`progressBar.style.width`, zoom rotation `style.transform`) continue working cleanly under strict `style-src`.
