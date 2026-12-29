@@ -1,149 +1,79 @@
 {% extends "base.html" %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
 {% block title %}Telegram Downloader{% endblock %}
 
 {% block content %}
-<div class="container py-5" style="max-width: 800px;">
-  <div class="mb-4 text-center">
-    <h1 class="h3 mb-2"><i class="bi bi-telegram text-info me-2"></i>Telegram Downloader</h1>
-    <p class="text-body-secondary mb-0">Unduh semua foto, video, dan dokumen dari channel atau grup Telegram.</p>
-  </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='Telegram Downloader',
+    summary='Download photos, videos, and documents from Telegram channels, groups, or message links as a background ZIP job.',
+    formats=['ZIP', 'MEDIA', 'DOCS'],
+    icon_name='send',
+    requires='telegram.ready',
+    requires_hint='Configure Telethon, .env API credentials, and complete a local login session to enable Telegram downloads.',
+    initially_missing=(not ready)
+  ) }}
 
-  {% if not ready %}
-  <div class="alert alert-warning">
-    <i class="bi bi-exclamation-triangle-fill me-1"></i>
-    API Telegram belum dikonfigurasi. Masukkan <code>TELEGRAM_API_ID</code> dan <code>TELEGRAM_API_HASH</code> di file <code>.env</code>, lalu jalankan script terminal sekali untuk membuat sesi login.
-  </div>
-  {% endif %}
+  <div class="ot-workspace ot-workspace--single">
+    <form id="social-form"
+          class="ot-panel"
+          action="{{ url_for('social.telegram_process') }}"
+          method="post"
+          data-social-mode="async"
+          data-poll-ms="2000">
+      <h2 class="ot-panel-title">Telegram Source</h2>
 
-  <form id="tg-form" class="card shadow-sm">
-    <div class="card-body p-4">
-      <div class="mb-3">
-        <label for="tg-url" class="form-label fw-semibold">Link Grup / Channel / Postingan</label>
-        <input type="url" class="form-control form-control-lg" id="tg-url" name="url" 
-               placeholder="https://t.me/" required>
-        <div class="form-text">Masukkan link publik grup/channel, atau link ke pesan spesifik.</div>
+      {% if not ready %}
+      <div class="ot-note-box" aria-label="Telegram setup checklist">
+        <div>
+          Local setup checklist (<code class="ot-mono">TELEGRAM_API_ID</code> / <code class="ot-mono">TELEGRAM_API_HASH</code> in <code class="ot-mono">.env</code>):
+        </div>
+        <ul class="ot-checklist">
+          <li class="ot-check-item">
+            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if lib_ready else 'ot-badge--err' }}">{{ 'OK' if lib_ready else 'MISSING' }}</span>
+            <span>Telethon package</span>
+          </li>
+          <li class="ot-check-item">
+            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if configured else 'ot-badge--err' }}">{{ 'OK' if configured else 'MISSING' }}</span>
+            <span>.env API credentials</span>
+          </li>
+          <li class="ot-check-item">
+            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if session_present else 'ot-badge--warn' }}">{{ 'OK' if session_present else 'MISSING' }}</span>
+            <span>Login session file</span>
+          </li>
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="ot-field {{ 'ot-inline-dep-note' if not ready else '' }}">
+        <label for="tg-url" class="ot-label">Group, channel, or message URL</label>
+        <input type="url" class="ot-input ot-input--lg" id="tg-url" name="url"
+               placeholder="https://t.me/channel_name" required>
+        <span class="ot-hint">Paste a public channel/group link or a direct link to a specific message.</span>
       </div>
 
-      <div class="mb-4">
-        <label for="tg-limit" class="form-label fw-semibold">Batas Unduhan</label>
-        <select class="form-select" id="tg-limit" name="limit">
-          <option value="10">10 Pesan Terakhir</option>
-          <option value="50" selected>50 Pesan Terakhir (Disarankan)</option>
-          <option value="100">100 Pesan Terakhir</option>
-          <option value="500">500 Pesan Terakhir (Lama)</option>
+      <div class="ot-field">
+        <label for="tg-limit" class="ot-label">Message limit</label>
+        <select class="ot-select ot-select--lg" id="tg-limit" name="limit">
+          <option value="10">Last 10 messages</option>
+          <option value="50" selected>Last 50 messages (recommended)</option>
+          <option value="100">Last 100 messages</option>
+          <option value="500">Last 500 messages (slow)</option>
         </select>
-        <div class="form-text">Semakin banyak pesan, semakin lama proses dan semakin besar file ZIP.</div>
+        <span class="ot-hint">Runs asynchronously in the background. Keep this tab open until progress reaches 100%.</span>
       </div>
 
-      <button type="submit" id="submit-btn" class="btn btn-info btn-lg w-100 text-white" {{ 'disabled' if not ready }}>
-        <i class="bi bi-cloud-arrow-down me-2"></i>Mulai Unduh
-      </button>
-    </div>
-  </form>
+      {{ action_bar(submit_label='Start download', submit_icon='send', reset_label='Clear form', disabled=(not ready)) }}
+    </form>
 
-  <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
-  
-  <div id="progress-wrap" class="mt-4 d-none text-center">
-    <div class="spinner-border text-info mb-2" role="status"></div>
-    <p class="text-body-secondary small mb-0" id="status-text">Menghubungi Telegram... (Jangan tutup halaman ini)</p>
-    <div class="progress mt-2" style="height: 10px;">
-      <div id="progress-bar" class="progress-bar bg-info" style="width: 0%"></div>
-    </div>
-    <div id="percent-text" class="small mt-1 text-muted">0 / 0 pesan</div>
-  </div>
-
-  <!-- Hasil -->
-  <div id="results" class="card shadow-sm mt-4 d-none">
-    <div class="card-body p-4 text-center">
-      <h2 class="h5 mb-3">Unduhan Selesai!</h2>
-      <i class="bi bi-file-earmark-zip display-4 text-success mb-3 d-block"></i>
-      <div id="results-summary" class="text-body-secondary small mb-3"></div>
-      <a id="download-btn" href="#" class="btn btn-success btn-lg px-5"><i class="bi bi-download me-2"></i>Unduh ZIP</a>
-    </div>
+    {{ result_panel(title='Telegram archive', col_metric='Files') }}
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-  document.getElementById("tg-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    
-    const url = document.getElementById("tg-url").value;
-    const limit = document.getElementById("tg-limit").value;
-    const btn = document.getElementById("submit-btn");
-    const alertBox = document.getElementById("alert-box");
-    const progressWrap = document.getElementById("progress-wrap");
-    const progressBar = document.getElementById("progress-bar");
-    const percentText = document.getElementById("percent-text");
-    const resultsCard = document.getElementById("results");
-
-    alertBox.classList.add("d-none");
-    resultsCard.classList.add("d-none");
-    progressWrap.classList.remove("d-none");
-    btn.disabled = true;
-
-    const formData = new FormData();
-    formData.append("url", url);
-    formData.append("limit", limit);
-
-    try {
-      const res = await fetch("/social/telegram/process", { method: "POST", body: formData });
-      const data = await res.json();
-      
-      if (!res.ok) throw new Error(data.message || data.error || "Terjadi kesalahan.");
-      
-      // Mulai Polling
-      pollStatus(data.status_url);
-
-    } catch (err) {
-      alertBox.textContent = err.message;
-      alertBox.classList.remove("d-none");
-      progressWrap.classList.add("d-none");
-      btn.disabled = false;
-    }
-  });
-
-  async function pollStatus(statusUrl) {
-    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-    
-    for (;;) {
-      await sleep(2000);
-      try {
-        const res = await fetch(statusUrl);
-        const data = await res.json();
-        
-        if (data.state === "done") {
-          document.getElementById("progress-wrap").classList.add("d-none");
-          const resCard = document.getElementById("results");
-          resCard.classList.remove("d-none");
-          
-          const item = data.results[0];
-          const summaryEl = document.getElementById("results-summary");
-          const downloadBtn = document.getElementById("download-btn");
-          if (item && item.status === "success") {
-             summaryEl.textContent = `Berhasil mengunduh ${item.badge}`;
-             downloadBtn.href = item.url;
-             downloadBtn.classList.remove("d-none");
-          } else {
-             const errSpan = document.createElement("span");
-             errSpan.className = "text-danger";
-             errSpan.textContent = (item && item.error) || "Gagal mengunduh dari Telegram.";
-             summaryEl.replaceChildren(errSpan);
-             downloadBtn.classList.add("d-none");
-          }
-          return;
-        }
-        
-        // Update progress
-        const percent = data.total ? (data.done / data.total) * 100 : 0;
-        document.getElementById("progress-bar").style.width = percent + "%";
-        document.getElementById("percent-text").textContent = `${data.done} / ${data.total} pesan diproses`;
-        
-      } catch (e) {
-        console.error("Polling error", e);
-      }
-    }
-  }
-</script>
+<script src="{{ url_for('static', filename='js/social.js') }}"></script>
 {% endblock %}

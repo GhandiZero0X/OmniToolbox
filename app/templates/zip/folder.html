@@ -1,102 +1,87 @@
 {% extends "base.html" %}
-{% block title %}Zip Folder{% endblock %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}Create Archive{% endblock %}
 
 {% block content %}
-<div class="container py-5" style="max-width: 920px;">
-  <div class="mb-4">
-    <h1 class="h3 mb-1"><i class="bi bi-file-earmark-zip text-warning me-2"></i>Zip Folder</h1>
-    <p class="text-body-secondary mb-0">
-      Bungkus banyak file atau seluruh folder menjadi satu arsip <code>.zip</code>.
-      Saat memilih folder, struktur di dalamnya otomatis dipertahankan.
-    </p>
-  </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='Create Archive',
+    summary='Bundle multiple files or nested folders into a single ZIP, 7Z, or RAR archive while preserving directory structure.',
+    formats=['ZIP', '7Z', 'RAR'],
+    icon_name='folder-archive'
+  ) }}
 
-  <form id="tool-form" class="card shadow-sm"
-        action="{{ url_for('zip.folder_process') }}" method="post" enctype="multipart/form-data"
-        data-accept="*" data-max-files="{{ max_files }}" data-max-mb="{{ max_mb }}" novalidate>
-    <div class="card-body p-4">
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('zip.folder_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept="*"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
 
-      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file ke sini">
-        <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
-        <p class="fw-semibold mb-1">Seret &amp; lepas file di sini</p>
-        <p class="text-body-secondary small mb-0">
-          atau klik untuk memilih &middot; maksimal {{ max_files }} file &middot; total {{ max_mb }} MB
-        </p>
-        <input type="file" id="file-input" class="d-none" multiple>
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept='*',
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop files here or click to browse',
+          hint='Any file type',
+          allow_folder=True
+        ) }}
+
+        {{ result_panel(title='Created archive', col_metric='Contents') }}
       </div>
 
-      <div class="mt-2 d-flex flex-wrap align-items-center gap-2">
-        <button type="button" id="folder-btn" class="btn btn-sm btn-outline-secondary">
-          <i class="bi bi-folder2-open me-1"></i>Pilih folder (struktur dipertahankan)
-        </button>
-        <input type="file" id="folder-input" class="d-none" webkitdirectory directory multiple>
-        <span class="small text-body-secondary">Menambahkan isi folder beserta subfoldernya ke daftar.</span>
-      </div>
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Archive Settings</h2>
 
-      <ul id="file-list" class="list-group mt-3"></ul>
+          <div class="ot-field">
+            <label for="zip_name" class="ot-label">Archive filename</label>
+            <input type="text" class="ot-input ot-mono" id="zip_name" name="zip_name" value="arsip" maxlength="80" placeholder="archive">
+            <span class="ot-hint">Extension is added automatically based on the selected format.</span>
+          </div>
 
-      <div class="row g-4 mt-1">
-        <div class="col-md-6">
-          <label for="zip_name" class="form-label fw-semibold">Nama file Arsip</label>
-          <input type="text" class="form-control" id="zip_name" name="zip_name" value="arsip" maxlength="80">
+          <div class="ot-field">
+            <label for="format" class="ot-label">Archive format</label>
+            <select class="ot-select" id="format" name="format">
+              <option value="zip" selected>ZIP (universal compatibility)</option>
+              <option value="7z">7Z (higher compression ratio)</option>
+              <option value="rar" {{ 'disabled' if not winrar_ready }}>RAR{{ ' (WinRAR not detected)' if not winrar_ready }}</option>
+            </select>
+
+            <div class="ot-dep-notice ot-inline-dep-note {{ '' if not winrar_ready else 'ot-hidden' }}"
+                 role="status" data-requires="winrar.create_rar">
+              {{ icon('alert-triangle', 14) }}
+              <div>
+                <strong>WinRAR unavailable.</strong>
+                Install WinRAR (<code class="ot-mono">rar.exe</code>) locally to enable <code class="ot-mono">.rar</code> archive creation. ZIP and 7Z work without it.
+              </div>
+            </div>
+          </div>
+
+          <div class="ot-field" id="compression-group" data-show-when="format=zip">
+            <label for="compression" class="ot-label">ZIP compression</label>
+            <select class="ot-select" id="compression" name="compression">
+              {% for key, pair in compression_levels.items() %}
+              <option value="{{ key }}" {{ 'selected' if key == default_compression }}>{{ pair[0] }}</option>
+              {% endfor %}
+            </select>
+            <span class="ot-hint">Store skips re-compression for already compressed photos or videos.</span>
+          </div>
+
+          {{ action_bar(submit_label='Create archive', submit_icon='archive', reset_label='Clear queue') }}
         </div>
-        <div class="col-md-6">
-          <label for="format" class="form-label fw-semibold">Format Arsip</label>
-          <select class="form-select" id="format" name="format">
-            <option value="zip" selected>ZIP (Paling Kompatibel)</option>
-            <option value="7z">7Z (Kompresi Terbaik)</option>
-            <option value="rar" {{ 'disabled' if not winrar_ready }}>RAR {{ '(WinRAR tidak terdeteksi)' if not winrar_ready }}</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
-
-      <div id="progress-wrap" class="mt-4 d-none">
-        <div class="d-flex justify-content-between small mb-1">
-          <span id="status-text">Mengunggah...</span>
-          <span id="percent-text">0%</span>
-        </div>
-        <div class="progress" role="progressbar" aria-label="Progres upload">
-          <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="d-flex flex-wrap gap-2 mt-4">
-        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg px-4" disabled>
-          <i class="bi bi-file-earmark-zip me-1"></i>Buat ZIP
-        </button>
-        <button type="button" id="reset-btn" class="btn btn-outline-secondary btn-lg">Reset</button>
-      </div>
+      </aside>
     </div>
   </form>
-
-  <div id="results" class="card shadow-sm mt-4 d-none">
-    <div class="card-body p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h2 class="h5 mb-1">Hasil ZIP</h2>
-          <div id="results-summary" class="text-body-secondary small"></div>
-        </div>
-        <a id="zip-btn" class="btn btn-success d-none" href="#">
-          <i class="bi bi-file-earmark-zip me-1"></i>Unduh semua (ZIP)
-        </a>
-      </div>
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th>File</th>
-              <th class="text-end">Asli</th>
-              <th class="text-end">Hasil</th>
-              <th class="text-end">Isi</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="results-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
 </div>
 {% endblock %}

@@ -6,8 +6,7 @@
   const stage = document.getElementById("roi-stage");
   if (!form || !stage) return;
 
-  const isModern = form.dataset.ui === "ot";
-  const hiddenClass = isModern ? "ot-hidden" : "d-none";
+  const hiddenClass = "ot-hidden";
 
   const image = document.getElementById("roi-image");
   const box = document.getElementById("roi-box");

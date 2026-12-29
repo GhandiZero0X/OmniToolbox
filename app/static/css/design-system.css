@@ -2001,14 +2001,52 @@ html.ot-sidebar-collapsed .ot-content-wrap {
 }
 
 /* ============================================================================
- * Legacy Unmigrated Page Harmonization (Temporary until Prompt 4)
+ * Batch 3: Social, Archive & Media Utilities
  * ========================================================================== */
-.ot-main .card {
-  background-color: var(--bg-surface);
-  border-color: var(--border-subtle);
-  box-shadow: none !important;
+.ot-social-text-wrap {
+  min-width: 0;
+  flex: 1 1 auto;
 }
-.ot-main .container.py-5 {
-  padding-top: 24px !important;
-  padding-bottom: 40px !important;
+
+.ot-input--lg,
+.ot-select--lg {
+  height: 40px;
+  font-size: 13.5px;
+}
+
+.ot-social-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(110px, 0.75fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.ot-social-form-grid > .ot-field + .ot-field {
+  margin-top: 0;
+}
+
+.ot-inline-dep-note {
+  margin-top: 8px;
+}
+
+.ot-checklist {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.ot-check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .ot-social-form-grid {
+    grid-template-columns: 1fr;
+  }
 }

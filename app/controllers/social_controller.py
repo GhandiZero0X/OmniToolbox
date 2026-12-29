@@ -154,13 +154,16 @@ def twitter_scrape_process():
 @bp.get("/telegram")
 def telegram_page():
     cfg = current_app.config
-    ready = (
-        telegram_service.is_telethon_available()
-        and bool(cfg.get("TELEGRAM_API_ID") and cfg.get("TELEGRAM_API_HASH"))
-    )
+    lib_ready = telegram_service.is_telethon_available()
+    configured = bool(cfg.get("TELEGRAM_API_ID") and cfg.get("TELEGRAM_API_HASH"))
+    session_present = telegram_service.has_telegram_session()
+    ready = lib_ready and configured and session_present
     return render_template(
         "social/telegram.html",
         ready=ready,
+        lib_ready=lib_ready,
+        configured=configured,
+        session_present=session_present,
         max_messages=cfg.get("TELEGRAM_MAX_MESSAGES", 50),
     )
 

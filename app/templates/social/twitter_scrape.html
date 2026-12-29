@@ -1,134 +1,57 @@
 {% extends "base.html" %}
-{% block title %}Twitter Scraper{% endblock %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}Twitter / X Scraper{% endblock %}
 
 {% block content %}
-<div class="container py-5" style="max-width: 800px;">
-  <div class="mb-4 text-center">
-    <h1 class="h3 mb-2"><i class="bi bi-search text-primary me-2"></i>Twitter Scraper</h1>
-    <p class="text-body-secondary mb-0">Kumpulkan teks, foto, dan video dari pencarian Twitter / X atau dari profil tertentu.</p>
-  </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='Twitter / X Scraper',
+    summary='Collect tweet text, photos, and videos from keywords, hashtags, or user profiles and export them as a CSV + media ZIP.',
+    formats=['CSV', 'ZIP', 'MEDIA'],
+    icon_name='search',
+    requires='social_tools.gallery_dl,cookies.platforms.twitter.available',
+    requires_hint='Requires gallery-dl and X/Twitter cookies (cookies_twitter.txt or cookies.txt) in the project root.'
+  ) }}
 
-  <div class="card shadow-sm">
-    <div class="card-body p-4">
-      
-      <form id="scrape-form">
-        <div class="row g-3 mb-4">
-          <div class="col-md-8">
-            <label for="scrape-query" class="form-label fw-semibold">Kata Kunci / Hashtag / Username</label>
-            <input type="text" class="form-control form-control-lg" id="scrape-query" name="query" 
-                   placeholder="Contoh: #AI, pemilu, atau @elonmusk" required>
-            <div class="form-text">Gunakan awalan @ untuk scraping profil spesifik.</div>
-          </div>
-          <div class="col-md-4">
-            <label for="scrape-limit" class="form-label fw-semibold">Batas Tweet</label>
-            <input type="number" class="form-control form-control-lg" id="scrape-limit" name="limit" 
-                   value="20" min="5" max="100" required>
-          </div>
+  <div class="ot-workspace ot-workspace--single">
+    <form id="social-form"
+          class="ot-panel"
+          action="{{ url_for('social.twitter_scrape_process') }}"
+          method="post"
+          data-social-mode="sync">
+      <h2 class="ot-panel-title">Search Query</h2>
+
+      <div class="ot-social-form-grid">
+        <div class="ot-field">
+          <label for="scrape-query" class="ot-label">Keyword, hashtag, or username</label>
+          <input type="text" class="ot-input ot-input--lg" id="scrape-query" name="query"
+                 placeholder="e.g. #AI, topic keyword, or @username" required>
+          <span class="ot-hint">Prefix with <code class="ot-mono">@</code> to scrape posts from a specific profile.</span>
         </div>
 
-        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg w-100">
-          <i class="bi bi-search me-2"></i>Mulai Scraping
-        </button>
-      </form>
-
-      <div class="alert alert-warning small mt-3 mb-0">
-        <i class="bi bi-info-circle-fill me-1"></i>
-        Semua media dan data teks Tweet (CSV) akan dikemas rapi ke dalam satu file ZIP.
+        <div class="ot-field">
+          <label for="scrape-limit" class="ot-label">Tweet limit</label>
+          <input type="number" class="ot-input ot-input--lg ot-mono" id="scrape-limit" name="limit"
+                 value="20" min="5" max="100" required>
+          <span class="ot-hint">Range <span class="ot-mono">5–100</span> posts.</span>
+        </div>
       </div>
 
-      <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
-      
-      <div id="progress-wrap" class="mt-4 d-none text-center">
-        <div class="spinner-border text-primary mb-2" role="status"></div>
-        <p class="text-body-secondary small mb-0" id="status-text">Sedang memanen data Twitter... (Harap tunggu)</p>
+      <div class="ot-note-box ot-inline-dep-note">
+        All scraped tweet metadata (<code class="ot-mono">CSV</code>) and downloaded media files are bundled together into a single <code class="ot-mono">.zip</code> archive.
       </div>
-    </div>
-  </div>
 
-  <!-- Hasil -->
-  <div id="results" class="card shadow-sm mt-4 d-none">
-    <div class="card-body p-4 text-center">
-      <h2 class="h5 mb-3">Scraping Selesai!</h2>
-      <div id="results-body"></div>
-    </div>
+      {{ action_bar(submit_label='Start scraping', submit_icon='search', reset_label='Clear form', disabled=False) }}
+    </form>
+
+    {{ result_panel(title='Scraped archive', col_metric='Tweets') }}
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script>
-  document.getElementById("scrape-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    
-    const query = document.getElementById("scrape-query").value;
-    const limit = document.getElementById("scrape-limit").value;
-    const btn = document.getElementById("submit-btn");
-    const alertBox = document.getElementById("alert-box");
-    const progressWrap = document.getElementById("progress-wrap");
-    const resultsCard = document.getElementById("results");
-    const resultsBody = document.getElementById("results-body");
-
-    // Reset UI
-    alertBox.classList.add("d-none");
-    resultsCard.classList.add("d-none");
-    progressWrap.classList.remove("d-none");
-    btn.disabled = true;
-    resultsBody.replaceChildren();
-
-    const formData = new FormData();
-    formData.append("query", query);
-    formData.append("limit", limit);
-
-    try {
-      const res = await fetch("/social/twitter-scrape/process", {
-        method: "POST",
-        body: formData
-      });
-      
-      // Cek apakah server membalas dengan JSON atau HTML (crash)
-      const contentType = res.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-          throw new Error("Server mengalami error internal (Crash). Periksa terminal Python kamu.");
-      }
-      
-      const data = await res.json();
-      
-      if (!res.ok) throw new Error(data.message || data.error || "Terjadi kesalahan.");
-
-      data.results.forEach(item => {
-        resultsBody.replaceChildren();
-        if (item.status === "success") {
-            const icon = document.createElement("i");
-            icon.className = "bi bi-file-earmark-zip display-4 text-success mb-3 d-block";
-            const title = document.createElement("h4");
-            title.textContent = item.name;
-            const desc = document.createElement("p");
-            desc.className = "text-body-secondary";
-            desc.textContent = `Berisi ${item.badge} dan file CSV data.`;
-            const link = document.createElement("a");
-            link.href = item.url;
-            link.className = "btn btn-success btn-lg px-5";
-            const dlIcon = document.createElement("i");
-            dlIcon.className = "bi bi-download me-2";
-            link.append(dlIcon, document.createTextNode("Unduh ZIP"));
-            resultsBody.append(icon, title, desc, link);
-        } else {
-            const errP = document.createElement("p");
-            errP.className = "text-danger";
-            errP.textContent = item.error || "Gagal scraping.";
-            resultsBody.append(errP);
-        }
-      });
-
-      resultsCard.classList.remove("d-none");
-      
-    } catch (err) {
-      alertBox.textContent = err.message;
-      alertBox.classList.remove("d-none");
-    } finally {
-      progressWrap.classList.add("d-none");
-      btn.disabled = false;
-    }
-  });
-</script>
+<script src="{{ url_for('static', filename='js/social.js') }}"></script>
 {% endblock %}

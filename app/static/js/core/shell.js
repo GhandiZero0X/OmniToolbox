@@ -16,7 +16,6 @@
 
   function applyTheme(theme) {
     root.setAttribute("data-theme", theme);
-    root.setAttribute("data-bs-theme", theme);
     try { localStorage.setItem("omni-theme", theme); } catch (_e) {}
     if (themeBtn && OmniUI.icon) {
       themeBtn.replaceChildren(OmniUI.icon(theme === "dark" ? "sun" : "moon", 15));
@@ -272,12 +271,13 @@
       pillText.textContent = `Engines ${readyCount}/${totalCount}`;
     }
 
-    // Hydrate any inline dependency notices on tool pages
+    // Hydrate any inline dependency notices on tool pages (supports comma-separated AND paths)
     document.querySelectorAll("[data-requires]").forEach((el) => {
-      const reqPath = el.getAttribute("data-requires");
-      if (!reqPath) return;
-      const val = resolvePath(deps, reqPath);
-      el.classList.toggle("ot-hidden", Boolean(val));
+      const reqAttr = el.getAttribute("data-requires") || "";
+      const paths = reqAttr.split(",").map((s) => s.trim()).filter(Boolean);
+      if (!paths.length) return;
+      const allReady = paths.every((p) => Boolean(resolvePath(deps, p)));
+      el.classList.toggle("ot-hidden", allReady);
     });
 
     // Hydrate Overview Dashboard Environment Status panel if present

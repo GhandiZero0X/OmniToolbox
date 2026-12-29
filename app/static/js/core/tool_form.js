@@ -1,4 +1,4 @@
-/* Unified Tool Form Controller (supports both new .ot-* macro pages and legacy #tool-form pages) */
+/* Unified Tool Form Controller (OmniToolbox Design System #tool-form) */
 (() => {
   "use strict";
 
@@ -47,11 +47,9 @@
 
   bindConditionalRule("data-hide-when", (el, match) => {
     el.classList.toggle("ot-hidden", match);
-    el.classList.toggle("d-none", match);
   });
   bindConditionalRule("data-show-when", (el, match) => {
     el.classList.toggle("ot-hidden", !match);
-    el.classList.toggle("d-none", !match);
   });
   bindConditionalRule("data-disable-when", (el, match) => {
     el.disabled = match;
@@ -76,8 +74,7 @@
   const form = document.getElementById("tool-form");
   if (!form) return;
 
-  const isModern = form.dataset.ui === "ot";
-  const hiddenClass = isModern ? "ot-hidden" : "d-none";
+  const hiddenClass = "ot-hidden";
 
   const dropzone = document.getElementById("dropzone");
   const fileInput = document.getElementById("file-input");
@@ -179,48 +176,41 @@
 
     files.forEach((file, index) => {
       const path = filePath(file);
-      const li = el("li", isModern ? "ot-file-item" : "list-group-item");
+      const li = el("li", "ot-file-item");
 
       if (reorderEnabled) {
-        li.append(el("span", isModern ? "ot-badge ot-badge--mono ot-badge--accent" : "badge text-bg-primary page-number", String(index + 1)));
+        li.append(el("span", "ot-badge ot-badge--mono ot-badge--accent", String(index + 1)));
       }
 
-      if (isModern && OmniUI.icon) {
-        li.append(OmniUI.icon("file", 14));
-      } else {
-        li.append(el("i", "bi bi-file-earmark text-body-secondary"));
-      }
+      if (OmniUI.icon) li.append(OmniUI.icon("file", 14));
 
       li.append(
-        el("span", isModern ? "ot-file-name" : "file-name", path),
-        el("span", isModern ? "ot-file-size" : "badge text-bg-secondary", formatSize(file.size))
+        el("span", "ot-file-name", path),
+        el("span", "ot-file-size", formatSize(file.size))
       );
 
       if (reorderEnabled) {
-        const upBtn = el("button", isModern ? "ot-icon-btn" : "btn btn-sm btn-outline-secondary");
+        const upBtn = el("button", "ot-icon-btn");
         upBtn.type = "button";
         upBtn.setAttribute("aria-label", "Move up " + path);
         upBtn.disabled = index === 0;
-        if (isModern && OmniUI.icon) upBtn.append(OmniUI.icon("arrow-up", 13));
-        else upBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
+        if (OmniUI.icon) upBtn.append(OmniUI.icon("arrow-up", 13));
         upBtn.addEventListener("click", () => moveFile(index, -1));
 
-        const downBtn = el("button", isModern ? "ot-icon-btn" : "btn btn-sm btn-outline-secondary");
+        const downBtn = el("button", "ot-icon-btn");
         downBtn.type = "button";
         downBtn.setAttribute("aria-label", "Move down " + path);
         downBtn.disabled = index === files.length - 1;
-        if (isModern && OmniUI.icon) downBtn.append(OmniUI.icon("arrow-down", 13));
-        else downBtn.innerHTML = '<i class="bi bi-arrow-down"></i>';
+        if (OmniUI.icon) downBtn.append(OmniUI.icon("arrow-down", 13));
         downBtn.addEventListener("click", () => moveFile(index, 1));
 
         li.append(upBtn, downBtn);
       }
 
-      const removeBtn = el("button", isModern ? "ot-icon-btn ot-btn--danger" : "btn btn-sm btn-outline-danger");
+      const removeBtn = el("button", "ot-icon-btn ot-btn--danger");
       removeBtn.type = "button";
       removeBtn.setAttribute("aria-label", "Remove " + path);
-      if (isModern && OmniUI.icon) removeBtn.append(OmniUI.icon("x", 13));
-      else removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+      if (OmniUI.icon) removeBtn.append(OmniUI.icon("x", 13));
       removeBtn.addEventListener("click", () => {
         if (busy) return;
         files.splice(index, 1);
@@ -353,12 +343,7 @@
     if (!progressWrap || !progressBar) return;
     toggleHidden(progressWrap, false);
     progressBar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
-    if (isModern) {
-      progressBar.classList.toggle("is-indeterminate", Boolean(indeterminate));
-    } else {
-      progressBar.classList.toggle("progress-bar-striped", Boolean(indeterminate));
-      progressBar.classList.toggle("progress-bar-animated", Boolean(indeterminate));
-    }
+    progressBar.classList.toggle("is-indeterminate", Boolean(indeterminate));
     if (statusText) statusText.textContent = label;
     if (percentText) {
       percentText.textContent = percentLabel !== undefined
@@ -368,16 +353,16 @@
   }
 
   function renderNameCell(item) {
-    const cell = el("td", isModern ? "ot-result-name-cell" : "");
+    const cell = el("td", "ot-result-name-cell");
     cell.title = item.name;
 
-    const wrap = el("div", isModern ? "ot-result-name-wrap" : "d-flex align-items-center gap-2");
+    const wrap = el("div", "ot-result-name-wrap");
     if (item.preview_url) {
       const link = el("a");
       link.href = item.preview_url;
       link.target = "_blank";
       link.rel = "noopener";
-      const thumb = el("img", isModern ? "ot-result-thumb" : "result-thumb");
+      const thumb = el("img", "ot-result-thumb");
       thumb.src = item.thumb_url || item.preview_url;
       thumb.alt = `Preview ${item.name}`;
       thumb.loading = "lazy";
@@ -385,10 +370,10 @@
       wrap.append(link);
     }
 
-    const text = el("div", "min-w-0");
-    text.append(el("div", isModern ? "ot-result-filename" : "text-truncate", item.name));
-    if (item.info) text.append(el("div", isModern ? "ot-result-sub ot-mono" : "small text-body-secondary text-wrap", item.info));
-    if (item.note) text.append(el("div", isModern ? "ot-result-sub" : "small text-warning text-wrap", item.note));
+    const text = el("div", "ot-social-text-wrap");
+    text.append(el("div", "ot-result-filename", item.name));
+    if (item.info) text.append(el("div", "ot-result-sub ot-mono", item.info));
+    if (item.note) text.append(el("div", "ot-result-sub", item.note));
     wrap.append(text);
 
     cell.append(wrap);
@@ -404,33 +389,33 @@
       tr.append(renderNameCell(item));
 
       if (item.status === "success") {
-        tr.append(el("td", isModern ? "ot-col-right ot-mono" : "text-end text-nowrap ot-mono", item.original_size_h));
-        tr.append(el("td", isModern ? "ot-col-right ot-mono" : "text-end text-nowrap ot-mono", item.new_size_h));
+        tr.append(el("td", "ot-col-right ot-mono", item.original_size_h));
+        tr.append(el("td", "ot-col-right ot-mono", item.new_size_h));
 
-        const metricCell = el("td", isModern ? "ot-col-right" : "text-end");
+        const metricCell = el("td", "ot-col-right");
         if (item.badge) {
-          metricCell.append(el("span", isModern ? "ot-badge ot-badge--mono ot-badge--accent" : "badge text-bg-primary ot-mono", item.badge));
+          metricCell.append(el("span", "ot-badge ot-badge--mono ot-badge--accent", item.badge));
         } else if (item.kept_original) {
-          const badge = el("span", isModern ? "ot-badge ot-badge--mono" : "badge text-bg-secondary", "Unchanged");
+          const badge = el("span", "ot-badge ot-badge--mono", "Unchanged");
           badge.title = "Original kept (could not reduce further)";
           metricCell.append(badge);
         } else {
-          metricCell.append(el("span", isModern ? "ot-badge ot-badge--mono ot-badge--ok" : "badge text-bg-success ot-mono", `-${item.saved_percent}%`));
+          metricCell.append(el("span", "ot-badge ot-badge--mono ot-badge--ok", `-${item.saved_percent}%`));
         }
         tr.append(metricCell);
 
-        const actionCell = el("td", isModern ? "ot-col-right" : "text-end");
-        const link = el("a", isModern ? "ot-btn ot-btn--sm" : "btn btn-sm btn-primary");
+        const actionCell = el("td", "ot-col-right");
+        const link = el("a", "ot-btn ot-btn--sm");
         link.href = item.url;
-        if (isModern && OmniUI.icon) {
+        if (OmniUI.icon) {
           link.append(OmniUI.icon("download", 13), document.createTextNode("Download"));
         } else {
-          link.innerHTML = '<i class="bi bi-download me-1"></i>Unduh';
+          link.textContent = "Download";
         }
         actionCell.append(link);
         tr.append(actionCell);
       } else {
-        const errorCell = el("td", isModern ? "ot-result-err" : "text-danger small", item.error || "Failed to process");
+        const errorCell = el("td", "ot-result-err", item.error || "Failed to process");
         errorCell.colSpan = 4;
         tr.append(errorCell);
       }
