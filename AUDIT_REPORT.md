@@ -422,3 +422,21 @@ Audited `run.py:11-16`, `app/__init__.py:11, 46-58`, and `app/utils/file_utils.p
     - `data-hide-when="<controlId>=<value>"` (example in `image/convert.html`: `data-hide-when="target_format=png"`).
     - `data-show-when="<controlId>=<value>"` (ideal for `remove_bg`, `media/convert`, `pdf/split`).
     - `data-disable-when="<controlId>=<value>"` (ideal for `pdf/images_to_pdf` margin disable).
+
+
+### Batch 1 Migration Log (Image Suite)
+- **Migrated Templates (5/5 Image Suite parity):**
+  - `app/templates/image/convert.html` — Verified blueprint parity (`data-ui="ot"`, `.ot-workspace`, zero inline CSS/JS).
+  - `app/templates/image/compress.html` — Migrated to 2-column `.ot-workspace` with monospace quality badge and `Saved` metric column.
+  - `app/templates/image/upscale.html` — Migrated with `requires='realesrgan.available'` + SSR `initially_missing` banner, model/scale (`2x`/`3x`/`4x`)/format controls, declarative `data-hide-when="output_format=png"`, and preserved HTTP `202` GPU polling.
+  - `app/templates/image/remove_bg.html` — Migrated with accessible segmented radio control (`Transparent` vs `Solid color`), Light/Dark transparency checkerboard swatch preview, live monospace hex readout via `data-output="bg-color-hex"`, and declarative `data-show-when` toggles (removed legacy inline `<script>`).
+  - `app/templates/image/watermark.html` — Migrated with `.ot-roi-canvas-frame.ot-checkerboard`, live monospace `#roi-readout`, presets, `Undo`/`Reset ROI` toolbar, 4-column coordinate inputs, and collapsible `<details class="ot-details">` advanced inpainting settings.
+- **Updated Shared Assets:**
+  - `app/static/css/design-system.css` — Added checkerboard `.ot-checkerboard` (also applied to `.ot-result-thumb`), `.ot-field-row`, `.ot-field-row--4`, `.ot-segmented`, `.ot-color-input`, `.ot-swatch-bar`, `.ot-note-box`, `.ot-details`, and `.ot-roi-*` primitives.
+  - `app/static/js/core/tool_form.js` — Added `input[type=color][data-output]` hex readout sync and multi-radio `change` listener binding in `bindConditionalRule`.
+  - `app/templates/components/tool_header.html` — Added optional `initially_missing=False` flag for instant SSR dependency banners synced with `/api/system-status`.
+  - `app/static/js/watermark.js` — Switched visibility toggles to `.ot-hidden`, added `#roi-empty`, live `#roi-readout`, ROI history stack (`#roi-undo` / `#roi-reset`), and guarded `getBoundingClientRect()` zero dimensions.
+- **Manual Click-Test Edge Cases:**
+  1. `/image/remove-bg`: Toggle **Transparent** <-> **Solid color** back and forth to verify color picker + JPG quality appear/hide cleanly, pick a hex color and confirm monospace `#RRGGBB` updates live, and check PNG thumbnail legibility on checkerboard in both Light & Dark themes.
+  2. `/image/watermark`: Upload a JPG/PNG (test drag-drawing across image edges, preset buttons, **Undo**, **Reset ROI**, and manual numeric edits); also upload a `.heic` to verify `#roi-no-preview` notice displays without breaking presets.
+  3. `/image/upscale`: Switch Output format to **PNG** (quality slider hides declaratively), verify inline Real-ESRGAN banner appears only when unavailable, and confirm live `202` progress bar updates during GPU jobs.

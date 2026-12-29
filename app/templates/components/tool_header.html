@@ -1,6 +1,6 @@
 {% from "components/icons.html" import icon %}
 
-{% macro tool_header(title, summary, formats=[], icon_name='file', requires=None, requires_hint=None, note=None) %}
+{% macro tool_header(title, summary, formats=[], icon_name='file', requires=None, requires_hint=None, note=None, initially_missing=False) %}
 <header class="ot-tool-header">
   <div class="ot-tool-header-top">
     <div class="ot-tool-title-wrap">
@@ -20,7 +20,7 @@
   <p class="ot-hint ot-tool-note">{{ note }}</p>
   {% endif %}
   {% if requires %}
-  <div class="ot-dep-notice ot-hidden" role="alert" data-requires="{{ requires }}">
+  <div class="ot-dep-notice {{ '' if initially_missing else 'ot-hidden' }}" role="alert" data-requires="{{ requires }}">
     {{ icon('alert-triangle', 15) }}
     <div>
       <strong>Local dependency unavailable.</strong>

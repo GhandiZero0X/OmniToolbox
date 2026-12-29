@@ -1,145 +1,101 @@
 {% extends "base.html" %}
-{% block title %}Upscale Foto{% endblock %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}AI Upscale{% endblock %}
 
 {% block content %}
-<div class="container py-5" style="max-width: 920px;">
-  <div class="mb-4">
-    <h1 class="h3 mb-1"><i class="bi bi-arrows-angle-expand text-secondary me-2"></i>Upscale Foto</h1>
-    <p class="text-body-secondary mb-0">
-      Perbesar resolusi gambar sampai 4x dengan AI (Real-ESRGAN) yang berjalan di GPU. Detail halus dan tepi garis dipulihkan,
-      bukan sekadar diperbesar.
-    </p>
-  </div>
+<div class="ot-page">
+  {{ tool_header(
+    title='AI Upscale',
+    summary='Enhance and enlarge photos or illustrations up to 4x using local Real-ESRGAN ncnn Vulkan GPU models.',
+    formats=['2x', '3x', '4x', 'JPG', 'PNG', 'WebP'],
+    icon_name='maximize-2',
+    requires='realesrgan.available',
+    requires_hint=setup_hint ~ (' Binary found, but the models folder is missing or incomplete.' if (runner_ready and not models) else ''),
+    initially_missing=(not runner_ready or not models)
+  ) }}
 
-  {% if not runner_ready or not models %}
-  <div class="alert alert-warning d-flex gap-2" role="alert">
-    <i class="bi bi-exclamation-triangle-fill"></i>
-    <div>
-      <strong>Real-ESRGAN belum siap.</strong> {{ setup_hint }}
-      {% if runner_ready and not models %}<br>Program ditemukan, tetapi folder <code>models</code> kosong atau tidak lengkap.{% endif %}
-    </div>
-  </div>
-  {% endif %}
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('image.upscale_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept="{{ accept }}"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
 
-  <form id="tool-form" class="card shadow-sm"
-        action="{{ url_for('image.upscale_process') }}" method="post" enctype="multipart/form-data"
-        data-accept="{{ accept }}" data-max-files="{{ max_files }}" data-max-mb="{{ max_mb }}" novalidate>
-    <div class="card-body p-4">
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept=accept,
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop images here or click to browse',
+          hint='JPG, PNG, WebP, BMP, HEIC · max ' ~ (max_input_mp|round(1)) ~ ' MP each'
+        ) }}
 
-      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret gambar ke sini">
-        <i class="bi bi-cloud-arrow-up dropzone-icon"></i>
-        <p class="fw-semibold mb-1">Seret &amp; lepas gambar di sini</p>
-        <p class="text-body-secondary small mb-0">
-          JPG, PNG, WebP, BMP, HEIC &middot; maksimal {{ max_files }} gambar &middot; tiap gambar maksimal {{ max_input_mp|round(1) }} megapiksel
-        </p>
-        <input type="file" id="file-input" class="d-none" multiple accept="{{ accept }}">
+        {{ result_panel(title='Upscaled images', col_metric='Format', show_preview_hint=True) }}
       </div>
 
-      <ul id="file-list" class="list-group mt-3"></ul>
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Upscale Settings</h2>
 
-      <div class="row g-4 mt-1">
-        <div class="col-md-6">
-          <label for="model" class="form-label fw-semibold">Jenis gambar</label>
-          <select class="form-select" id="model" name="model">
-            {% for key, label in models %}
-            <option value="{{ key }}" {{ 'selected' if loop.first }}>{{ label }}</option>
-            {% else %}
-            <option value="" disabled selected>Model belum tersedia</option>
-            {% endfor %}
-          </select>
-          <div class="form-text">Pilih "Ilustrasi / anime" untuk gambar kartun, komik, atau manga.</div>
-        </div>
-        <div class="col-md-3">
-          <label for="scale" class="form-label fw-semibold">Perbesar</label>
-          <select class="form-select" id="scale" name="scale">
-            {% for value in scales %}
-            <option value="{{ value }}" {{ 'selected' if value == 4 }}>{{ value }}x</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-3">
-          <label for="output_format" class="form-label fw-semibold">Format hasil</label>
-          <select class="form-select" id="output_format" name="output_format">
-            <option value="jpg" selected>JPG</option>
-            <option value="png">PNG</option>
-            <option value="webp">WebP</option>
-          </select>
-        </div>
-        <div class="col-12" id="quality-group">
-          <label for="quality" class="form-label fw-semibold">Kualitas: <output id="quality-value" for="quality">95</output>%</label>
-          <input type="range" class="form-range" id="quality" name="quality" min="50" max="100" step="5" value="95"
-                 data-output="quality-value">
-          <div class="form-text">Berlaku untuk JPG dan WebP. PNG selalu lossless, tetapi ukurannya jauh lebih besar.</div>
-        </div>
-      </div>
+          <div class="ot-field">
+            <label for="model" class="ot-label">Model preset</label>
+            <select class="ot-select" id="model" name="model">
+              {% for key, label in models %}
+              <option value="{{ key }}" {{ 'selected' if loop.first }}>{{ label }}</option>
+              {% else %}
+              <option value="" disabled selected>No models installed</option>
+              {% endfor %}
+            </select>
+            <span class="ot-hint">Choose an anime/illustration model for artwork, comics, or line art.</span>
+          </div>
 
-      <div class="alert alert-secondary small mt-4 mb-0">
-        <i class="bi bi-hourglass-split me-1"></i>
-        Upscale cukup berat: satu gambar bisa memakan beberapa detik sampai beberapa menit tergantung GPU.
-        Halaman ini menampilkan progres, jadi kamu bisa menunggu di sini sampai selesai.
-      </div>
+          <div class="ot-field-row">
+            <div class="ot-field">
+              <label for="scale" class="ot-label">Scale factor</label>
+              <select class="ot-select ot-mono" id="scale" name="scale">
+                {% for value in scales %}
+                <option value="{{ value }}" {{ 'selected' if value == 4 }}>{{ value }}x</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="ot-field">
+              <label for="output_format" class="ot-label">Output format</label>
+              <select class="ot-select" id="output_format" name="output_format">
+                <option value="jpg" selected>JPG</option>
+                <option value="png">PNG</option>
+                <option value="webp">WebP</option>
+              </select>
+            </div>
+          </div>
 
-      <div id="alert-box" class="alert alert-danger d-none mt-4 mb-0" role="alert"></div>
+          <div class="ot-field" id="quality-group" data-hide-when="output_format=png">
+            <div class="ot-label-row">
+              <label for="quality" class="ot-label">Quality</label>
+              <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">95</output>%</span>
+            </div>
+            <input type="range" class="ot-range" id="quality" name="quality"
+                   min="50" max="100" step="5" value="95" data-output="quality-value">
+            <span class="ot-hint">Applies to JPG and WebP. PNG is always lossless and significantly larger.</span>
+          </div>
 
-      <div id="progress-wrap" class="mt-4 d-none">
-        <div class="d-flex justify-content-between small mb-1">
-          <span id="status-text">Mengunggah...</span>
-          <span id="percent-text">0%</span>
+          <div class="ot-note-box">
+            {{ icon('cpu', 15) }}
+            <span>Runs asynchronously in the local GPU queue with live progress updates. Keep this tab open until completion.</span>
+          </div>
+
+          {{ action_bar(submit_label='Upscale images', submit_icon='maximize-2', reset_label='Clear queue') }}
         </div>
-        <div class="progress" role="progressbar" aria-label="Progres proses">
-          <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <div class="d-flex flex-wrap gap-2 mt-4">
-        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg px-4" disabled>
-          <i class="bi bi-stars me-1"></i>Upscale Sekarang
-        </button>
-        <button type="button" id="reset-btn" class="btn btn-outline-secondary btn-lg">Reset</button>
-      </div>
+      </aside>
     </div>
   </form>
-
-  <div id="results" class="card shadow-sm mt-4 d-none">
-    <div class="card-body p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h2 class="h5 mb-1">Hasil upscale</h2>
-          <div id="results-summary" class="text-body-secondary small"></div>
-        </div>
-        <a id="zip-btn" class="btn btn-success d-none" href="#">
-          <i class="bi bi-file-earmark-zip me-1"></i>Unduh semua (ZIP)
-        </a>
-      </div>
-      <p class="small text-body-secondary">Klik gambar mini untuk melihat hasilnya dalam ukuran penuh.</p>
-      <div class="table-responsive">
-        <table class="table align-middle mb-0">
-          <thead>
-            <tr>
-              <th>File</th>
-              <th class="text-end">Asli</th>
-              <th class="text-end">Hasil</th>
-              <th class="text-end">Format</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="results-body"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  // PNG selalu lossless, jadi slider kualitas disembunyikan saat PNG dipilih
-  (function () {
-    var select = document.getElementById("output_format");
-    var group = document.getElementById("quality-group");
-    function sync() { group.classList.toggle("d-none", select.value === "png"); }
-    select.addEventListener("change", sync);
-    sync();
-  })();
-</script>
 {% endblock %}

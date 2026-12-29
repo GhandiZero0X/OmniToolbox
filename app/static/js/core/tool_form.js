@@ -7,11 +7,13 @@
   /* =========================================================
    * 1. Range slider <output> sync & declarative visibility rules
    * ======================================================= */
-  document.querySelectorAll("input[type=range][data-output]").forEach((range) => {
-    const output = document.getElementById(range.dataset.output);
+  document.querySelectorAll("input[type=range][data-output], input[type=color][data-output]").forEach((ctrl) => {
+    const output = document.getElementById(ctrl.dataset.output);
     if (!output) return;
-    const sync = () => { output.textContent = range.value; };
-    range.addEventListener("input", sync);
+    const sync = () => {
+      output.textContent = ctrl.type === "color" ? ctrl.value.toUpperCase() : ctrl.value;
+    };
+    ctrl.addEventListener("input", sync);
     sync();
   });
 
@@ -31,7 +33,14 @@
           : control.value;
         handler(target, val === expected);
       };
-      control.addEventListener("change", evaluate);
+
+      if (control.type === "radio" && control.name) {
+        document.querySelectorAll(`input[type="radio"][name="${CSS.escape(control.name)}"]`).forEach((radio) => {
+          radio.addEventListener("change", evaluate);
+        });
+      } else {
+        control.addEventListener("change", evaluate);
+      }
       evaluate();
     });
   }
