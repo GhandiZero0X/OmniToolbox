@@ -1,0 +1,411 @@
+/* Workspace Shell: Theme Switcher, Sidebar, Ctrl+K Command Palette, Live /api/system-status & Dashboard Filter */
+(() => {
+  "use strict";
+
+  const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const root = document.documentElement;
+
+  /* =========================================================
+   * 1. Theme Switcher (Light / Dark)
+   * ======================================================= */
+  const themeBtn = document.getElementById("theme-toggle");
+
+  function currentTheme() {
+    return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  }
+
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    root.setAttribute("data-bs-theme", theme);
+    try { localStorage.setItem("omni-theme", theme); } catch (_e) {}
+    if (themeBtn && OmniUI.icon) {
+      themeBtn.replaceChildren(OmniUI.icon(theme === "dark" ? "sun" : "moon", 15));
+      themeBtn.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      themeBtn.setAttribute("title", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    }
+  }
+
+  if (themeBtn) {
+    applyTheme(currentTheme());
+    themeBtn.addEventListener("click", () => {
+      applyTheme(currentTheme() === "dark" ? "light" : "dark");
+    });
+  }
+
+  /* =========================================================
+   * 2. Sidebar Collapse (Desktop) & Drawer (Mobile / Tablet)
+   * ======================================================= */
+  const sidebar = document.getElementById("ot-sidebar");
+  const backdrop = document.getElementById("ot-backdrop");
+  const collapseBtn = document.getElementById("ot-sidebar-collapse");
+  const mobileMenuBtn = document.getElementById("ot-mobile-menu");
+
+  function closeDrawer() {
+    if (sidebar) sidebar.classList.remove("is-open");
+    if (backdrop) backdrop.classList.remove("is-open");
+    if (mobileMenuBtn) mobileMenuBtn.setAttribute("aria-expanded", "false");
+  }
+
+  function openDrawer() {
+    if (sidebar) sidebar.classList.add("is-open");
+    if (backdrop) backdrop.classList.add("is-open");
+    if (mobileMenuBtn) mobileMenuBtn.setAttribute("aria-expanded", "true");
+  }
+
+  if (collapseBtn) {
+    collapseBtn.addEventListener("click", () => {
+      const collapsed = root.classList.toggle("ot-sidebar-collapsed");
+      try { localStorage.setItem("omni-sidebar", collapsed ? "collapsed" : "expanded"); } catch (_e) {}
+    });
+  }
+  if (mobileMenuBtn) {
+    mobileMenuBtn.addEventListener("click", () => {
+      if (sidebar && sidebar.classList.contains("is-open")) closeDrawer();
+      else openDrawer();
+    });
+  }
+  if (backdrop) {
+    backdrop.addEventListener("click", closeDrawer);
+  }
+
+  /* =========================================================
+   * 3. Command Palette (Ctrl+K / Cmd+K)
+   * ======================================================= */
+  const cmdkBackdrop = document.getElementById("ot-cmdk");
+  const cmdkInput = document.getElementById("ot-cmdk-input");
+  const cmdkList = document.getElementById("ot-cmdk-list");
+  const cmdkTriggers = document.querySelectorAll("[data-cmdk-open]");
+
+  let toolIndex = [];
+  const indexEl = document.getElementById("ot-tool-index");
+  if (indexEl) {
+    try { toolIndex = JSON.parse(indexEl.textContent || "[]"); } catch (_e) { toolIndex = []; }
+  }
+
+  let filtered = [];
+  let selectedIdx = 0;
+
+  function renderCmdk() {
+    if (!cmdkList) return;
+    cmdkList.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement("li");
+      empty.className = "ot-cmdk-item";
+      empty.style.cursor = "default";
+      empty.textContent = "No matching tools found.";
+      cmdkList.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((item, idx) => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.className = "ot-cmdk-item" + (idx === selectedIdx ? " is-selected" : "");
+      a.dataset.idx = String(idx);
+
+      const left = document.createElement("div");
+      left.className = "ot-cmdk-item-left";
+      if (OmniUI.icon) left.appendChild(OmniUI.icon(item.icon || "file", 15));
+
+      const textWrap = document.createElement("div");
+      textWrap.style.minWidth = "0";
+      const nameEl = document.createElement("div");
+      nameEl.className = "ot-cmdk-item-name";
+      nameEl.textContent = item.name;
+      const suiteEl = document.createElement("div");
+      suiteEl.className = "ot-cmdk-item-suite";
+      suiteEl.textContent = item.suite;
+      textWrap.append(nameEl, suiteEl);
+      left.appendChild(textWrap);
+
+      const right = document.createElement("div");
+      right.className = "ot-format-list";
+      (item.formats || []).slice(0, 3).forEach((fmt) => {
+        const b = document.createElement("span");
+        b.className = "ot-badge ot-badge--mono";
+        b.textContent = fmt;
+        right.appendChild(b);
+      });
+
+      a.append(left, right);
+      a.addEventListener("mouseenter", () => {
+        selectedIdx = idx;
+        updateCmdkSelection();
+      });
+      li.appendChild(a);
+      cmdkList.appendChild(li);
+    });
+  }
+
+  function updateCmdkSelection() {
+    if (!cmdkList) return;
+    cmdkList.querySelectorAll(".ot-cmdk-item").forEach((el, i) => {
+      el.classList.toggle("is-selected", i === selectedIdx);
+      if (i === selectedIdx) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function filterCmdk(query) {
+    const q = (query || "").trim().toLowerCase();
+    if (!q) {
+      filtered = toolIndex.slice(0, 14);
+    } else {
+      const terms = q.split(/\s+/).filter(Boolean);
+      filtered = toolIndex.filter((item) => {
+        const hay = item.keywords || `${item.name} ${item.suite} ${item.desc}`.toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      }).slice(0, 14);
+    }
+    selectedIdx = 0;
+    renderCmdk();
+  }
+
+  function openCmdk() {
+    if (!cmdkBackdrop || !cmdkInput) return;
+    cmdkBackdrop.classList.remove("ot-hidden");
+    cmdkInput.value = "";
+    filterCmdk("");
+    window.setTimeout(() => cmdkInput.focus(), 10);
+  }
+
+  function closeCmdk() {
+    if (!cmdkBackdrop) return;
+    cmdkBackdrop.classList.add("ot-hidden");
+  }
+
+  cmdkTriggers.forEach((btn) => btn.addEventListener("click", openCmdk));
+
+  if (cmdkBackdrop) {
+    cmdkBackdrop.addEventListener("click", (e) => {
+      if (e.target === cmdkBackdrop) closeCmdk();
+    });
+  }
+
+  if (cmdkInput) {
+    cmdkInput.addEventListener("input", () => filterCmdk(cmdkInput.value));
+    cmdkInput.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (filtered.length) {
+          selectedIdx = (selectedIdx + 1) % filtered.length;
+          updateCmdkSelection();
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (filtered.length) {
+          selectedIdx = (selectedIdx - 1 + filtered.length) % filtered.length;
+          updateCmdkSelection();
+        }
+      } else if (e.key === "Enter") {
+        if (filtered[selectedIdx]) {
+          e.preventDefault();
+          window.location.href = filtered[selectedIdx].url;
+        }
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeCmdk();
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      if (cmdkBackdrop && !cmdkBackdrop.classList.contains("ot-hidden")) closeCmdk();
+      else openCmdk();
+    } else if (e.key === "Escape") {
+      closeCmdk();
+      closeDrawer();
+    }
+  });
+
+  /* =========================================================
+   * 4. Live Local Engine Status (GET /api/system-status)
+   * ======================================================= */
+  function resolvePath(obj, dotPath) {
+    return dotPath.split(".").reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined), obj);
+  }
+
+  function buildEnvCard(label, ok, badgeText, detailText, warnOnly = false) {
+    const card = document.createElement("div");
+    card.className = "ot-env-card";
+
+    const top = document.createElement("div");
+    top.className = "ot-env-card-top";
+    const nameEl = document.createElement("span");
+    nameEl.textContent = label;
+    const badge = document.createElement("span");
+    badge.className = "ot-badge ot-badge--mono " + (ok ? "ot-badge--ok" : warnOnly ? "ot-badge--warn" : "ot-badge--err");
+    badge.textContent = badgeText;
+    top.append(nameEl, badge);
+
+    const detail = document.createElement("div");
+    detail.className = "ot-env-card-detail";
+    detail.textContent = detailText;
+
+    card.append(top, detail);
+    return card;
+  }
+
+  function renderSystemStatus(payload) {
+    const deps = payload && payload.dependencies;
+    if (!deps) return;
+
+    // Count core local engines ready
+    const coreChecks = [
+      Boolean(deps.ffmpeg && deps.ffmpeg.available),
+      Boolean(deps.ghostscript && deps.ghostscript.available),
+      Boolean(deps.ms_office && deps.ms_office.available),
+      Boolean(deps.winrar && (deps.winrar.create_rar || deps.winrar.extract_rar)),
+      Boolean(deps.realesrgan && deps.realesrgan.available),
+      Boolean(deps.social_tools && (deps.social_tools.yt_dlp || deps.social_tools.gallery_dl)),
+    ];
+    const readyCount = coreChecks.filter(Boolean).length;
+    const totalCount = coreChecks.length;
+
+    // Update topbar status pill
+    const pillDot = document.getElementById("ot-status-dot");
+    const pillText = document.getElementById("ot-status-text");
+    if (pillDot && pillText) {
+      pillDot.className = "ot-dot " + (readyCount === totalCount ? "ot-dot--ok" : readyCount > 0 ? "ot-dot--warn" : "ot-dot--err");
+      pillText.textContent = `Engines ${readyCount}/${totalCount}`;
+    }
+
+    // Hydrate any inline dependency notices on tool pages
+    document.querySelectorAll("[data-requires]").forEach((el) => {
+      const reqPath = el.getAttribute("data-requires");
+      if (!reqPath) return;
+      const val = resolvePath(deps, reqPath);
+      el.classList.toggle("ot-hidden", Boolean(val));
+    });
+
+    // Hydrate Overview Dashboard Environment Status panel if present
+    const envGrid = document.getElementById("ot-env-grid");
+    const envSummaryBadge = document.getElementById("ot-env-summary-badge");
+    const envMeta = document.getElementById("ot-env-meta");
+    if (envSummaryBadge) {
+      envSummaryBadge.className = "ot-badge ot-badge--mono " + (readyCount === totalCount ? "ot-badge--ok" : "ot-badge--warn");
+      envSummaryBadge.textContent = `${readyCount}/${totalCount} engines ready`;
+    }
+    if (envMeta && payload.checked_at) {
+      const dt = new Date(payload.checked_at * 1000);
+      envMeta.textContent = `${payload.platform} · checked ${dt.toLocaleTimeString()}${payload.cached ? " (cached)" : ""}`;
+    }
+    if (envGrid) {
+      envGrid.replaceChildren();
+
+      const ff = deps.ffmpeg || {};
+      envGrid.appendChild(buildEnvCard("FFmpeg", ff.available, ff.available ? "READY" : "MISSING", ff.available ? "Video & audio transcoding active" : "Install FFmpeg or set FFMPEG_PATH"));
+
+      const gs = deps.ghostscript || {};
+      envGrid.appendChild(buildEnvCard("Ghostscript", gs.available, gs.available ? "READY" : "MISSING", gs.available ? "PDF compression active" : "Install Ghostscript or set GHOSTSCRIPT_PATH"));
+
+      const off = deps.ms_office || {};
+      const offApps = [off.word ? "Word" : null, off.excel ? "Excel" : null, off.powerpoint ? "PPT" : null].filter(Boolean);
+      envGrid.appendChild(buildEnvCard("MS Office COM", off.available, off.available ? "READY" : "MISSING", offApps.length ? offApps.join(" · ") : "Word/Excel/PowerPoint not detected"));
+
+      const rar = deps.winrar || {};
+      const rarParts = [rar.create_rar ? "create" : null, rar.extract_rar ? "extract" : null].filter(Boolean);
+      envGrid.appendChild(buildEnvCard("WinRAR / UnRAR", rarParts.length > 0, rarParts.length === 2 ? "READY" : rarParts.length ? "PARTIAL" : "MISSING", rarParts.length ? `Capabilities: ${rarParts.join(", ")}` : "Optional: needed for .rar create/extract", true));
+
+      const esr = deps.realesrgan || {};
+      const modelCount = (esr.models || []).length;
+      envGrid.appendChild(buildEnvCard("Real-ESRGAN GPU", esr.available, esr.available ? "READY" : "MISSING", esr.available ? `Vulkan ${esr.vulkan_runtime ? "OK" : "check"} · ${modelCount} models` : "Run python setup_realesrgan.py", true));
+
+      const soc = deps.social_tools || {};
+      const socOk = soc.yt_dlp && soc.gallery_dl;
+      envGrid.appendChild(buildEnvCard("Social CLIs", socOk, socOk ? "READY" : "PARTIAL", `yt-dlp: ${soc.yt_dlp ? "ok" : "no"} · gallery-dl: ${soc.gallery_dl ? "ok" : "no"}`, true));
+
+      const tg = deps.telegram || {};
+      envGrid.appendChild(buildEnvCard("Telegram", tg.ready, tg.ready ? "READY" : tg.configured ? "NO SESSION" : "UNCONFIGURED", `lib: ${tg.library_installed ? "ok" : "no"} · env: ${tg.configured ? "ok" : "no"} · session: ${tg.session_present ? "ok" : "no"}`, true));
+
+      const ck = deps.cookies || {};
+      const plats = ck.platforms || {};
+      const readyPlats = Object.keys(plats).filter((p) => plats[p] && plats[p].available);
+      envGrid.appendChild(buildEnvCard("Social Cookies", readyPlats.length > 0, ck.default_cookies_present ? "DEFAULT" : readyPlats.length ? "CUSTOM" : "NONE", readyPlats.length ? `Ready: ${readyPlats.join(", ")}` : "Place cookies.txt in project root", true));
+    }
+  }
+
+  async function loadSystemStatus(forceRefresh = false) {
+    if (!OmniUI.http) return null;
+    const url = forceRefresh ? "/api/system-status?refresh=1" : "/api/system-status";
+    const res = await OmniUI.http.fetchJson(url);
+    if (res.ok && res.data) {
+      OmniUI.systemStatus = res.data;
+      renderSystemStatus(res.data);
+      return res.data;
+    }
+    return null;
+  }
+
+  const refreshEnvBtn = document.getElementById("ot-env-refresh");
+  if (refreshEnvBtn) {
+    refreshEnvBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      refreshEnvBtn.disabled = true;
+      await loadSystemStatus(true);
+      refreshEnvBtn.disabled = false;
+      if (OmniUI.toast) OmniUI.toast.info("Local environment status refreshed.");
+    });
+  }
+
+  OmniUI.status = { refresh: loadSystemStatus };
+  loadSystemStatus(false);
+
+  /* =========================================================
+   * 5. Overview Dashboard Tool Directory Filter & Search
+   * ======================================================= */
+  const dirGrid = document.getElementById("ot-dir-grid");
+  const dirSearch = document.getElementById("ot-dir-search");
+  const dirTabs = document.querySelectorAll("[data-suite-tab]");
+  const dirEmpty = document.getElementById("ot-dir-empty");
+  const dirCount = document.getElementById("ot-dir-count");
+
+  if (dirGrid) {
+    let activeSuite = "all";
+    const tiles = Array.from(dirGrid.querySelectorAll(".ot-tile"));
+
+    function applyDirectoryFilter() {
+      const q = (dirSearch ? dirSearch.value : "").trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      let visible = 0;
+
+      tiles.forEach((tile) => {
+        const suite = tile.getAttribute("data-suite") || "";
+        const keywords = (tile.getAttribute("data-keywords") || "").toLowerCase();
+        const suiteMatch = activeSuite === "all" || suite === activeSuite;
+        const textMatch = !terms.length || terms.every((t) => keywords.includes(t));
+        const show = suiteMatch && textMatch;
+        tile.classList.toggle("ot-hidden", !show);
+        if (show) visible += 1;
+      });
+
+      if (dirEmpty) dirEmpty.classList.toggle("ot-hidden", visible > 0);
+      if (dirCount) dirCount.textContent = `${visible} ${visible === 1 ? "tool" : "tools"}`;
+    }
+
+    dirTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        activeSuite = tab.getAttribute("data-suite-tab") || "all";
+        dirTabs.forEach((t) => {
+          const active = t === tab;
+          t.classList.toggle("is-active", active);
+          t.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        applyDirectoryFilter();
+      });
+    });
+
+    if (dirSearch) {
+      dirSearch.addEventListener("input", applyDirectoryFilter);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "/" && document.activeElement !== dirSearch && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          dirSearch.focus();
+        }
+      });
+    }
+  }
+})();

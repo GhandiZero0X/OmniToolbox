@@ -318,10 +318,10 @@ Audited `run.py:11-16`, `app/__init__.py:11, 46-58`, and `app/utils/file_utils.p
 
 ### P2 — UI Redesign & Online-Readiness
 
-- [ ] [P2-01] [Frontend] Extract reusable Jinja2 UI macros for tool pages — File: `app/templates/macros/tool_ui.html`, `app/templates/image/*.html`, `app/templates/media/*.html`, `app/templates/office/*.html`, `app/templates/pdf/*.html`, `app/templates/zip/*.html` — Fix: Move repeated tool header, dropzone, `#file-list`, `#alert-box`, `#progress-wrap`, submit/reset buttons, and `#results` table into reusable Jinja2 macros and standardize page container max-width via CSS classes instead of inline `style="max-width: ..."`.
-- [ ] [P2-02] [Frontend] Consolidate duplicated inline scripts into shared static JS modules — File: `app/static/js/social.js`, `app/static/js/main.js`, `app/templates/social/*.html`, `app/templates/index.html`, `app/templates/image/*.html`, `app/templates/pdf/*.html`, `app/templates/media/*.html` — Fix: Replace 6 duplicated social form scripts with one shared `social.js` (checking `content-type` before `.json()` and reusing `main.js` polling/result logic), move `index.html` filter script and `@keyframes fadeIn` into static files, and replace repeated format-toggle inline scripts with declarative `data-*` attributes.
-- [ ] [P2-03] [Frontend] Fix Dark Mode contrast, navbar completeness, password masking, and icon/copy consistency — File: `app/templates/base.html`, `app/templates/index.html`, `app/templates/social/tiktok.html`, `app/templates/social/twitter.html`, `app/templates/zip/folder.html`, `app/templates/pdf/lock_unlock.html`, `app/static/css/style.css` — Fix: Replace hardcoded `text-dark`/`btn-dark`/`bg-dark-subtle`/`#333` with theme-aware Bootstrap tokens (`text-body`, `btn-secondary`, `var(--bs-tertiary-bg)`); add Telegram to navbar Social menu and fix active highlights for all 9 omitted routes; switch PDF lock/unlock password input to `type="password"` with reveal toggle; align "Buat Arsip" copy and compression selector on `zip/folder.html`; unify icons and Indonesian/English naming.
-- [ ] [P2-04] [Frontend] Fix mobile/tablet overflow and harden/vendor third-party frontend assets — File: `app/static/css/style.css`, `app/templates/base.html`, `app/templates/pdf/organize.html` — Fix: Add `max-height: 70vh; overflow-y: auto` to tall navbar dropdowns (13-item PDF menu), make `#results-body td:first-child` responsive on narrow viewports, fix sticky toolbar overlap on `organize.html`, move SortableJS to `{% block scripts %}` pinned to an exact version with SRI `integrity` attributes, and optionally vendor Bootstrap/Icons locally for offline localhost use.
+- [x] [P2-01] [Frontend] Extract reusable Jinja2 UI macros for tool pages — File: `app/templates/components/{icons,tool_header,dropzone,action_bar,result_panel}.html`, `app/templates/image/convert.html` — Fix: Reusable macros and `.ot-workspace` blueprint created and validated on `image/convert.html` *(remaining 27 tool templates migrate in Prompt 4)*.
+- [ ] [P2-02] [Frontend] Consolidate duplicated inline scripts into shared static JS modules — File: `app/static/js/core/{icons,toast,http,shell,tool_form}.js`, `app/static/js/social.js` (Prompt 4) — Fix: Shared core JS modules created (`OmniUI.toast`, `OmniUI.http`, `OmniUI.status`, `tool_form.js`, declarative `data-hide-when`/`data-show-when`/`data-disable-when`) and `index.html` + `image/convert.html` inline scripts eliminated *(remaining: extract `social.js` and migrate the 6 social + remaining legacy inline toggle scripts in Prompt 4)*.
+- [ ] [P2-03] [Frontend] Fix Dark Mode contrast, navbar completeness, password masking, and icon/copy consistency — File: `app/templates/base.html`, `app/templates/index.html`, `app/templates/social/tiktok.html`, `app/templates/social/twitter.html`, `app/templates/zip/folder.html`, `app/templates/pdf/lock_unlock.html`, `app/static/css/design-system.css`, `app/static/css/style.css` — Fix: Persistent sidebar (all 28 tools + active states), Light/Dark design system, monochrome SVG icons, and Overview Dashboard completed *(remaining: migrate `tiktok.html`, `twitter.html`, `zip/folder.html`, and `pdf/lock_unlock.html` password input in Prompt 4)*.
+- [ ] [P2-04] [Frontend] Fix mobile/tablet overflow and harden/vendor third-party frontend assets — File: `app/static/css/design-system.css`, `app/templates/base.html`, `app/templates/pdf/organize.html` — Fix: Responsive off-canvas drawer (<1024px), zero horizontal overflow, local offline-safe SVG icons, and responsive `.ot-result-table` completed *(remaining: pin SortableJS with SRI in `organize.html` and remove legacy Bootstrap dependency after all tool pages migrate in Prompt 4)*.
 - [ ] [P2-05] [Security] Add HTTP security headers, production `SECRET_KEY` guard, and reverse-proxy/rate-limit config — File: `app/__init__.py`, `app/config.py`, `app/extensions.py`, `run.py` — Fix: Attach `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and baseline CSP in `@app.after_request`; fail fast in non-development mode if `SECRET_KEY` is still the default; make `RATELIMIT_STORAGE_URI` env-configurable (`memory://` default locally) and support `Werkzeug` `ProxyFix` when deployed behind Nginx.
 - [ ] [P2-06] [Backend] Add pluggable multi-worker job backend and Linux/Docker Office fallback — File: `app/services/job_service.py`, `app/services/office_service.py`, `app/services/pdf_service.py` — Fix: Keep the default in-memory `JobManager` for localhost `python run.py`, add an optional external queue adapter (Redis/RQ or Celery) for multi-worker Gunicorn deployments, and add an optional LibreOffice (`soffice --headless`) fallback for non-Windows servers.
 - [ ] [P2-07] [Backend] Add automated `pytest` security and regression test suite — File: `tests/test_security.py`, `tests/test_api.py`, `tests/test_jobs.py` — Fix: Add tests covering social URL/flag-injection rejection, Zip Slip/symlink rejection, magic-byte validation, CSRF enforcement, JSON error schema consistency, and `JobManager` completion/cleanup behavior.
@@ -365,3 +365,60 @@ Audited `run.py:11-16`, `app/__init__.py:11, 46-58`, and `app/utils/file_utils.p
 5. Test Archive Create (`.zip`, `.7z`, `.rar` if WinRAR installed) and Extract (`.zip`/`.7z`/`.rar`).
 6. Test PDF Organize upload/reorder/rotate/save and Word/Excel/PPT -> PDF on Windows (confirm no lingering `WINWORD.EXE` / `EXCEL.EXE` / `POWERPNT.EXE` in Task Manager).
 7. Test Social Downloader with a valid link and confirm invalid/flag-prefixed URLs return a clean error message (`400`, standardized JSON).
+
+
+---
+
+## UI Architecture & Blueprint Notes (For Prompt 4)
+
+### Reference Template (Authoritative Pattern)
+- **Blueprint file:** `app/templates/image/convert.html`
+- **Rules for migrating the remaining 27 tool pages:**
+  1. Zero inline `style="..."` and zero inline `<script>` (unless a tool genuinely needs custom canvas/editor JS like `watermark.js` or `organize.js`).
+  2. Zero UI emojis; always use monochrome SVG icons via `components/icons.html`.
+  3. Always set `data-ui="ot"` on `<form id="tool-form" ...>` so `core/tool_form.js` renders modern `.ot-*` queue/result/progress elements and toggles `.ot-hidden` instead of Bootstrap `d-none`.
+  4. Keep the tool metadata in `app/utils/tool_registry.py` synced if adding or renaming endpoints (sidebar, breadcrumbs, `Ctrl+K` Command Palette, and Overview Dashboard all read from `tool_registry.py`).
+
+### Reusable Jinja2 Macros (`app/templates/components/`)
+- **`app/templates/components/icons.html`**
+  - `icon(name, size=16, cls='')` — Offline-safe monochrome Lucide 24×24 SVG icon.
+- **`app/templates/components/tool_header.html`**
+  - `tool_header(title, summary, formats=[], icon_name='file', requires=None, requires_hint=None, note=None)`
+  - When `requires` is set to a dot-path inside `/api/system-status` `dependencies` (e.g. `'ffmpeg.available'`, `'ghostscript.available'`, `'ms_office.word'`, `'ms_office.excel'`, `'ms_office.powerpoint'`, `'realesrgan.available'`, `'winrar.create_rar'`, `'social_tools.yt_dlp'`, `'social_tools.gallery_dl'`, `'cookies.platforms.instagram.available'`, `'telegram.ready'`), `core/shell.js` automatically displays the warning banner if that local dependency is missing.
+- **`app/templates/components/dropzone.html`**
+  - `dropzone(accept='*', max_files=20, max_mb=200, title='Drop files here or click to browse', hint='', multiple=True, allow_folder=False, reorder=False)`
+  - Renders keyboard-accessible `#dropzone`, `#file-input`, optional `#folder-btn`/`#folder-input`, optional `#sort-btn`, and `#file-list` queue.
+- **`app/templates/components/action_bar.html`**
+  - `action_bar(submit_label='Process', submit_icon='play', reset_label='Reset', disabled=True, show_reset=True)`
+  - Renders `#alert-box`, `#progress-wrap` (`#status-text`, monospace `#percent-text`, `#progress-bar`), `#submit-btn`, and `#reset-btn`.
+- **`app/templates/components/result_panel.html`**
+  - `result_panel(title='Results', col_metric='Format', show_preview_hint=False)`
+  - Renders `#results`, monospace `#results-summary`, `#zip-btn`, and `.ot-result-table` (`#results-body`).
+
+### Key CSS Layout & Utility Classes (`app/static/css/design-system.css`)
+- **Theme tokens:** `[data-theme="light"]` & `[data-theme="dark"]` (`--bg-canvas`, `--bg-surface`, `--bg-subtle`, `--bg-hover`, `--border-subtle`, `--border-strong`, `--text-primary`, `--text-secondary`, `--text-muted`, `--accent`, `--status-ok/warn/err`). Both `data-theme` and `data-bs-theme` stay synced automatically.
+- **Page & Workspace containers:**
+  - `.ot-page` — Centered workspace container (`max-width: 1120px`, responsive padding).
+  - `.ot-workspace` — **2-column desktop tool pattern** (`minmax(0, 1.4fr) minmax(290px, 0.9fr)` on `>= 960px`, single-column stack below):
+    - `.ot-workspace-main` — Left column (Dropzone + Results panel, or interactive ROI/preview stage).
+    - `.ot-workspace-side` — Sticky right column (`position: sticky; top: calc(var(--topbar-h) + 18px)`) holding `.ot-panel` settings + `action_bar(...)`.
+  - `.ot-workspace.ot-workspace--single` — Single-column centered (`max-width: 780px`) for URL/social tools without file dropzones.
+- **Surfaces & Forms:** `.ot-panel`, `.ot-panel-title`, `.ot-field`, `.ot-label-row`, `.ot-label`, `.ot-input`, `.ot-select`, `.ot-range`, `.ot-hint`, `.ot-mono` (JetBrains Mono + `tabular-nums`).
+- **Buttons & Badges:** `.ot-btn`, `.ot-btn--primary`, `.ot-btn--ghost`, `.ot-btn--danger`, `.ot-btn--sm`, `.ot-btn--full`, `.ot-icon-btn`, `.ot-badge`, `.ot-badge--mono`, `.ot-badge--accent`, `.ot-badge--ok`, `.ot-badge--warn`, `.ot-badge--err`, `.ot-hidden`.
+
+### Shared Core JS API (`app/static/js/core/`, exposed on `window.OmniUI`)
+- **`core/icons.js`**: `OmniUI.icon(name, size=16, cls='')` -> SVGElement.
+- **`core/toast.js`**: `OmniUI.toast.show(msg, { type, duration })`, `.success(msg)`, `.error(msg)`, `.warning(msg)`, `.info(msg)`.
+- **`core/http.js`**:
+  - Automatic same-origin `X-CSRFToken` injection on `window.fetch` and XHR.
+  - `OmniUI.http.parseError(payload, status)` — parses standardized `{ status, code, message }` (with `.error` fallback).
+  - `OmniUI.http.upload(url, formData, { onProgress })` — XHR upload with progress -> `{ ok, status, data, error, code }`.
+  - `OmniUI.http.fetchJson(url, options)` — content-type-safe JSON fetch.
+  - `OmniUI.http.pollJob(statusUrl, { intervalMs, maxFailures, onProgress })` — reusable `202` async job poller.
+- **`core/shell.js`**: Theme toggle, sidebar collapse/drawer, `Ctrl+K` Command Palette, `OmniUI.status.refresh(forceRefresh)` (hydrates topbar pill, `[data-requires]` banners, and Overview status panel), and Dashboard directory search/tabs.
+- **`core/tool_form.js`**:
+  - Auto-binds `#tool-form` upload queue, folder upload, reorder/natural sort, `filesChanged` CustomEvent (for `watermark.js`), range `<output data-output="...">` sync, upload/polling, and result table rendering.
+  - **Declarative conditional controls (replaces inline `<script>` toggles):**
+    - `data-hide-when="<controlId>=<value>"` (example in `image/convert.html`: `data-hide-when="target_format=png"`).
+    - `data-show-when="<controlId>=<value>"` (ideal for `remove_bg`, `media/convert`, `pdf/split`).
+    - `data-disable-when="<controlId>=<value>"` (ideal for `pdf/images_to_pdf` margin disable).

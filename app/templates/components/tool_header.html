@@ -1,0 +1,32 @@
+{% from "components/icons.html" import icon %}
+
+{% macro tool_header(title, summary, formats=[], icon_name='file', requires=None, requires_hint=None, note=None) %}
+<header class="ot-tool-header">
+  <div class="ot-tool-header-top">
+    <div class="ot-tool-title-wrap">
+      <span class="ot-tool-icon-box">{{ icon(icon_name, 18) }}</span>
+      <h1 class="ot-tool-title">{{ title }}</h1>
+    </div>
+    {% if formats %}
+    <div class="ot-format-list" aria-label="Supported formats">
+      {% for fmt in formats %}
+      <span class="ot-badge ot-badge--mono">{{ fmt }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <p class="ot-tool-summary">{{ summary }}</p>
+  {% if note %}
+  <p class="ot-hint ot-tool-note">{{ note }}</p>
+  {% endif %}
+  {% if requires %}
+  <div class="ot-dep-notice ot-hidden" role="alert" data-requires="{{ requires }}">
+    {{ icon('alert-triangle', 15) }}
+    <div>
+      <strong>Local dependency unavailable.</strong>
+      <span data-requires-message>{{ requires_hint or 'Required local engine or cookie file was not detected. Check Local Environment Status on Overview.' }}</span>
+    </div>
+  </div>
+  {% endif %}
+</header>
+{% endmacro %}

@@ -156,5 +156,5 @@
 .border-pdf-5 { border-color: #fd7e14 !important; } /* Oranye */
 
 /* Modal Zoom */
-#zoomModal .modal-body { padding: 0; background: #333; text-align: center; }
+#zoomModal .modal-body { padding: 0; background: var(--bg-subtle, #18181b); text-align: center; }
 #zoomModal img { max-width: 100%; max-height: 80vh; object-fit: contain; }

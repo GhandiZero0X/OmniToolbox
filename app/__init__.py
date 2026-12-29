@@ -12,6 +12,7 @@ from .controllers.helpers import error_response
 from .extensions import limiter
 from .services.job_service import JobManager
 from .utils.file_utils import cleanup_old_jobs
+from .utils.tool_registry import build_nav_context
 
 logger = logging.getLogger("omnitoolbox")
 
@@ -120,8 +121,10 @@ def create_app(config_class=Config) -> Flask:
         _start_cleanup_daemon(app, gpu_manager, io_manager)
 
     @app.context_processor
-    def inject_csrf():
-        return {"csrf_token": _get_csrf_token}
+    def inject_globals():
+        ctx = {"csrf_token": _get_csrf_token}
+        ctx.update(build_nav_context(request.endpoint))
+        return ctx
 
     @app.before_request
     def verify_csrf():

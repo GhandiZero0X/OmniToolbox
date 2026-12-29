@@ -1,349 +1,96 @@
 {% extends "base.html" %}
-{% block title %}Beranda{% endblock %}
+{% from "components/icons.html" import icon %}
+{% block title %}Overview{% endblock %}
 
 {% block content %}
-<section class="hero py-5">
-  <div class="container text-center py-4">
-    <h1 class="display-5 fw-bold mb-3">Semua alat file dalam <span class="text-primary">satu tempat</span></h1>
-    <p class="lead text-body-secondary mx-auto" style="max-width: 640px;">
-      Kompres, konversi, gabungkan, dan perbesar gambar, video, audio, serta dokumen langsung dari browser.
-    </p>
-  </div>
-</section>
+<div class="ot-page">
 
-<section class="container pb-5">
-  
-  <!-- TOMBOL FILTER KATEGORI -->
-  <div class="d-flex flex-wrap justify-content-center gap-2 mb-5" id="filter-buttons">
-    <button class="btn btn-primary filter-btn active" data-filter="all">
-      <i class="bi bi-grid-fill me-1"></i> Semua
-    </button>
-    <button class="btn btn-outline-primary filter-btn" data-filter="gambar">
-      <i class="bi bi-image me-1"></i> Gambar
-    </button>
-    <button class="btn btn-outline-primary filter-btn" data-filter="pdf">
-      <i class="bi bi-file-earmark-pdf me-1"></i> PDF & Dokumen
-    </button>
-    <button class="btn btn-outline-primary filter-btn" data-filter="arsip">
-      <i class="bi bi-file-earmark-zip me-1"></i> Arsip
-    </button>
-    <button class="btn btn-outline-primary filter-btn" data-filter="video">
-      <i class="bi bi-camera-video me-1"></i> Video & Audio
-    </button>
-    <button class="btn btn-outline-primary filter-btn" data-filter="sosial">
-      <i class="bi bi-globe me-1"></i> Sosial Media
-    </button>
+  <!-- Compact Directory Header -->
+  <div class="ot-dir-header">
+    <div>
+      <h1 class="ot-dir-title">Tools</h1>
+      <p class="ot-dir-meta">
+        Local media, document, archive, and social utilities &middot;
+        <span id="ot-dir-count" class="ot-mono">{{ tool_catalog|length }} tools</span>
+      </p>
+    </div>
+
+    <div class="ot-dir-search-wrap">
+      <span class="ot-dir-search-icon">{{ icon('search', 14) }}</span>
+      <input id="ot-dir-search" class="ot-input ot-dir-search" type="search"
+             placeholder="Filter by tool or format (/)" aria-label="Filter tools">
+    </div>
   </div>
 
-  <!-- DAFTAR ALAT -->
-  <div class="row g-4" id="tool-grid">
-    
-    <!-- KATEGORI: GAMBAR -->
-    <div class="col-md-6 col-lg-4 tool-item" data-category="gambar">
-      <a href="{{ url_for('image.compress_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-primary-subtle text-primary"><i class="bi bi-image"></i></div>
-          <h3 class="h5 mt-3">Kompres Gambar</h3>
-          <p class="text-body-secondary mb-0">Perkecil ukuran JPG, PNG, WebP, dan HEIC. Bisa banyak file sekaligus.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="gambar">
-      <a href="{{ url_for('image.convert_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-success-subtle text-success"><i class="bi bi-arrow-left-right"></i></div>
-          <h3 class="h5 mt-3">Konversi Gambar</h3>
-          <p class="text-body-secondary mb-0">Ubah format antara HEIC, JPG, JPEG, PNG, dan WebP, termasuk foto iPhone.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="gambar">
-      <a href="{{ url_for('image.watermark_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-eraser"></i></div>
-          <h3 class="h5 mt-3">Hapus Teks / Watermark</h3>
-          <p class="text-body-secondary mb-0">Hapus teks di area tertentu pada banyak gambar sekaligus dengan inpainting.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="gambar">
-      <a href="{{ url_for('image.upscale_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-secondary-subtle text-secondary-emphasis"><i class="bi bi-arrows-angle-expand"></i></div>
-          <h3 class="h5 mt-3">Upscale Foto</h3>
-          <p class="text-body-secondary mb-0">Perbesar resolusi foto hingga 4x dengan AI (Real-ESRGAN) yang memakai GPU.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="gambar">
-      <a href="{{ url_for('image.remove_bg_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-info-subtle text-info-emphasis"><i class="bi bi-person-bounding-box"></i></div>
-          <h3 class="h5 mt-3">Hapus Background</h3>
-          <p class="text-body-secondary mb-0">Hapus latar belakang foto secara otomatis dengan AI. Bisa diganti warna atau transparan.</p>
-        </div>
-      </a>
-    </div>
-
-    <!-- KATEGORI: PDF & DOKUMEN -->
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.images_to_pdf_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-info-subtle text-info-emphasis"><i class="bi bi-file-earmark-image"></i></div>
-          <h3 class="h5 mt-3">Gambar ke PDF</h3>
-          <p class="text-body-secondary mb-0">Gabungkan banyak gambar menjadi satu PDF dengan urutan halaman yang bisa diatur.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.split_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-scissors"></i></div>
-          <h3 class="h5 mt-3">Pisahkan PDF</h3>
-          <p class="text-body-secondary mb-0">Pecah PDF menjadi per halaman atau ambil rentang halaman tertentu dengan mudah.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.organize_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-success-subtle text-success"><i class="bi bi-grid"></i></div>
-          <h3 class="h5 mt-3">Atur Halaman PDF</h3>
-          <p class="text-body-secondary mb-0">Hapus, putar, dan ubah urutan halaman PDF dengan fitur tarik-lepas yang mudah.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.compress_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-danger-subtle text-danger"><i class="bi bi-file-earmark-pdf"></i></div>
-          <h3 class="h5 mt-3">Kompres PDF</h3>
-          <p class="text-body-secondary mb-0">Kecilkan ukuran PDF dengan Ghostscript, dari ukuran terkecil sampai siap cetak.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.merge_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-primary-subtle text-primary"><i class="bi bi-files"></i></div>
-          <h3 class="h5 mt-3">Gabung PDF</h3>
-          <p class="text-body-secondary mb-0">Gabungkan banyak PDF jadi satu dokumen. Urutan halaman bisa diatur sebelum digabung.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.pdf_to_image_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-info-subtle text-info-emphasis"><i class="bi bi-file-earmark-break"></i></div>
-          <h3 class="h5 mt-3">PDF ke Gambar</h3>
-          <p class="text-body-secondary mb-0">Ekspor setiap halaman PDF menjadi gambar JPG atau PNG dengan pilihan resolusi.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.word_to_pdf_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-primary-subtle text-primary"><i class="bi bi-file-earmark-word"></i></div>
-          <h3 class="h5 mt-3">Word ke PDF</h3>
-          <p class="text-body-secondary mb-0">Ubah dokumen Word (.doc/.docx) menjadi PDF dengan tata letak terjaga.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.pdf_to_word_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-info-subtle text-info-emphasis"><i class="bi bi-file-earmark-text"></i></div>
-          <h3 class="h5 mt-3">PDF ke Word</h3>
-          <p class="text-body-secondary mb-0">Ekstrak isi PDF menjadi dokumen Word (.docx) yang bisa diedit.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('office.excel_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-success-subtle text-success"><i class="bi bi-file-earmark-excel"></i></div>
-          <h3 class="h5 mt-3">Excel ke PDF</h3>
-          <p class="text-body-secondary mb-0">Konversi file Excel (.xls/.xlsx) ke PDF.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('office.ppt_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-file-earmark-slides"></i></div>
-          <h3 class="h5 mt-3">PowerPoint ke PDF</h3>
-          <p class="text-body-secondary mb-0">Konversi presentasi (.ppt/.pptx) ke PDF.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('office.pdf_to_ppt_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-danger-subtle text-danger"><i class="bi bi-file-earmark-slides"></i></div>
-          <h3 class="h5 mt-3">PDF ke PowerPoint</h3>
-          <p class="text-body-secondary mb-0">Ubah halaman PDF menjadi slide gambar PowerPoint.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.lock_unlock_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-secondary-subtle text-secondary-emphasis"><i class="bi bi-lock"></i></div>
-          <h3 class="h5 mt-3">Kunci / Buka PDF</h3>
-          <p class="text-body-secondary mb-0">Lindungi PDF dengan password atau hapus password dari PDF yang kamu miliki.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="pdf">
-      <a href="{{ url_for('pdf.watermark_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-info-subtle text-info-emphasis"><i class="bi bi-water"></i></div>
-          <h3 class="h5 mt-3">Watermark PDF</h3>
-          <p class="text-body-secondary mb-0">Tambahkan teks "RAHASIA" atau merek kamu secara massal ke seluruh halaman.</p>
-        </div>
-      </a>
-    </div>
-
-    <!-- KATEGORI: ARSIP -->
-    <div class="col-md-6 col-lg-4 tool-item" data-category="arsip">
-      <a href="{{ url_for('zip.folder_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-warning-subtle text-warning-emphasis"><i class="bi bi-file-earmark-zip"></i></div>
-          <h3 class="h5 mt-3">Buat Arsip</h3>
-          <p class="text-body-secondary mb-0">Bungkus banyak file atau folder menjadi ZIP, 7Z, atau RAR dengan struktur tetap rapi.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="arsip">
-      <a href="{{ url_for('zip.extract_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-secondary-subtle text-secondary-emphasis"><i class="bi bi-box-arrow-up"></i></div>
-          <h3 class="h5 mt-3">Ekstrak Arsip</h3>
-          <p class="text-body-secondary mb-0">Buka isi file ZIP, RAR, atau 7Z dan unduh isinya sebagai kumpulan file yang rapi.</p>
-        </div>
-      </a>
-    </div>
-
-    <!-- KATEGORI: VIDEO & AUDIO -->
-    <div class="col-md-6 col-lg-4 tool-item" data-category="video">
-      <a href="{{ url_for('media.convert_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-danger-subtle text-danger"><i class="bi bi-camera-video"></i></div>
-          <h3 class="h5 mt-3">Konversi Video / Audio</h3>
-          <p class="text-body-secondary mb-0">
-            MOV ↔ MP4 dan ekstrak audio ke MP3. Cocok untuk video iPhone yang tidak bisa diputar di Windows.
-          </p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="video">
-      <a href="{{ url_for('media.compress_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-primary-subtle text-primary"><i class="bi bi-file-earmark-play"></i></div>
-          <h3 class="h5 mt-3">Kompres Video</h3>
-          <p class="text-body-secondary mb-0">Kecilkan ukuran file video MP4 atau MOV dengan pengaturan kualitas yang fleksibel.</p>
-        </div>
-      </a>
-    </div>
-
-    <!-- KATEGORI: SOSIAL MEDIA -->
-    <div class="col-md-6 col-lg-4 tool-item" data-category="sosial">
-      <a href="{{ url_for('social.instagram_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-danger-subtle text-danger"><i class="bi bi-instagram"></i></div>
-          <h3 class="h5 mt-3">Instagram Downloader</h3>
-          <p class="text-body-secondary mb-0">Unduh Reels, Feed, dan Story Instagram dengan mudah.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="sosial">
-      <a href="{{ url_for('social.youtube_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-danger-subtle text-danger"><i class="bi bi-youtube"></i></div>
-          <h3 class="h5 mt-3">YouTube Downloader</h3>
-          <p class="text-body-secondary mb-0">Unduh video YouTube dalam format MP4 (hingga 1080p) atau ekstrak ke MP3.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="sosial">
-      <a href="{{ url_for('social.tiktok_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-dark-subtle text-dark"><i class="bi bi-tiktok"></i></div>
-          <h3 class="h5 mt-3">TikTok Downloader</h3>
-          <p class="text-body-secondary mb-0">Unduh video tanpa watermark, slideshow foto, dan story TikTok.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="sosial">
-      <a href="{{ url_for('social.twitter_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-dark-subtle text-dark"><i class="bi bi-twitter-x"></i></div>
-          <h3 class="h5 mt-3">X Downloader</h3>
-          <p class="text-body-secondary mb-0">Unduh foto dan video dari postingan atau thread X.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="sosial">
-      <a href="{{ url_for('social.twitter_scrape_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-primary-subtle text-primary"><i class="bi bi-search"></i></div>
-          <h3 class="h5 mt-3">Twitter Scraper</h3>
-          <p class="text-body-secondary mb-0">Kumpulkan data teks, foto, dan video berdasarkan kata kunci atau profil.</p>
-        </div>
-      </a>
-    </div>
-    <div class="col-md-6 col-lg-4 tool-item" data-category="sosial">
-      <a href="{{ url_for('social.telegram_page') }}" class="card tool-card h-100 text-decoration-none">
-        <div class="card-body p-4">
-          <div class="tool-icon bg-info-subtle text-info-emphasis"><i class="bi bi-telegram"></i></div>
-          <h3 class="h5 mt-3">Telegram Downloader</h3>
-          <p class="text-body-secondary mb-0">Unduh foto, video, dan dokumen dari channel atau grup Telegram.</p>
-        </div>
-      </a>
-    </div>
+  <!-- Category Tabs -->
+  <div class="ot-tabs" role="tablist" aria-label="Tool suites">
+    <button type="button" class="ot-tab is-active" role="tab" aria-selected="true" data-suite-tab="all">
+      <span>All</span>
+      <span class="ot-tab-count">{{ tool_catalog|length }}</span>
+    </button>
+    {% for suite in tool_suites if not suite.endpoint %}
+    <button type="button" class="ot-tab" role="tab" aria-selected="false" data-suite-tab="{{ suite.id }}">
+      {{ icon(suite.icon, 13) }}
+      <span>{{ suite.label }}</span>
+      <span class="ot-tab-count">{{ suite.tools|length }}</span>
+    </button>
+    {% endfor %}
   </div>
-</section>
-{% endblock %}
 
-{% block scripts %}
-<script>
-  document.addEventListener("DOMContentLoaded", function() {
-    const filterButtons = document.querySelectorAll(".filter-btn");
-    const toolItems = document.querySelectorAll(".tool-item");
+  <!-- Scannable High-Density Tool Directory -->
+  <div id="ot-dir-grid" class="ot-tile-grid">
+    {% for tool in tool_catalog %}
+    <a class="ot-tile"
+       href="{{ url_for(tool.endpoint) }}"
+       data-suite="{{ tool.suite }}"
+       data-keywords="{{ tool.name }} {{ tool.suite }} {{ tool.formats|join(' ') }} {{ tool.keywords }}">
+      <div class="ot-tile-top">
+        <div class="ot-tile-head">
+          <span class="ot-tile-icon">{{ icon(tool.icon, 15) }}</span>
+          <h2 class="ot-tile-name">{{ tool.name }}</h2>
+        </div>
+      </div>
+      <p class="ot-tile-desc">{{ tool.short_desc }}</p>
+      <div class="ot-tile-foot">
+        <div class="ot-format-list">
+          {% for fmt in tool.formats %}
+          <span class="ot-badge ot-badge--mono">{{ fmt }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
 
-    filterButtons.forEach(button => {
-      button.addEventListener("click", () => {
-        // 1. Ubah gaya tombol (Active / Non-active)
-        filterButtons.forEach(btn => {
-          btn.classList.remove("btn-primary", "active");
-          btn.classList.add("btn-outline-primary");
-        });
-        button.classList.remove("btn-outline-primary");
-        button.classList.add("btn-primary", "active");
+  <div id="ot-dir-empty" class="ot-dir-empty ot-hidden">
+    No tools match your filter. Press <kbd class="ot-kbd">Ctrl K</kbd> to search across all formats.
+  </div>
 
-        // 2. Filter kartu alat
-        const filterValue = button.getAttribute("data-filter");
+  <!-- Collapsible Local Environment Status Panel (Live GET /api/system-status) -->
+  <details id="local-environment" class="ot-env-panel" open>
+    <summary class="ot-env-summary">
+      <span class="ot-env-summary-left">
+        {{ icon('cpu', 15) }}
+        <span>Local Environment Status</span>
+        <span id="ot-env-summary-badge" class="ot-badge ot-badge--mono">Checking...</span>
+      </span>
+      <div class="ot-env-summary-right">
+        <span id="ot-env-meta" class="ot-hint ot-mono"></span>
+        <button id="ot-env-refresh" type="button" class="ot-btn ot-btn--sm">
+          {{ icon('refresh-cw', 13) }}
+          <span>Refresh</span>
+        </button>
+      </div>
+    </summary>
+    <div class="ot-env-body">
+      <div id="ot-env-grid" class="ot-env-grid">
+        <div class="ot-env-card">
+          <div class="ot-env-card-top"><span>Probing local engines...</span></div>
+          <div class="ot-env-card-detail">GET /api/system-status</div>
+        </div>
+      </div>
+    </div>
+  </details>
 
-        toolItems.forEach(item => {
-          if (filterValue === "all" || item.getAttribute("data-category") === filterValue) {
-            item.classList.remove("d-none");
-            // Animasi muncul (opsional)
-            item.style.animation = "fadeIn 0.3s ease-in-out";
-          } else {
-            item.classList.add("d-none");
-            item.style.animation = "";
-          }
-        });
-      });
-    });
-  });
-</script>
-
-<style>
-  /* Animasi fade in singkat saat filter berubah */
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-</style>
+</div>
 {% endblock %}

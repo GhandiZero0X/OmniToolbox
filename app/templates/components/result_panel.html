@@ -1,0 +1,33 @@
+{% from "components/icons.html" import icon %}
+
+{% macro result_panel(title='Results', col_metric='Format', show_preview_hint=False) %}
+<section id="results" class="ot-panel ot-hidden" aria-live="polite">
+  <div class="ot-result-head">
+    <div>
+      <h2 class="ot-result-title">{{ title }}</h2>
+      <div id="results-summary" class="ot-result-summary"></div>
+    </div>
+    <a id="zip-btn" class="ot-btn ot-btn--sm ot-btn--primary ot-hidden" href="#">
+      {{ icon('download', 14) }}
+      <span>Download all (ZIP)</span>
+    </a>
+  </div>
+  {% if show_preview_hint %}
+  <p class="ot-hint ot-preview-hint">Click any thumbnail to open the full-resolution output in a new tab.</p>
+  {% endif %}
+  <div class="ot-table-wrap">
+    <table class="ot-result-table">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th class="ot-col-right">Input</th>
+          <th class="ot-col-right">Output</th>
+          <th class="ot-col-right">{{ col_metric }}</th>
+          <th class="ot-col-right"></th>
+        </tr>
+      </thead>
+      <tbody id="results-body"></tbody>
+    </table>
+  </div>
+</section>
+{% endmacro %}

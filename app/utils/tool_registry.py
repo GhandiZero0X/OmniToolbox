@@ -1,0 +1,389 @@
+"""
+Single source of truth untuk katalog alat OmniToolbox:
+  - Sidebar navigation (6 suite)
+  - Breadcrumbs & page metadata
+  - Command Palette (Ctrl+K) search index
+  - Overview Dashboard Tool Directory
+"""
+from flask import url_for
+
+SUITES = [
+    {"id": "overview", "label": "Overview", "icon": "layout-grid", "endpoint": "main.index"},
+    {"id": "image", "label": "Image", "icon": "image"},
+    {"id": "media", "label": "Media", "icon": "film"},
+    {"id": "pdf", "label": "PDF & Docs", "icon": "file-text"},
+    {"id": "archive", "label": "Archive", "icon": "archive"},
+    {"id": "social", "label": "Social & Scrapers", "icon": "globe"},
+]
+
+TOOLS = [
+    # ---- Image Suite ----
+    {
+        "id": "image-convert",
+        "endpoint": "image.convert_page",
+        "suite": "image",
+        "name": "Convert Image",
+        "short_desc": "Convert between HEIC, JPG, JPEG, PNG, and WebP with EXIF orientation & ICC preservation.",
+        "icon": "arrow-left-right",
+        "formats": ["HEIC", "JPG", "PNG", "WebP"],
+        "keywords": "heic heif jpg jpeg png webp iphone photo convert format gambar konversi",
+        "requires": None,
+    },
+    {
+        "id": "image-compress",
+        "endpoint": "image.compress_page",
+        "suite": "image",
+        "name": "Compress Image",
+        "short_desc": "Reduce image file sizes with tunable quality and smart PNG quantization.",
+        "icon": "minimize-2",
+        "formats": ["JPG", "PNG", "WebP", "HEIC"],
+        "keywords": "compress shrink optimize size jpg png webp heic kompres gambar kecilkan",
+        "requires": None,
+    },
+    {
+        "id": "image-upscale",
+        "endpoint": "image.upscale_page",
+        "suite": "image",
+        "name": "AI Upscale",
+        "short_desc": "Enlarge photos or anime up to 4x using local Real-ESRGAN Vulkan GPU models.",
+        "icon": "maximize-2",
+        "formats": ["2x", "3x", "4x"],
+        "keywords": "upscale enhance enlarge super resolution ai gpu realesrgan vulkan anime photo perbesar",
+        "requires": "realesrgan.available",
+    },
+    {
+        "id": "image-remove-bg",
+        "endpoint": "image.remove_bg_page",
+        "suite": "image",
+        "name": "Remove Background",
+        "short_desc": "Isolate foreground subjects automatically into transparent PNG or solid color.",
+        "icon": "scissors",
+        "formats": ["PNG", "JPG"],
+        "keywords": "remove background cutout transparent alpha rembg ai hapus latar belakang",
+        "requires": None,
+    },
+    {
+        "id": "image-watermark",
+        "endpoint": "image.watermark_page",
+        "suite": "image",
+        "name": "Remove Text / Watermark",
+        "short_desc": "Batch-clean text overlays from a selected region using OpenCV inpainting.",
+        "icon": "eraser",
+        "formats": ["JPG", "PNG", "WebP"],
+        "keywords": "watermark text remove inpaint clean roi opencv hapus teks",
+        "requires": None,
+    },
+
+    # ---- Media Suite ----
+    {
+        "id": "media-convert",
+        "endpoint": "media.convert_page",
+        "suite": "media",
+        "name": "Convert Video / Audio",
+        "short_desc": "Transcode MOV, MKV, AVI, WebM to MP4/MOV or extract MP3 audio via FFmpeg.",
+        "icon": "film",
+        "formats": ["MP4", "MOV", "MP3"],
+        "keywords": "video audio convert transcode mov mp4 mkv avi webm 3gp mp3 extract ffmpeg konversi",
+        "requires": "ffmpeg.available",
+    },
+    {
+        "id": "media-compress",
+        "endpoint": "media.compress_page",
+        "suite": "media",
+        "name": "Compress Video",
+        "short_desc": "Shrink MP4, MOV, or MKV video size with CRF presets powered by FFmpeg.",
+        "icon": "gauge",
+        "formats": ["MP4", "MOV", "MKV"],
+        "keywords": "compress video shrink crf h264 mp4 mov mkv ffmpeg kompres video",
+        "requires": "ffmpeg.available",
+    },
+
+    # ---- PDF & Docs Suite ----
+    {
+        "id": "pdf-compress",
+        "endpoint": "pdf.compress_page",
+        "suite": "pdf",
+        "name": "Compress PDF",
+        "short_desc": "Optimize PDF size from screen (72 DPI) to prepress (300 DPI) via Ghostscript.",
+        "icon": "file-down",
+        "formats": ["PDF"],
+        "keywords": "compress pdf shrink size ghostscript dpi ebook screen printer kompres",
+        "requires": "ghostscript.available",
+    },
+    {
+        "id": "pdf-merge",
+        "endpoint": "pdf.merge_page",
+        "suite": "pdf",
+        "name": "Merge PDF",
+        "short_desc": "Combine multiple PDF documents into a single file in custom page order.",
+        "icon": "files",
+        "formats": ["PDF"],
+        "keywords": "merge combine join concat pdf gabung",
+        "requires": None,
+    },
+    {
+        "id": "pdf-split",
+        "endpoint": "pdf.split_page",
+        "suite": "pdf",
+        "name": "Split PDF",
+        "short_desc": "Burst every page into separate PDFs or extract exact page ranges.",
+        "icon": "split",
+        "formats": ["PDF"],
+        "keywords": "split extract pages range burst pdf pisahkan pecah",
+        "requires": None,
+    },
+    {
+        "id": "pdf-organize",
+        "endpoint": "pdf.organize_page",
+        "suite": "pdf",
+        "name": "Organize PDF",
+        "short_desc": "Visually reorder, rotate, delete, and merge pages across multiple PDFs.",
+        "icon": "grid",
+        "formats": ["PDF"],
+        "keywords": "organize reorder rotate delete pages sort pdf atur halaman",
+        "requires": None,
+    },
+    {
+        "id": "pdf-images-to-pdf",
+        "endpoint": "pdf.images_to_pdf_page",
+        "suite": "pdf",
+        "name": "Images to PDF",
+        "short_desc": "Compile ordered images into A4, Letter, or native-size PDF without JPEG recompression.",
+        "icon": "file-image",
+        "formats": ["JPG", "PNG", "PDF"],
+        "keywords": "images to pdf jpg png heic webp scan a4 letter gambar ke pdf",
+        "requires": None,
+    },
+    {
+        "id": "pdf-to-image",
+        "endpoint": "pdf.pdf_to_image_page",
+        "suite": "pdf",
+        "name": "PDF to Image",
+        "short_desc": "Render PDF pages to JPG or PNG with selectable 72 to 300 DPI resolution.",
+        "icon": "images",
+        "formats": ["PDF", "JPG", "PNG"],
+        "keywords": "pdf to image render export jpg png dpi pdf ke gambar",
+        "requires": None,
+    },
+    {
+        "id": "pdf-word-to-pdf",
+        "endpoint": "pdf.word_to_pdf_page",
+        "suite": "pdf",
+        "name": "Word to PDF",
+        "short_desc": "Convert .docx documents to layout-faithful PDF via local Microsoft Word.",
+        "icon": "file-type",
+        "formats": ["DOCX", "PDF"],
+        "keywords": "word docx to pdf office microsoft convert dokumen",
+        "requires": "ms_office.word",
+    },
+    {
+        "id": "pdf-to-word",
+        "endpoint": "pdf.pdf_to_word_page",
+        "suite": "pdf",
+        "name": "PDF to Word",
+        "short_desc": "Extract text-based PDF documents into editable .docx files.",
+        "icon": "file-text",
+        "formats": ["PDF", "DOCX"],
+        "keywords": "pdf to word docx editable extract convert",
+        "requires": None,
+    },
+    {
+        "id": "office-excel-to-pdf",
+        "endpoint": "office.excel_page",
+        "suite": "pdf",
+        "name": "Excel to PDF",
+        "short_desc": "Export .xls and .xlsx workbooks to PDF using local Microsoft Excel.",
+        "icon": "sheet",
+        "formats": ["XLSX", "XLS", "PDF"],
+        "keywords": "excel xls xlsx spreadsheet to pdf office microsoft",
+        "requires": "ms_office.excel",
+    },
+    {
+        "id": "office-ppt-to-pdf",
+        "endpoint": "office.ppt_page",
+        "suite": "pdf",
+        "name": "PowerPoint to PDF",
+        "short_desc": "Convert .ppt and .pptx slide decks to PDF via local Microsoft PowerPoint.",
+        "icon": "presentation",
+        "formats": ["PPTX", "PPT", "PDF"],
+        "keywords": "powerpoint ppt pptx slides presentation to pdf office microsoft",
+        "requires": "ms_office.powerpoint",
+    },
+    {
+        "id": "office-pdf-to-ppt",
+        "endpoint": "office.pdf_to_ppt_page",
+        "suite": "pdf",
+        "name": "PDF to PowerPoint",
+        "short_desc": "Turn PDF pages into 16:9 image-based .pptx presentation slides.",
+        "icon": "presentation",
+        "formats": ["PDF", "PPTX"],
+        "keywords": "pdf to powerpoint ppt pptx slides presentation",
+        "requires": None,
+    },
+    {
+        "id": "pdf-lock-unlock",
+        "endpoint": "pdf.lock_unlock_page",
+        "suite": "pdf",
+        "name": "Lock / Unlock PDF",
+        "short_desc": "Encrypt PDFs with a password or remove password protection.",
+        "icon": "lock",
+        "formats": ["PDF"],
+        "keywords": "lock unlock encrypt decrypt password protect pdf kunci buka",
+        "requires": None,
+    },
+    {
+        "id": "pdf-watermark",
+        "endpoint": "pdf.watermark_page",
+        "suite": "pdf",
+        "name": "Watermark PDF",
+        "short_desc": "Stamp diagonal translucent text watermarks across every page of a PDF.",
+        "icon": "stamp",
+        "formats": ["PDF"],
+        "keywords": "watermark stamp text confidential rahasia pdf",
+        "requires": None,
+    },
+
+    # ---- Archive Suite ----
+    {
+        "id": "zip-folder",
+        "endpoint": "zip.folder_page",
+        "suite": "archive",
+        "name": "Create Archive",
+        "short_desc": "Package files or entire folder trees into .zip, .7z, or .rar archives.",
+        "icon": "folder-archive",
+        "formats": ["ZIP", "7Z", "RAR"],
+        "keywords": "zip 7z rar archive folder compress package buat arsip",
+        "requires": None,
+    },
+    {
+        "id": "zip-extract",
+        "endpoint": "zip.extract_page",
+        "suite": "archive",
+        "name": "Extract Archive",
+        "short_desc": "Safely unpack .zip, .7z, and .rar archives with Zip Slip protection.",
+        "icon": "package-open",
+        "formats": ["ZIP", "7Z", "RAR"],
+        "keywords": "extract unzip unrar 7z unpack archive ekstrak arsip",
+        "requires": None,
+    },
+
+    # ---- Social & Scrapers Suite ----
+    {
+        "id": "social-instagram",
+        "endpoint": "social.instagram_page",
+        "suite": "social",
+        "name": "Instagram Downloader",
+        "short_desc": "Download Reels, posts, carousels, and Stories via gallery-dl.",
+        "icon": "camera",
+        "formats": ["MP4", "JPG"],
+        "keywords": "instagram ig reels story carousel photo video download",
+        "requires": "cookies.platforms.instagram.available",
+    },
+    {
+        "id": "social-youtube",
+        "endpoint": "social.youtube_page",
+        "suite": "social",
+        "name": "YouTube Downloader",
+        "short_desc": "Download YouTube videos up to 1080p MP4 or extract MP3 audio via yt-dlp.",
+        "icon": "play-circle",
+        "formats": ["MP4", "MP3"],
+        "keywords": "youtube yt video mp4 mp3 audio 1080p 720p download yt-dlp",
+        "requires": "social_tools.yt_dlp",
+    },
+    {
+        "id": "social-tiktok",
+        "endpoint": "social.tiktok_page",
+        "suite": "social",
+        "name": "TikTok Downloader",
+        "short_desc": "Download watermark-free TikTok videos, photo slideshows, and stories.",
+        "icon": "clapperboard",
+        "formats": ["MP4", "JPG"],
+        "keywords": "tiktok video photo slideshow story no watermark download",
+        "requires": "social_tools.gallery_dl",
+    },
+    {
+        "id": "social-twitter",
+        "endpoint": "social.twitter_page",
+        "suite": "social",
+        "name": "X / Twitter Downloader",
+        "short_desc": "Save photos and videos directly from an X / Twitter post URL.",
+        "icon": "share-2",
+        "formats": ["MP4", "JPG"],
+        "keywords": "twitter x tweet post photo video download",
+        "requires": "social_tools.gallery_dl",
+    },
+    {
+        "id": "social-twitter-scrape",
+        "endpoint": "social.twitter_scrape_page",
+        "suite": "social",
+        "name": "X / Twitter Scraper",
+        "short_desc": "Collect media and CSV tweet metadata by keyword, hashtag, or @username.",
+        "icon": "search",
+        "formats": ["CSV", "ZIP"],
+        "keywords": "twitter x scrape search hashtag keyword username csv dataset",
+        "requires": "social_tools.gallery_dl",
+    },
+    {
+        "id": "social-telegram",
+        "endpoint": "social.telegram_page",
+        "suite": "social",
+        "name": "Telegram Downloader",
+        "short_desc": "Archive photos, videos, and documents from Telegram channels or groups.",
+        "icon": "send",
+        "formats": ["ZIP"],
+        "keywords": "telegram channel group media telethon download t.me",
+        "requires": "telegram.ready",
+    },
+]
+
+_TOOL_BY_ENDPOINT = {tool["endpoint"]: tool for tool in TOOLS}
+_SUITE_BY_ID = {suite["id"]: suite for suite in SUITES}
+
+
+def build_nav_context(active_endpoint: str | None) -> dict:
+    """Bangun konteks navigasi, breadcrumb, dan index pencarian Ctrl+K."""
+    suites_with_tools = []
+    for suite in SUITES:
+        suite_tools = [t for t in TOOLS if t["suite"] == suite["id"]]
+        suites_with_tools.append({
+            **suite,
+            "tools": suite_tools,
+        })
+
+    current_tool = _TOOL_BY_ENDPOINT.get(active_endpoint or "")
+    current_suite = _SUITE_BY_ID.get(current_tool["suite"]) if current_tool else _SUITE_BY_ID["overview"]
+
+    search_index = [
+        {
+            "id": "overview",
+            "name": "Overview Dashboard",
+            "suite": "Overview",
+            "suite_id": "overview",
+            "desc": "All tools directory and live local engine readiness.",
+            "icon": "layout-grid",
+            "formats": [],
+            "keywords": "home overview dashboard status engine system tools beranda",
+            "url": url_for("main.index"),
+        }
+    ]
+    for tool in TOOLS:
+        suite_label = _SUITE_BY_ID[tool["suite"]]["label"]
+        search_index.append({
+            "id": tool["id"],
+            "name": tool["name"],
+            "suite": suite_label,
+            "suite_id": tool["suite"],
+            "desc": tool["short_desc"],
+            "icon": tool["icon"],
+            "formats": tool["formats"],
+            "keywords": f"{tool['name']} {suite_label} {' '.join(tool['formats'])} {tool['keywords']}".lower(),
+            "url": url_for(tool["endpoint"]),
+        })
+
+    return {
+        "tool_suites": suites_with_tools,
+        "tool_catalog": TOOLS,
+        "current_tool": current_tool,
+        "current_suite": current_suite,
+        "tool_search_index": search_index,
+    }

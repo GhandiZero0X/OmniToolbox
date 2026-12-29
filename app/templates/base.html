@@ -1,14 +1,16 @@
+{% from "components/icons.html" import icon %}
 <!doctype html>
-<html lang="id" data-bs-theme="light">
+<html lang="en" data-theme="light" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}Beranda{% endblock %} · OmniToolbox</title>
+  <title>{% block title %}{{ current_tool.name if current_tool else 'Overview' }}{% endblock %} · OmniToolbox</title>
 
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/Logo.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/Logo.png') }}">
-  <!-- Terapkan tema tersimpan sebelum halaman tampil (mencegah kedip) -->
+
+  <!-- Apply persisted theme & sidebar state before first paint (zero FOUC) -->
   <script>
     (function () {
       try {
@@ -16,109 +18,168 @@
         if (!theme) {
           theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         }
+        document.documentElement.setAttribute("data-theme", theme);
         document.documentElement.setAttribute("data-bs-theme", theme);
+        if (localStorage.getItem("omni-sidebar") === "collapsed") {
+          document.documentElement.classList.add("ot-sidebar-collapsed");
+        }
       } catch (e) {}
     })();
   </script>
 
+  <!-- Typography: Inter (UI) + JetBrains Mono (metrics/sizes/DPI/progress) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap retained strictly for unmigrated legacy tool pages until Prompt 4 -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <!-- OmniToolbox Design System (owns shell, tokens & migrated tools) -->
+  <link href="{{ url_for('static', filename='css/design-system.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100">
-
+<body>
   {% set ep = request.endpoint %}
-  <nav class="navbar navbar-expand-md border-bottom bg-body sticky-top">
-    <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center" href="{{ url_for('main.index') }}">
-        <img src="{{ url_for('static', filename='img/Logo.png') }}" alt="OmniToolbox Logo" style="height: 36px; margin-right: 10px;" class="rounded">
-        OmniToolbox
-      </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav-menu"
-              aria-controls="nav-menu" aria-expanded="false" aria-label="Buka menu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="nav-menu">
-        <ul class="navbar-nav me-auto mb-2 mb-md-0">
-          <li class="nav-item">
-            <a class="nav-link {{ 'active' if ep == 'main.index' }}" href="{{ url_for('main.index') }}">Beranda</a>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ 'active' if ep in ('image.compress_page', 'image.convert_page', 'image.watermark_page', 'image.upscale_page') }}"
-               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Gambar</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item {{ 'active' if ep == 'image.compress_page' }}" href="{{ url_for('image.compress_page') }}"><i class="bi bi-image me-2"></i>Kompres Gambar</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'image.convert_page' }}" href="{{ url_for('image.convert_page') }}"><i class="bi bi-arrow-left-right me-2"></i>Konversi Gambar</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'image.watermark_page' }}" href="{{ url_for('image.watermark_page') }}"><i class="bi bi-eraser me-2"></i>Hapus Teks / Watermark</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'image.upscale_page' }}" href="{{ url_for('image.upscale_page') }}"><i class="bi bi-arrows-angle-expand me-2"></i>Upscale Foto</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'image.remove_bg_page' }}" href="{{ url_for('image.remove_bg_page') }}"><i class="bi bi-person-bounding-box me-2"></i>Hapus Background</a></li>
-            </ul>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ 'active' if ep in ('pdf.compress_page', 'pdf.images_to_pdf_page', 'pdf.pdf_to_image_page', 'pdf.merge_page', 'pdf.word_to_pdf_page', 'pdf.pdf_to_word_page') }}"
-               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">PDF</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.compress_page' }}" href="{{ url_for('pdf.compress_page') }}"><i class="bi bi-file-earmark-pdf me-2"></i>Kompres PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.merge_page' }}" href="{{ url_for('pdf.merge_page') }}"><i class="bi bi-files me-2"></i>Gabung PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.split_page' }}" href="{{ url_for('pdf.split_page') }}"><i class="bi bi-scissors me-2"></i>Pisahkan PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.organize_page' }}" href="{{ url_for('pdf.organize_page') }}"><i class="bi bi-grid me-2"></i>Atur Halaman PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.images_to_pdf_page' }}" href="{{ url_for('pdf.images_to_pdf_page') }}"><i class="bi bi-file-earmark-image me-2"></i>Gambar ke PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.pdf_to_image_page' }}" href="{{ url_for('pdf.pdf_to_image_page') }}"><i class="bi bi-file-earmark-break me-2"></i>PDF ke Gambar</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.word_to_pdf_page' }}" href="{{ url_for('pdf.word_to_pdf_page') }}"><i class="bi bi-file-earmark-word me-2"></i>Word ke PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.pdf_to_word_page' }}" href="{{ url_for('pdf.pdf_to_word_page') }}"><i class="bi bi-file-earmark-text me-2"></i>PDF ke Word</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'office.excel_page' }}" href="{{ url_for('office.excel_page') }}"><i class="bi bi-file-earmark-excel me-2"></i>Excel ke PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'office.ppt_page' }}" href="{{ url_for('office.ppt_page') }}"><i class="bi bi-file-earmark-slides me-2"></i>PowerPoint ke PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'office.pdf_to_ppt_page' }}" href="{{ url_for('office.pdf_to_ppt_page') }}"><i class="bi bi-file-earmark-slides me-2"></i>PDF ke PowerPoint</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.lock_unlock_page' }}" href="{{ url_for('pdf.lock_unlock_page') }}"><i class="bi bi-lock me-2"></i>Kunci / Buka PDF</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'pdf.watermark_page' }}" href="{{ url_for('pdf.watermark_page') }}"><i class="bi bi-water me-2"></i>Watermark PDF</a></li>
-            </ul>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ 'active' if ep in ('zip.folder_page', 'zip.extract_page') }}"
-               href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Arsip</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item {{ 'active' if ep == 'zip.folder_page' }}" href="{{ url_for('zip.folder_page') }}"><i class="bi bi-file-earmark-zip me-2"></i>Buat Arsip</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'zip.extract_page' }}" href="{{ url_for('zip.extract_page') }}"><i class="bi bi-box-arrow-up me-2"></i>Ekstrak Arsip</a></li>
-            </ul>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ 'active' if ep in ('media.convert_page', 'media.compress_page') }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Video</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item {{ 'active' if ep == 'media.convert_page' }}" href="{{ url_for('media.convert_page') }}"><i class="bi bi-arrow-left-right me-2"></i>Konversi Video</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'media.compress_page' }}" href="{{ url_for('media.compress_page') }}"><i class="bi bi-file-earmark-play me-2"></i>Kompres Video</a></li>
-            </ul>
-          </li>
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle {{ 'active' if ep in ('social.instagram_page', 'social.youtube_page', 'social.tiktok_page', 'social.twitter_page') }}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Social</a>
-            <ul class="dropdown-menu">
-              <li><a class="dropdown-item {{ 'active' if ep == 'social.instagram_page' }}" href="{{ url_for('social.instagram_page') }}"><i class="bi bi-instagram me-2 text-danger"></i>Instagram</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'social.youtube_page' }}" href="{{ url_for('social.youtube_page') }}"><i class="bi bi-youtube me-2 text-danger"></i>YouTube</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'social.tiktok_page' }}" href="{{ url_for('social.tiktok_page') }}"><i class="bi bi-tiktok me-2 text-dark"></i>TikTok</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'social.twitter_page' }}" href="{{ url_for('social.twitter_page') }}"><i class="bi bi-twitter-x me-2 text-dark"></i>X</a></li>
-              <li><a class="dropdown-item {{ 'active' if ep == 'social.twitter_scrape_page' }}" href="{{ url_for('social.twitter_scrape_page') }}"><i class="bi bi-search me-2 text-primary"></i>Twitter Scraper</a></li>
-            </ul>
-          </li>
-        </ul>
-        <button id="theme-toggle" class="btn btn-outline-secondary btn-sm" type="button" aria-label="Ganti tema">
-          <i class="bi bi-moon-stars"></i>
+  <div class="ot-shell">
+
+    <!-- Mobile/Tablet Drawer Backdrop -->
+    <div id="ot-backdrop" class="ot-backdrop" aria-hidden="true"></div>
+
+    <!-- Persistent Left Sidebar (6 Suites) -->
+    <aside id="ot-sidebar" class="ot-sidebar" aria-label="Workspace navigation">
+      <div class="ot-sidebar-brand">
+        <a class="ot-brand-link" href="{{ url_for('main.index') }}">
+          <img src="{{ url_for('static', filename='img/Logo.png') }}" alt="" class="ot-brand-mark">
+          <span class="ot-brand-text">OmniToolbox</span>
+        </a>
+        <button id="ot-sidebar-collapse" class="ot-icon-btn ot-icon-btn--ghost ot-desktop-collapse-btn" type="button"
+                aria-label="Toggle sidebar" title="Collapse sidebar">
+          {{ icon('panel-left', 15) }}
         </button>
       </div>
+
+      <nav class="ot-sidebar-nav">
+        {% for suite in tool_suites %}
+        <div class="ot-nav-group">
+          {% if suite.endpoint %}
+          <ul class="ot-nav-list">
+            <li>
+              <a class="ot-nav-link {{ 'is-active' if ep == suite.endpoint }}"
+                 href="{{ url_for(suite.endpoint) }}" title="{{ suite.label }}">
+                {{ icon(suite.icon, 15) }}
+                <span class="ot-nav-link-label">{{ suite.label }}</span>
+              </a>
+            </li>
+          </ul>
+          {% else %}
+          <div class="ot-nav-group-label">
+            <span>{{ suite.label }}</span>
+            <span class="ot-mono">{{ suite.tools|length }}</span>
+          </div>
+          <ul class="ot-nav-list">
+            {% for tool in suite.tools %}
+            <li>
+              <a class="ot-nav-link {{ 'is-active' if ep == tool.endpoint }}"
+                 href="{{ url_for(tool.endpoint) }}" title="{{ tool.name }}">
+                {{ icon(tool.icon, 15) }}
+                <span class="ot-nav-link-label">{{ tool.name }}</span>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </nav>
+
+      <div class="ot-sidebar-footer">
+        <span class="ot-sidebar-footer-text">Localhost workspace</span>
+        <span class="ot-mono ot-sidebar-footer-text">127.0.0.1</span>
+      </div>
+    </aside>
+
+    <!-- Content Column -->
+    <div class="ot-content-wrap">
+      <header class="ot-topbar">
+        <div class="ot-topbar-left">
+          <button id="ot-mobile-menu" class="ot-icon-btn ot-mobile-menu-btn" type="button"
+                  aria-label="Open navigation menu" aria-expanded="false" aria-controls="ot-sidebar">
+            {{ icon('menu', 16) }}
+          </button>
+
+          <nav class="ot-breadcrumbs" aria-label="Breadcrumb">
+            <a class="ot-crumb-link ot-crumb-root" href="{{ url_for('main.index') }}">OmniToolbox</a>
+            {% if current_tool %}
+            <span class="ot-crumb-sep-root" aria-hidden="true">{{ icon('chevron-right', 13) }}</span>
+            <span class="ot-crumb-link">{{ current_suite.label }}</span>
+            <span aria-hidden="true">{{ icon('chevron-right', 13) }}</span>
+            <span class="ot-crumb-current">{{ current_tool.name }}</span>
+            {% else %}
+            <span class="ot-crumb-sep-root" aria-hidden="true">{{ icon('chevron-right', 13) }}</span>
+            <span class="ot-crumb-current">Overview</span>
+            {% endif %}
+          </nav>
+        </div>
+
+        <div class="ot-topbar-right">
+          <button type="button" class="ot-cmdk-trigger" data-cmdk-open aria-label="Open command palette">
+            {{ icon('search', 14) }}
+            <span class="ot-cmdk-trigger-label">Search tools...</span>
+            <kbd class="ot-kbd">Ctrl K</kbd>
+          </button>
+
+          <a class="ot-status-pill" href="{{ url_for('main.index') }}#local-environment" title="View local engine readiness">
+            <span id="ot-status-dot" class="ot-dot"></span>
+            <span id="ot-status-text" class="ot-status-pill-text ot-mono">Checking...</span>
+          </a>
+
+          <button id="theme-toggle" class="ot-icon-btn" type="button" aria-label="Switch theme">
+            {{ icon('moon', 15) }}
+          </button>
+        </div>
+      </header>
+
+      <main class="ot-main">
+        {% block content %}{% endblock %}
+      </main>
     </div>
-  </nav>
+  </div>
 
-  <main class="flex-grow-1">
-    {% block content %}{% endblock %}
-  </main>
-
-  <footer class="border-top py-3 mt-5">
-    <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
-      <span>OmniToolbox &middot; File diproses sementara dan dihapus otomatis.</span>
-      <span>Dibuat dengan Flask &amp; Bootstrap</span>
+  <!-- Command Palette Modal (Ctrl+K / Cmd+K) -->
+  <div id="ot-cmdk" class="ot-cmdk-backdrop ot-hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="ot-cmdk-dialog">
+      <div class="ot-cmdk-head">
+        {{ icon('search', 16) }}
+        <input id="ot-cmdk-input" class="ot-cmdk-input" type="text"
+               placeholder="Jump to tool or format (heic, mp3, merge, telegram)..." autocomplete="off" spellcheck="false">
+        <kbd class="ot-kbd">Esc</kbd>
+      </div>
+      <ul id="ot-cmdk-list" class="ot-cmdk-list" role="listbox"></ul>
+      <div class="ot-cmdk-foot">
+        <span>Use arrow keys to navigate, Enter to open</span>
+        <span class="ot-mono">{{ tool_catalog|length }} tools</span>
+      </div>
     </div>
-  </footer>
+  </div>
 
+  <!-- Toast Notification Stack -->
+  <div id="ot-toast-stack" class="ot-toast-stack" aria-live="polite"></div>
+
+  <!-- Embedded Tool Search Index for Ctrl+K -->
+  <script id="ot-tool-index" type="application/json">{{ tool_search_index | tojson }}</script>
+
+  <!-- Bootstrap JS retained for unmigrated pages (e.g. Organize PDF modal) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+  <!-- Shared Core Vanilla JS Modules -->
+  <script src="{{ url_for('static', filename='js/core/icons.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/core/toast.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/core/http.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/core/shell.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/core/tool_form.js') }}"></script>
+
   {% block scripts %}{% endblock %}
 </body>
 </html>

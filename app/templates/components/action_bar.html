@@ -1,0 +1,29 @@
+{% from "components/icons.html" import icon %}
+
+{% macro action_bar(submit_label='Process', submit_icon='play', reset_label='Reset', disabled=True, show_reset=True) %}
+<div class="ot-action-bar">
+  <div id="alert-box" class="ot-inline-alert ot-hidden" role="alert"></div>
+
+  <div id="progress-wrap" class="ot-progress-wrap ot-hidden">
+    <div class="ot-progress-head">
+      <span id="status-text">Uploading...</span>
+      <span id="percent-text" class="ot-mono">0%</span>
+    </div>
+    <div class="ot-progress-track" role="progressbar" aria-label="Operation progress">
+      <div id="progress-bar" class="ot-progress-fill"></div>
+    </div>
+  </div>
+
+  <div class="ot-action-buttons">
+    <button type="submit" id="submit-btn" class="ot-btn ot-btn--primary ot-btn--full" {{ 'disabled' if disabled }}>
+      {{ icon(submit_icon, 15) }}
+      <span>{{ submit_label }}</span>
+    </button>
+    {% if show_reset %}
+    <button type="button" id="reset-btn" class="ot-btn" aria-label="{{ reset_label }}" title="{{ reset_label }}">
+      {{ icon('rotate-ccw', 15) }}
+    </button>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
