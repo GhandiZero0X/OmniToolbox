@@ -45,7 +45,7 @@ def _build_status(config) -> dict:
     gdl_path = shutil.which("gallery-dl")
     tg_configured = bool(config.get("TELEGRAM_API_ID") and config.get("TELEGRAM_API_HASH"))
     tg_lib = telegram_service.is_telethon_available()
-    tg_session = telegram_service.has_telegram_session()
+    tg_session = telegram_service.has_telegram_session(config.get("SESSION_FOLDER"))
     cookies = social_service.list_cookie_status(config.get("BASE_DIR"))
 
     whisper_lib = whisper_service.is_whisper_available()

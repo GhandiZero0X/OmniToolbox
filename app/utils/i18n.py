@@ -18,6 +18,8 @@ from urllib.parse import urlsplit
 
 from flask import has_request_context, request, session
 
+from ..config import get_bundle_app_dir, is_frozen
+
 logger = logging.getLogger("omnitoolbox.i18n")
 
 DEFAULT_LANGUAGE = "en"
@@ -65,11 +67,17 @@ def _deep_merge(base: dict, override: dict) -> dict:
     return merged
 
 
+def _get_translations_dir() -> Path:
+    if is_frozen():
+        return get_bundle_app_dir() / "translations"
+    return _TRANSLATIONS_DIR
+
+
 def _load_catalog(lang: str) -> dict:
     if lang in _CATALOG_CACHE:
         return _CATALOG_CACHE[lang]
 
-    path = _TRANSLATIONS_DIR / f"{lang}.json"
+    path = _get_translations_dir() / f"{lang}.json"
     if not path.is_file():
         logger.warning("Translation catalog not found: %s", path)
         _CATALOG_CACHE[lang] = {}

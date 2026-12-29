@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import quote
 
+from ..config import get_base_dir, is_frozen
 from ..utils.validators import (
     INSTAGRAM_HOSTS,
     TIKTOK_HOSTS,
@@ -22,6 +23,12 @@ logger = logging.getLogger("omnitoolbox.social")
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 _USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_]{1,30}$")
+
+
+def _default_base_dir() -> Path:
+    if is_frozen():
+        return get_base_dir()
+    return BASE_DIR
 
 
 class SocialError(Exception):
@@ -45,7 +52,7 @@ def get_cookie_file(platform: str, base_dir: Path | None = None) -> "Path | None
     Mencari file cookies spesifik platform di root project (bukan CWD).
     Fallback ke cookies.txt utama jika file spesifik tidak ada.
     """
-    root = Path(base_dir) if base_dir else BASE_DIR
+    root = Path(base_dir) if base_dir else _default_base_dir()
     specific_path = (root / f"cookies_{platform}.txt").resolve()
     if specific_path.is_file():
         return specific_path
@@ -59,7 +66,7 @@ def get_cookie_file(platform: str, base_dir: Path | None = None) -> "Path | None
 
 def list_cookie_status(base_dir: Path | None = None) -> dict:
     """Status ketersediaan file cookies (hanya boolean & nama file, tanpa isi)."""
-    root = Path(base_dir) if base_dir else BASE_DIR
+    root = Path(base_dir) if base_dir else _default_base_dir()
     default_exists = (root / "cookies.txt").is_file()
     platforms = {}
     for platform in ("instagram", "tiktok", "twitter", "youtube"):
@@ -198,7 +205,7 @@ def download_youtube(url: str, output_dir: Path, mode: str = "mp4_720") -> list:
         "--no-warnings",
         *extra_args,
     ]
-    yt_cookie = BASE_DIR / "cookies_youtube.txt"
+    yt_cookie = _default_base_dir() / "cookies_youtube.txt"
     if yt_cookie.is_file():
         cmd.extend(["--cookies", str(yt_cookie.resolve())])
     cmd.extend(["--", valid_url])

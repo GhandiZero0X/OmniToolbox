@@ -81,6 +81,34 @@ OmniToolbox replaces dozens of ad-heavy, file-size-limited online converters wit
 
 ---
 
+## Windows Desktop App (No Terminal Required)
+
+Windows 10/11 (x64) users can run OmniToolbox as a standalone desktop utility with zero Python setup:
+
+1. **Download** from [**GitHub Releases**](https://github.com/GhandiZero0X/OmniToolbox/releases):
+   - **`OmniToolbox-Setup-win64.exe`** — guided Windows installer (supports both all-users `Program Files` and per-user `%LOCALAPPDATA%\Programs\OmniToolbox`, Start Menu shortcut, optional Desktop shortcut).
+   - **`OmniToolbox-Portable-win64.zip`** — extract anywhere and double-click `OmniToolbox.exe`.
+2. **Launch & control from the System Tray:**
+   - Double-click **OmniToolbox** to start the local server silently and open the workspace in your default browser.
+   - Right-click the OmniToolbox icon in the **Windows System Tray** to access:
+     - **Buka OmniToolbox** *(double-click default)* — opens the web workspace.
+     - **Cek Engine Status** — opens `/api/system-status` to inspect detected local binaries (`FFmpeg`, `Ghostscript`, `Tesseract`, `WinRAR`, `Microsoft Office`).
+     - **Buka Folder Data** — opens `%LOCALAPPDATA%\OmniToolbox` (place `cookies*.txt` or `.env` overrides here, or view `logs\desktop.log`).
+     - **Keluar** — shuts down the background server and exits cleanly.
+
+> **Runtime data:** Uploads, outputs, `.secret_key`, `.env`, `cookies*.txt`, `session/`, `tools/`, and `logs\desktop.log` are stored under `%LOCALAPPDATA%\OmniToolbox` so the app works reliably even when installed in `Program Files`. Heavy optional ML packages (`torch`, `faster-whisper`, `ctranslate2`, `onnxruntime`, `rembg`, `playwright`) are excluded from the standalone bundle to keep it compact.
+
+**Build the desktop app locally (developers):**
+
+```powershell
+pip install -r requirements-desktop.txt
+python build_desktop.py
+```
+
+This generates `build\omnitoolbox.ico`, builds `dist\OmniToolbox\OmniToolbox.exe` via `OmniToolbox.spec` (`--onedir`, windowed), creates `dist\OmniToolbox-Portable-win64.zip`, runs an automated startup smoke test on port `5099`, and compiles `dist\OmniToolbox-Setup-win64.exe` automatically when **Inno Setup 6** (`ISCC.exe`) is installed.
+
+---
+
 <a id="quick-start"></a>
 <a id="full-setup"></a>
 
