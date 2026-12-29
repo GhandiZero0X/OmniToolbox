@@ -1,15 +1,17 @@
 {% from "components/icons.html" import icon %}
 
-{% macro action_bar(submit_label='Process', submit_icon='play', reset_label='Reset', disabled=True, show_reset=True) %}
+{% macro action_bar(submit_label=None, submit_icon='play', reset_label=None, disabled=True, show_reset=True) %}
+{% set resolved_submit = submit_label if submit_label is not none else t('actions.default_submit') %}
+{% set resolved_reset = reset_label if reset_label is not none else t('actions.default_reset') %}
 <div class="ot-action-bar">
   <div id="alert-box" class="ot-inline-alert ot-hidden" role="alert"></div>
 
   <div id="progress-wrap" class="ot-progress-wrap ot-hidden">
     <div class="ot-progress-head">
-      <span id="status-text">Uploading...</span>
+      <span id="status-text">{{ t('actions.uploading') }}</span>
       <span id="percent-text" class="ot-mono">0%</span>
     </div>
-    <div class="ot-progress-track" role="progressbar" aria-label="Operation progress">
+    <div class="ot-progress-track" role="progressbar" aria-label="{{ t('actions.operation_progress_aria') }}">
       <div id="progress-bar" class="ot-progress-fill"></div>
     </div>
   </div>
@@ -17,10 +19,10 @@
   <div class="ot-action-buttons">
     <button type="submit" id="submit-btn" class="ot-btn ot-btn--primary ot-btn--full" {{ 'disabled' if disabled }}>
       {{ icon(submit_icon, 15) }}
-      <span>{{ submit_label }}</span>
+      <span>{{ resolved_submit }}</span>
     </button>
     {% if show_reset %}
-    <button type="button" id="reset-btn" class="ot-btn" aria-label="{{ reset_label }}" title="{{ reset_label }}">
+    <button type="button" id="reset-btn" class="ot-btn" aria-label="{{ resolved_reset }}" title="{{ resolved_reset }}">
       {{ icon('rotate-ccw', 15) }}
     </button>
     {% endif %}

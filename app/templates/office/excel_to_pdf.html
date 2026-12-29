@@ -5,17 +5,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Excel to PDF{% endblock %}
+{% block title %}{{ t('tools.office-excel-to-pdf.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Excel to PDF',
-    summary='Export .xls and .xlsx workbooks to PDF using isolated local Microsoft Excel COM automation.',
+    title=t('tools.office-excel-to-pdf.name'),
+    summary=t('tools.office-excel-to-pdf.summary'),
     formats=['XLSX', 'XLS', 'PDF'],
     icon_name='sheet',
     requires='ms_office.excel',
-    requires_hint=setup_hint,
+    requires_hint=t('tools.office-excel-to-pdf.requires_hint'),
     initially_missing=(not ready)
   ) }}
 
@@ -35,23 +35,23 @@
           accept='.xls,.xlsx',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop Excel files here or click to browse',
-          hint='.xls, .xlsx workbooks'
+          title=t('tools.office-excel-to-pdf.dropzone_title'),
+          hint=t('tools.office-excel-to-pdf.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Converted PDFs', col_metric='Format') }}
+        {{ result_panel(title=t('tools.office-excel-to-pdf.results_title'), col_metric=t('results.col_format')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Conversion Info</h2>
+          <h2 class="ot-panel-title">{{ t('tools.office-excel-to-pdf.panel_title') }}</h2>
 
           <div class="ot-note-box">
             {{ icon('info', 15) }}
-            <span>Macros and external links are disabled during export. Conversions execute serially with automatic timeout cleanup.</span>
+            <span>{{ t('tools.office-excel-to-pdf.note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Convert to PDF', submit_icon='file-text', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.office-excel-to-pdf.submit_label'), submit_icon='file-text', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

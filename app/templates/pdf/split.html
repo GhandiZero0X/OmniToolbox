@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Split PDF{% endblock %}
+{% block title %}{{ t('tools.pdf-split.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Split PDF',
-    summary='Burst a PDF into individual single-page documents or extract specific page ranges into a new file.',
+    title=t('tools.pdf-split.name'),
+    summary=t('tools.pdf-split.summary'),
     formats=['PDF'],
     icon_name='split'
   ) }}
@@ -32,37 +32,37 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='PDF documents'
+          title=t('tools.pdf-split.dropzone_title'),
+          hint=t('tools.pdf-split.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Split output', col_metric='Pages') }}
+        {{ result_panel(title=t('tools.pdf-split.results_title'), col_metric=t('results.col_pages')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Split Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-split.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="mode" class="ot-label">Split mode</label>
+            <label for="mode" class="ot-label">{{ t('tools.pdf-split.split_mode') }}</label>
             <select class="ot-select" id="mode" name="mode">
-              <option value="every_page" selected>Every page (separate files)</option>
-              <option value="range">Extract page range (1 file)</option>
+              <option value="every_page" selected>{{ t('tools.pdf-split.mode_every_page') }}</option>
+              <option value="range">{{ t('tools.pdf-split.mode_range') }}</option>
             </select>
           </div>
 
           <div class="ot-field ot-hidden" id="range-group" data-show-when="mode=range">
-            <label for="page_range" class="ot-label">Page range</label>
+            <label for="page_range" class="ot-label">{{ t('tools.pdf-split.page_range') }}</label>
             <input type="text" class="ot-input ot-mono" id="page_range" name="page_range" placeholder="1-3, 5, 8-10">
-            <span class="ot-hint">1-indexed pages separated by commas. Hyphens denote inclusive ranges.</span>
+            <span class="ot-hint">{{ t('tools.pdf-split.page_range_hint') }}</span>
           </div>
 
           <div class="ot-note-box">
             {{ icon('info', 15) }}
-            <span>When more than one PDF is generated, a combined ZIP download link appears automatically.</span>
+            <span>{{ t('tools.pdf-split.zip_note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Split PDF', submit_icon='split', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-split.submit_label'), submit_icon='split', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

@@ -5,17 +5,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Video Trimmer{% endblock %}
+{% block title %}{{ t('tools.media-trim.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Video Trimmer',
-    summary='Cut video segments locally with near-instant stream copy or frame-accurate H.264/AAC re-encoding via FFmpeg.',
+    title=t('tools.media-trim.name'),
+    summary=t('tools.media-trim.summary'),
     formats=['MP4', 'MOV', 'MKV', 'AVI', 'WebM'],
     icon_name='scissors',
     requires='ffmpeg.available',
-    requires_hint=setup_hint,
+    requires_hint=t('tools.media-trim.requires_hint'),
     initially_missing=(not ffmpeg_ready)
   ) }}
 
@@ -35,68 +35,68 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop a video file here or click to browse',
-          hint='MOV, MP4, M4V, AVI, MKV, WebM, 3GP',
+          title=t('tools.media-trim.dropzone_title'),
+          hint=t('tools.media-trim.dropzone_hint'),
           multiple=False
         ) }}
 
-        <section id="media-preview-card" class="ot-media-preview ot-hidden" aria-label="Local video preview">
+        <section id="media-preview-card" class="ot-media-preview ot-hidden" aria-label="{{ t('tools.media-trim.preview_aria') }}">
           <div class="ot-media-preview-head">
             <span class="ot-media-preview-title">
               {{ icon('film', 14) }}
-              <span>Local preview</span>
+              <span>{{ t('tools.media-trim.local_preview') }}</span>
             </span>
-            <span class="ot-badge ot-badge--mono">Duration: <span id="media-duration">--:--:--</span></span>
+            <span class="ot-badge ot-badge--mono">{{ t('tools.media-trim.duration') }} <span id="media-duration">--:--:--</span></span>
           </div>
 
           <video id="media-preview-el" class="ot-media-video" controls preload="metadata"></video>
 
           <div class="ot-media-bar">
-            <span class="ot-badge ot-badge--mono">Current: <span id="media-current">00:00:00.000</span></span>
+            <span class="ot-badge ot-badge--mono">{{ t('tools.media-trim.current') }} <span id="media-current">00:00:00.000</span></span>
             <div class="ot-media-btn-group">
               <button type="button" id="set-start-btn" class="ot-btn ot-btn--sm">
                 {{ icon('clock', 13) }}
-                <span>Set Start</span>
+                <span>{{ t('tools.media-trim.set_start') }}</span>
               </button>
               <button type="button" id="set-end-btn" class="ot-btn ot-btn--sm">
                 {{ icon('clock', 13) }}
-                <span>Set End</span>
+                <span>{{ t('tools.media-trim.set_end') }}</span>
               </button>
             </div>
           </div>
         </section>
 
-        {{ result_panel(title='Trimmed video', col_metric='Mode') }}
+        {{ result_panel(title=t('tools.media-trim.results_title'), col_metric=t('results.col_mode')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Trim Range</h2>
+          <h2 class="ot-panel-title">{{ t('tools.media-trim.panel_title') }}</h2>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="start_time" class="ot-label">Start time</label>
+              <label for="start_time" class="ot-label">{{ t('tools.media-trim.start_time') }}</label>
               <input type="text" class="ot-input ot-mono" id="start_time" name="start_time"
                      value="00:00:00.000" placeholder="00:00:05.000" required>
             </div>
             <div class="ot-field">
-              <label for="end_time" class="ot-label">End time</label>
+              <label for="end_time" class="ot-label">{{ t('tools.media-trim.end_time') }}</label>
               <input type="text" class="ot-input ot-mono" id="end_time" name="end_time"
                      placeholder="00:00:30.000" required>
             </div>
           </div>
-          <span class="ot-hint">Accepts <code class="ot-mono">HH:MM:SS(.ms)</code>, <code class="ot-mono">MM:SS</code>, or numeric seconds. Must satisfy <code class="ot-mono">0 &le; start &lt; end</code>.</span>
+          <span class="ot-hint">{{ t('tools.media-trim.time_hint') }}</span>
 
           <div class="ot-field">
-            <label for="mode" class="ot-label">Cutting mode</label>
+            <label for="mode" class="ot-label">{{ t('tools.media-trim.cutting_mode') }}</label>
             <select class="ot-select" id="mode" name="mode">
-              <option value="copy" selected>Fast stream copy (-c copy, instant)</option>
-              <option value="reencode">Frame-accurate re-encode (H.264 / AAC)</option>
+              <option value="copy" selected>{{ t('tools.media-trim.mode_copy') }}</option>
+              <option value="reencode">{{ t('tools.media-trim.mode_reencode') }}</option>
             </select>
-            <span class="ot-hint">Stream copy snaps to the nearest keyframe without quality loss. Re-encode cuts on the exact frame.</span>
+            <span class="ot-hint">{{ t('tools.media-trim.mode_hint') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Trim video', submit_icon='scissors', reset_label='Clear video') }}
+          {{ action_bar(submit_label=t('tools.media-trim.submit_label'), submit_icon='scissors', reset_label=t('tools.media-trim.reset_label')) }}
         </div>
       </aside>
     </div>

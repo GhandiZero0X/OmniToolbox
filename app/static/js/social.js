@@ -7,6 +7,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("social-form");
   if (!form) return;
 
@@ -24,7 +25,7 @@
 
   const mode = form.dataset.socialMode || "sync";
   const endpoint = form.getAttribute("action");
-  const initialStatusLabel = statusText ? statusText.textContent : "Contacting platform...";
+  const initialStatusLabel = statusText ? statusText.textContent : t("actions.social_contacting", {}, "Contacting platform...");
   const submitOriginalNodes = submitBtn ? Array.from(submitBtn.childNodes).map((n) => n.cloneNode(true)) : [];
   let busy = false;
 
@@ -62,7 +63,7 @@
     if (submitBtn) {
       submitBtn.disabled = state;
       if (state) {
-        submitBtn.textContent = "Processing...";
+        submitBtn.textContent = t("actions.processing", {}, "Processing...");
       } else {
         submitBtn.replaceChildren(...submitOriginalNodes.map((n) => n.cloneNode(true)));
       }
@@ -110,7 +111,7 @@
       link.rel = "noopener";
       const thumb = el("img", "ot-result-thumb");
       thumb.src = item.thumb_url || item.preview_url;
-      thumb.alt = `Preview ${item.name || "media"}`;
+      thumb.alt = t("results.preview_alt", { name: item.name || t("common.media_fallback", {}, "Media") }, `Preview ${item.name || "media"}`);
       thumb.loading = "lazy";
       link.append(thumb);
       wrap.append(link);
@@ -126,7 +127,7 @@
     }
 
     const text = el("div", "ot-social-text-wrap");
-    text.append(el("div", "ot-result-filename", item.name || "Media"));
+    text.append(el("div", "ot-result-filename", item.name || t("common.media_fallback", {}, "Media")));
     if (item.info) text.append(el("div", "ot-result-sub ot-mono", item.info));
     if (item.note) text.append(el("div", "ot-result-sub", item.note));
     wrap.append(text);
@@ -164,13 +165,13 @@
         const link = el("a", "ot-btn ot-btn--sm");
         link.href = item.url;
         if (OmniUI.icon) link.append(OmniUI.icon("download", 13));
-        link.append(document.createTextNode("Download"));
+        link.append(document.createTextNode(t("results.download", {}, "Download")));
         actionsWrap.append(link);
         actionCell.append(actionsWrap);
         tr.append(actionCell);
       } else {
         // Unified 5-col table: 1 name cell + 4-col error cell (fixes legacy 5-col misalignment bug)
-        const errorCell = el("td", "ot-result-err", item.error || "Download failed.");
+        const errorCell = el("td", "ot-result-err", item.error || t("actions.social_download_failed", {}, "Download failed."));
         errorCell.colSpan = 4;
         tr.append(errorCell);
       }
@@ -180,8 +181,8 @@
 
     const s = data.summary;
     if (resultsSummary && s) {
-      let summary = `${s.success} ready`;
-      if (s.failed) summary += `, ${s.failed} failed`;
+      let summary = t("results.summary_ready", { count: s.success }, `${s.success} ready`);
+      if (s.failed) summary += t("results.summary_failed", { count: s.failed }, `, ${s.failed} failed`);
       if (s.success && s.new_size_h) summary += ` · ${s.new_size_h}`;
       resultsSummary.textContent = summary;
     }
@@ -201,11 +202,13 @@
 
     if (OmniUI.toast && s) {
       if (s.success && !s.failed) {
-        OmniUI.toast.success(`Prepared ${s.success} item${s.success === 1 ? "" : "s"} for download.`);
+        const okKey = s.success === 1 ? "results.toast_prepared_one" : "results.toast_prepared_other";
+        OmniUI.toast.success(t(okKey, { count: s.success }, `Prepared ${s.success} item${s.success === 1 ? "" : "s"} for download.`));
       } else if (s.success && s.failed) {
-        OmniUI.toast.warning(`${s.success} succeeded, ${s.failed} failed.`);
+        OmniUI.toast.warning(t("results.toast_partial", { success: s.success, failed: s.failed }, `${s.success} succeeded, ${s.failed} failed.`));
       } else if (s.failed) {
-        OmniUI.toast.error(`${s.failed} item${s.failed === 1 ? "" : "s"} failed.`);
+        const failKey = s.failed === 1 ? "results.toast_items_failed_one" : "results.toast_items_failed_other";
+        OmniUI.toast.error(t(failKey, { count: s.failed }, `${s.failed} item${s.failed === 1 ? "" : "s"} failed.`));
       }
     }
     resultsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -247,7 +250,7 @@
 
     const formData = new FormData(form);
     setBusy(true);
-    setProgress(100, initialStatusLabel, true, mode === "async" ? "Starting..." : "");
+    setProgress(100, initialStatusLabel, true, mode === "async" ? t("actions.social_starting", {}, "Starting...") : "");
 
     try {
       const res = await OmniUI.http.fetchJson(endpoint, {
@@ -256,13 +259,13 @@
       });
 
       if (!res.ok) {
-        showError(res.error || "Request failed.");
+        showError(res.error || t("actions.social_request_failed", {}, "Request failed."));
         return;
       }
 
       if (mode === "async" && res.status === 202 && res.data && res.data.status_url) {
         const totalEst = res.data.total || 0;
-        setProgress(0, "Connecting to Telegram...", true, `0/${totalEst || "?"}`);
+        setProgress(0, t("actions.social_connecting_telegram", {}, "Connecting to Telegram..."), true, `0/${totalEst || "?"}`);
 
         const pollRes = await OmniUI.http.pollJob(res.data.status_url, {
           intervalMs: parseInt(form.dataset.pollMs, 10) || 2000,
@@ -271,12 +274,17 @@
             const total = p.total || totalEst || 0;
             const done = p.done || 0;
             const pct = total ? (done / total) * 100 : 0;
-            setProgress(pct, `Processing ${done} of ${total} messages...`, done === 0, `${done}/${total}`);
+            setProgress(
+              pct,
+              t("actions.social_processing_messages", { done, total }, `Processing ${done} of ${total} messages...`),
+              done === 0,
+              `${done}/${total}`
+            );
           },
         });
 
         if (!pollRes.ok || !pollRes.data) {
-          showError(pollRes.error || "Background download failed.");
+          showError(pollRes.error || t("actions.social_bg_failed", {}, "Background download failed."));
           return;
         }
         renderResults(pollRes.data);
@@ -286,10 +294,10 @@
       if (res.data && Array.isArray(res.data.results)) {
         renderResults(res.data);
       } else {
-        showError("Unexpected response format from server.");
+        showError(t("actions.social_unexpected_response", {}, "Unexpected response format from server."));
       }
     } catch (_err) {
-      showError("Network error. Verify python run.py is running.");
+      showError(t("errors.server_unreachable", {}, "Network error. Verify python run.py is running."));
     } finally {
       hideProgress();
       setBusy(false);

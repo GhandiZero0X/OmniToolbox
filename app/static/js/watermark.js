@@ -2,6 +2,8 @@
 (() => {
   "use strict";
 
+  const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("tool-form");
   const stage = document.getElementById("roi-stage");
   if (!form || !stage) return;
@@ -56,7 +58,7 @@
   function updateReadout(left, top, right, bottom, valid) {
     if (!readout) return;
     if (!valid) {
-      readout.textContent = "Invalid ROI";
+      readout.textContent = t("tools.image-watermark.roi_invalid", {}, "Invalid ROI");
       readout.classList.add("ot-badge--err");
       return;
     }

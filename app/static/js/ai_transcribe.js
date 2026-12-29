@@ -6,6 +6,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("tool-form");
   const previewCard = document.getElementById("transcript-preview-card");
   const previewPre = document.getElementById("transcript-preview-text");
@@ -44,9 +45,9 @@
 
     previewPre.textContent = text;
     if (previewMeta) {
-      const lang = data.detected_language ? `lang: ${data.detected_language}` : "";
-      const segs = data.segment_count ? `${data.segment_count} segments` : "";
-      previewMeta.textContent = [lang, segs].filter(Boolean).join(" · ") || "Transcript";
+      const lang = data.detected_language ? t("tools.ai-transcribe.js.meta_lang", { lang: data.detected_language }, `lang: ${data.detected_language}`) : "";
+      const segs = data.segment_count ? t("tools.ai-transcribe.js.meta_segments", { count: data.segment_count }, `${data.segment_count} segments`) : "";
+      previewMeta.textContent = [lang, segs].filter(Boolean).join(" · ") || t("tools.ai-transcribe.js.transcript_fallback", {}, "Transcript");
     }
     previewCard.classList.remove("ot-hidden");
   });
@@ -56,9 +57,9 @@
       if (!previewPre.textContent) return;
       try {
         await navigator.clipboard.writeText(previewPre.textContent);
-        if (OmniUI.toast) OmniUI.toast.success("Transcript copied to clipboard.");
+        if (OmniUI.toast) OmniUI.toast.success(t("tools.ai-transcribe.js.copied_toast", {}, "Transcript copied to clipboard."));
       } catch (_err) {
-        if (OmniUI.toast) OmniUI.toast.error("Copy failed.");
+        if (OmniUI.toast) OmniUI.toast.error(t("common.copy_failed", {}, "Copy failed."));
       }
     });
   }

@@ -2,6 +2,8 @@
 (() => {
   "use strict";
 
+  const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("tool-form");
   const canvas = document.getElementById("wm-preview-canvas");
   const emptyState = document.getElementById("wm-empty");
@@ -60,7 +62,7 @@
     if (!baseImg) {
       canvas.classList.add("ot-hidden");
       if (emptyState) emptyState.classList.remove("ot-hidden");
-      if (readout) readout.textContent = "Waiting for image";
+      if (readout) readout.textContent = t("tools.image-watermark-add.waiting_image", {}, "Waiting for image");
       return;
     }
 
@@ -180,7 +182,7 @@
       logoImg = null;
       const file = logoInput.files && logoInput.files[0];
       if (!file) {
-        if (logoMeta) logoMeta.textContent = "No logo file selected.";
+        if (logoMeta) logoMeta.textContent = t("tools.image-watermark-add.no_logo", {}, "No logo file selected.");
         drawPreview();
         return;
       }
@@ -211,7 +213,7 @@
       baseImg = null;
       logoImg = null;
       if (logoInput) logoInput.value = "";
-      if (logoMeta) logoMeta.textContent = "No logo file selected.";
+      if (logoMeta) logoMeta.textContent = t("tools.image-watermark-add.no_logo", {}, "No logo file selected.");
       drawPreview();
     });
   }

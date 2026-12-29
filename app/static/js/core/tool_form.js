@@ -3,6 +3,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
 
   /* =========================================================
    * 1. Range slider <output> sync & declarative visibility rules
@@ -62,8 +63,11 @@
     btn.addEventListener("click", () => {
       const reveal = input.type === "password";
       input.type = reveal ? "text" : "password";
-      btn.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
-      btn.setAttribute("title", reveal ? "Hide password" : "Show password");
+      const label = reveal
+        ? t("actions.hide_password", {}, "Hide password")
+        : t("actions.show_password", {}, "Show password");
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("title", label);
       if (OmniUI.icon) btn.replaceChildren(OmniUI.icon(reveal ? "eye-off" : "eye", 14));
     });
   });
@@ -192,14 +196,14 @@
       if (reorderEnabled) {
         const upBtn = el("button", "ot-icon-btn");
         upBtn.type = "button";
-        upBtn.setAttribute("aria-label", "Move up " + path);
+        upBtn.setAttribute("aria-label", t("dropzone.move_up_aria", { name: path }, "Move up " + path));
         upBtn.disabled = index === 0;
         if (OmniUI.icon) upBtn.append(OmniUI.icon("arrow-up", 13));
         upBtn.addEventListener("click", () => moveFile(index, -1));
 
         const downBtn = el("button", "ot-icon-btn");
         downBtn.type = "button";
-        downBtn.setAttribute("aria-label", "Move down " + path);
+        downBtn.setAttribute("aria-label", t("dropzone.move_down_aria", { name: path }, "Move down " + path));
         downBtn.disabled = index === files.length - 1;
         if (OmniUI.icon) downBtn.append(OmniUI.icon("arrow-down", 13));
         downBtn.addEventListener("click", () => moveFile(index, 1));
@@ -209,7 +213,7 @@
 
       const removeBtn = el("button", "ot-icon-btn ot-btn--danger");
       removeBtn.type = "button";
-      removeBtn.setAttribute("aria-label", "Remove " + path);
+      removeBtn.setAttribute("aria-label", t("dropzone.remove_aria", { name: path }, "Remove " + path));
       if (OmniUI.icon) removeBtn.append(OmniUI.icon("x", 13));
       removeBtn.addEventListener("click", () => {
         if (busy) return;
@@ -236,7 +240,7 @@
     Array.from(newFiles).forEach((file) => {
       const path = filePath(file);
       if (!acceptAll && !allowedExt.includes(extOf(path))) {
-        problems.push(`${path}: unsupported format`);
+        problems.push(t("dropzone.unsupported_format", { name: path }, `${path}: unsupported format`));
         return;
       }
       const duplicate = files.some(
@@ -249,14 +253,14 @@
 
     accepted.forEach((file) => {
       if (files.length >= maxFiles) {
-        problems.push(`Maximum ${maxFiles} files per batch`);
+        problems.push(t("dropzone.max_files_exceeded", { max: maxFiles }, `Maximum ${maxFiles} files per batch`));
         return;
       }
       files.push(file);
     });
 
     if (totalBytes() > maxBytes) {
-      problems.push(`Total size exceeds ${formatSize(maxBytes)}`);
+      problems.push(t("dropzone.max_size_exceeded", { size: formatSize(maxBytes) }, `Total size exceeds ${formatSize(maxBytes)}`));
     }
 
     renderFileList();
@@ -333,7 +337,7 @@
     if (resetBtn) resetBtn.disabled = state;
     if (folderBtn) folderBtn.disabled = state;
     if (state) {
-      submitBtn.textContent = "Processing...";
+      submitBtn.textContent = t("actions.processing", {}, "Processing...");
     } else {
       submitBtn.replaceChildren(...submitOriginalNodes.map((n) => n.cloneNode(true)));
     }
@@ -364,7 +368,7 @@
       link.rel = "noopener";
       const thumb = el("img", "ot-result-thumb");
       thumb.src = item.thumb_url || item.preview_url;
-      thumb.alt = `Preview ${item.name}`;
+      thumb.alt = t("results.preview_alt", { name: item.name }, `Preview ${item.name}`);
       thumb.loading = "lazy";
       link.append(thumb);
       wrap.append(link);
@@ -396,8 +400,8 @@
         if (item.badge) {
           metricCell.append(el("span", "ot-badge ot-badge--mono ot-badge--accent", item.badge));
         } else if (item.kept_original) {
-          const badge = el("span", "ot-badge ot-badge--mono", "Unchanged");
-          badge.title = "Original kept (could not reduce further)";
+          const badge = el("span", "ot-badge ot-badge--mono", t("results.unchanged", {}, "Unchanged"));
+          badge.title = t("results.kept_original_title", {}, "Original kept (could not reduce further)");
           metricCell.append(badge);
         } else {
           metricCell.append(el("span", "ot-badge ot-badge--mono ot-badge--ok", `-${item.saved_percent}%`));
@@ -415,16 +419,17 @@
 
         const link = el("a", "ot-btn ot-btn--sm");
         link.href = item.url;
+        const dlText = t("results.download", {}, "Download");
         if (OmniUI.icon) {
-          link.append(OmniUI.icon("download", 13), document.createTextNode("Download"));
+          link.append(OmniUI.icon("download", 13), document.createTextNode(dlText));
         } else {
-          link.textContent = "Download";
+          link.textContent = dlText;
         }
         actionsWrap.append(link);
         actionCell.append(actionsWrap);
         tr.append(actionCell);
       } else {
-        const errorCell = el("td", "ot-result-err", item.error || "Failed to process");
+        const errorCell = el("td", "ot-result-err", item.error || t("results.failed_to_process", {}, "Failed to process"));
         errorCell.colSpan = 4;
         tr.append(errorCell);
       }
@@ -434,8 +439,8 @@
 
     const s = data.summary;
     if (resultsSummary && s) {
-      let summary = `${s.success} completed`;
-      if (s.failed) summary += `, ${s.failed} failed`;
+      let summary = t("results.summary_completed", { count: s.success }, `${s.success} completed`);
+      if (s.failed) summary += t("results.summary_failed", { count: s.failed }, `, ${s.failed} failed`);
       if (s.success) {
         summary += ` · ${s.original_size_h} -> ${s.new_size_h}`;
         if (s.show_savings) summary += ` (-${s.saved_percent}%)`;
@@ -455,9 +460,15 @@
     toggleHidden(resultsCard, false);
     window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: data.job_id } }));
     if (OmniUI.toast && s) {
-      if (s.success && !s.failed) OmniUI.toast.success(`Processed ${s.success} file${s.success === 1 ? "" : "s"} successfully.`);
-      else if (s.success && s.failed) OmniUI.toast.warning(`${s.success} succeeded, ${s.failed} failed.`);
-      else if (s.failed) OmniUI.toast.error(`${s.failed} file${s.failed === 1 ? "" : "s"} failed to process.`);
+      if (s.success && !s.failed) {
+        const okKey = s.success === 1 ? "results.toast_processed_one" : "results.toast_processed_other";
+        OmniUI.toast.success(t(okKey, { count: s.success }, `Processed ${s.success} file${s.success === 1 ? "" : "s"} successfully.`));
+      } else if (s.success && s.failed) {
+        OmniUI.toast.warning(t("results.toast_partial", { success: s.success, failed: s.failed }, `${s.success} succeeded, ${s.failed} failed.`));
+      } else if (s.failed) {
+        const failKey = s.failed === 1 ? "results.toast_failed_one" : "results.toast_failed_other";
+        OmniUI.toast.error(t(failKey, { count: s.failed }, `${s.failed} file${s.failed === 1 ? "" : "s"} failed to process.`));
+      }
     }
     resultsCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -467,7 +478,7 @@
     if (busy || files.length === 0) return;
 
     if (totalBytes() > maxBytes) {
-      showError(`Total upload size exceeds ${formatSize(maxBytes)}.`);
+      showError(t("dropzone.upload_size_exceeded", { size: formatSize(maxBytes) }, `Total upload size exceeds ${formatSize(maxBytes)}.`));
       return;
     }
 
@@ -479,27 +490,30 @@
     files.forEach((file) => formData.append("files", file, filePath(file)));
 
     setBusy(true);
-    setProgress(0, "Uploading...", false);
+    setProgress(0, t("actions.uploading", {}, "Uploading..."), false);
 
     const res = await OmniUI.http.upload(form.getAttribute("action"), formData, {
       onProgress: (percent) => {
-        if (percent >= 100) setProgress(100, "Processing on server...", true);
-        else setProgress(percent, "Uploading...", false);
+        if (percent >= 100) setProgress(100, t("actions.processing_server", {}, "Processing on server..."), true);
+        else setProgress(percent, t("actions.uploading", {}, "Uploading..."), false);
       },
     });
 
     if (res.ok && res.status === 202 && res.data && res.data.status_url) {
       files = [];
       renderFileList();
-      setProgress(0, "Queued...", true, "");
+      setProgress(0, t("actions.queued", {}, "Queued..."), true, "");
       const pollRes = await OmniUI.http.pollJob(res.data.status_url, {
         intervalMs: parseInt(form.dataset.pollMs, 10) || 1500,
         onProgress: (p) => {
           const total = p.total || 0;
           const pct = total ? (p.done / total) * 100 : 0;
           const isPct = form.dataset.progressUnit === "percent";
-          const label = isPct ? `Processing (${Math.round(pct)}%)...` : `Processing ${p.done} of ${total}...`;
-          const badge = isPct ? `${Math.round(pct)}%` : `${p.done}/${total}`;
+          const roundedPct = Math.round(pct);
+          const label = isPct
+            ? t("actions.processing_pct", { pct: roundedPct }, `Processing (${roundedPct}%)...`)
+            : t("actions.processing_count", { done: p.done, total }, `Processing ${p.done} of ${total}...`);
+          const badge = isPct ? `${roundedPct}%` : `${p.done}/${total}`;
           setProgress(pct, label, p.done === 0, badge);
         },
       });
@@ -509,7 +523,7 @@
         renderResults(pollRes.data);
         form.dispatchEvent(new CustomEvent("toolResult", { detail: pollRes.data }));
       } else {
-        showError(pollRes.error || "Job failed.");
+        showError(pollRes.error || t("actions.job_failed", {}, "Job failed."));
       }
       return;
     }
@@ -523,7 +537,7 @@
       files = [];
       renderFileList();
     } else {
-      showError(res.error || `Server error (HTTP ${res.status}).`);
+      showError(res.error || t("actions.server_error", { status: res.status }, `Server error (HTTP ${res.status}).`));
     }
   });
 

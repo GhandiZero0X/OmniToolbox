@@ -2,35 +2,35 @@
 {% from "components/icons.html" import icon %}
 {% from "components/tool_header.html" import tool_header %}
 
-{% block title %}Data Formatter &amp; Base64{% endblock %}
+{% block title %}{{ t('tools.utils-data-formatter.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Data Formatter & Base64',
-    summary='Validate, beautify, minify, and safely convert between JSON, CSV, YAML, and XML (with XXE protection), or encode/decode Image ↔ Base64 Data URIs.',
+    title=t('tools.utils-data-formatter.name'),
+    summary=t('tools.utils-data-formatter.summary'),
     formats=['JSON', 'CSV', 'YAML', 'XML', 'B64'],
     icon_name='braces'
   ) }}
 
-  <div class="ot-segmented ot-mode-switch" role="radiogroup" aria-label="Utility mode">
+  <div class="ot-segmented ot-mode-switch" role="radiogroup" aria-label="{{ t('tools.utils-data-formatter.mode_aria') }}">
     <label class="ot-seg-option" for="df-mode-data">
       <input type="radio" id="df-mode-data" name="df_mode" value="data" checked>
-      <span class="ot-seg-label">Structured Data</span>
+      <span class="ot-seg-label">{{ t('tools.utils-data-formatter.mode_data') }}</span>
     </label>
     <label class="ot-seg-option" for="df-mode-b64">
       <input type="radio" id="df-mode-b64" name="df_mode" value="b64">
-      <span class="ot-seg-label">Image &harr; Base64</span>
+      <span class="ot-seg-label">{{ t('tools.utils-data-formatter.mode_b64') }}</span>
     </label>
   </div>
 
   <!-- Mode 1: Structured Data -->
-  <section id="df-section-data" aria-label="Structured data formatter">
+  <section id="df-section-data" aria-label="{{ t('tools.utils-data-formatter.data_section_aria') }}">
     <div class="ot-data-toolbar">
       <div class="ot-data-toolbar-field">
-        <label for="df-input-format" class="ot-label">Input format</label>
+        <label for="df-input-format" class="ot-label">{{ t('tools.utils-data-formatter.input_format') }}</label>
         <select id="df-input-format" class="ot-select">
-          <option value="auto" selected>Auto-detect</option>
+          <option value="auto" selected>{{ t('tools.utils-data-formatter.auto_detect') }}</option>
           <option value="json">JSON</option>
           <option value="csv">CSV</option>
           <option value="yaml">YAML</option>
@@ -39,17 +39,17 @@
       </div>
 
       <div class="ot-data-toolbar-field">
-        <label for="df-action" class="ot-label">Action</label>
+        <label for="df-action" class="ot-label">{{ t('tools.utils-data-formatter.action') }}</label>
         <select id="df-action" class="ot-select">
-          <option value="beautify" selected>Beautify</option>
-          <option value="minify">Minify</option>
-          <option value="convert">Convert</option>
-          <option value="validate">Validate</option>
+          <option value="beautify" selected>{{ t('tools.utils-data-formatter.act_beautify') }}</option>
+          <option value="minify">{{ t('tools.utils-data-formatter.act_minify') }}</option>
+          <option value="convert">{{ t('tools.utils-data-formatter.act_convert') }}</option>
+          <option value="validate">{{ t('tools.utils-data-formatter.act_validate') }}</option>
         </select>
       </div>
 
       <div id="df-output-format-wrap" class="ot-data-toolbar-field ot-hidden">
-        <label for="df-output-format" class="ot-label">Output format</label>
+        <label for="df-output-format" class="ot-label">{{ t('tools.utils-data-formatter.output_format') }}</label>
         <select id="df-output-format" class="ot-select">
           <option value="json" selected>JSON</option>
           <option value="yaml">YAML</option>
@@ -59,18 +59,18 @@
       </div>
 
       <div class="ot-data-toolbar-field">
-        <label for="df-indent" class="ot-label">Indent</label>
+        <label for="df-indent" class="ot-label">{{ t('tools.utils-data-formatter.indent') }}</label>
         <select id="df-indent" class="ot-select ot-mono">
-          <option value="2" selected>2 spaces</option>
-          <option value="4">4 spaces</option>
-          <option value="tab">Tab</option>
+          <option value="2" selected>{{ t('tools.utils-data-formatter.indent_2') }}</option>
+          <option value="4">{{ t('tools.utils-data-formatter.indent_4') }}</option>
+          <option value="tab">{{ t('tools.utils-data-formatter.indent_tab') }}</option>
         </select>
       </div>
 
       <div class="ot-data-toolbar-actions">
         <button type="button" id="df-run-btn" class="ot-btn ot-btn--primary">
           {{ icon('play', 14) }}
-          <span>Run</span>
+          <span>{{ t('common.run') }}</span>
         </button>
       </div>
     </div>
@@ -80,41 +80,41 @@
     <div class="ot-split-editor">
       <div class="ot-editor-pane">
         <div class="ot-editor-head">
-          <span class="ot-editor-title">Input</span>
+          <span class="ot-editor-title">{{ t('tools.utils-data-formatter.input_title') }}</span>
           <div class="ot-editor-actions">
             <input type="file" id="df-file-input" class="ot-hidden" accept="{{ data_accept }}">
-            <button type="button" id="df-load-file-btn" class="ot-btn ot-btn--sm">Load file</button>
-            <button type="button" id="df-sample-btn" class="ot-btn ot-btn--sm ot-btn--ghost">Sample</button>
-            <button type="button" id="df-clear-btn" class="ot-btn ot-btn--sm ot-btn--ghost">Clear</button>
+            <button type="button" id="df-load-file-btn" class="ot-btn ot-btn--sm">{{ t('tools.utils-data-formatter.load_file') }}</button>
+            <button type="button" id="df-sample-btn" class="ot-btn ot-btn--sm ot-btn--ghost">{{ t('tools.utils-data-formatter.sample') }}</button>
+            <button type="button" id="df-clear-btn" class="ot-btn ot-btn--sm ot-btn--ghost">{{ t('common.clear') }}</button>
           </div>
         </div>
         <textarea id="df-input" class="ot-code-textarea" spellcheck="false"
-                  placeholder="Paste JSON, CSV, YAML, or XML here (max 5 MB)..."></textarea>
+                  placeholder="{{ t('tools.utils-data-formatter.input_placeholder') }}"></textarea>
         <div class="ot-editor-foot">
-          <span id="df-input-stats" class="ot-mono">0 chars · 0 lines · 0 B</span>
-          <span class="ot-hint">XXE / DTD entities blocked</span>
+          <span id="df-input-stats" class="ot-mono">{{ t('tools.utils-data-formatter.js.stats', chars=0, lines=0, bytes=0) }}</span>
+          <span class="ot-hint">{{ t('tools.utils-data-formatter.xxe_note') }}</span>
         </div>
       </div>
 
       <div class="ot-editor-pane">
         <div class="ot-editor-head">
-          <span class="ot-editor-title">Output</span>
+          <span class="ot-editor-title">{{ t('tools.utils-data-formatter.output_title') }}</span>
           <div class="ot-editor-actions">
-            <span id="df-status-badge" class="ot-badge ot-badge--mono">Ready</span>
+            <span id="df-status-badge" class="ot-badge ot-badge--mono">{{ t('common.ready') }}</span>
             <button type="button" id="df-copy-btn" class="ot-btn ot-btn--sm">
               {{ icon('copy', 13) }}
-              <span>Copy</span>
+              <span>{{ t('common.copy') }}</span>
             </button>
             <button type="button" id="df-download-btn" class="ot-btn ot-btn--sm" disabled>
               {{ icon('download', 13) }}
-              <span>Download</span>
+              <span>{{ t('common.download') }}</span>
             </button>
           </div>
         </div>
         <textarea id="df-output" class="ot-code-textarea" readonly spellcheck="false"
-                  placeholder="Formatted or converted output appears here..."></textarea>
+                  placeholder="{{ t('tools.utils-data-formatter.output_placeholder') }}"></textarea>
         <div class="ot-editor-foot">
-          <span id="df-output-stats" class="ot-mono">0 chars · 0 lines · 0 B</span>
+          <span id="df-output-stats" class="ot-mono">{{ t('tools.utils-data-formatter.js.stats', chars=0, lines=0, bytes=0) }}</span>
           <span class="ot-hint">UTF-8</span>
         </div>
       </div>
@@ -122,66 +122,66 @@
   </section>
 
   <!-- Mode 2: Image <-> Base64 -->
-  <section id="df-section-b64" class="ot-hidden" aria-label="Image Base64 converter">
+  <section id="df-section-b64" class="ot-hidden" aria-label="{{ t('tools.utils-data-formatter.b64_section_aria') }}">
     <div class="ot-b64-grid">
       <div class="ot-panel">
-        <h2 class="ot-panel-title">Image &rarr; Base64 / Data URI</h2>
+        <h2 class="ot-panel-title">{{ t('tools.utils-data-formatter.b64_enc_title') }}</h2>
 
         <div class="ot-field">
-          <label for="b64-image-input" class="ot-label">Choose image</label>
+          <label for="b64-image-input" class="ot-label">{{ t('tools.utils-data-formatter.choose_image') }}</label>
           <input type="file" id="b64-image-input" class="ot-file-picker-input" accept="{{ img_accept }}">
         </div>
 
         <div class="ot-b64-preview-box ot-checkerboard">
-          <span id="b64-enc-empty" class="ot-hint">Preview appears here</span>
-          <img id="b64-enc-preview" class="ot-b64-preview-img ot-hidden" alt="Image preview">
+          <span id="b64-enc-empty" class="ot-hint">{{ t('tools.utils-data-formatter.preview_placeholder') }}</span>
+          <img id="b64-enc-preview" class="ot-b64-preview-img ot-hidden" alt="{{ t('tools.utils-data-formatter.preview_alt') }}">
         </div>
 
         <div class="ot-field ot-inline-dep-note">
-          <label for="b64-output-kind" class="ot-label">Output snippet format</label>
+          <label for="b64-output-kind" class="ot-label">{{ t('tools.utils-data-formatter.output_snippet_format') }}</label>
           <select id="b64-output-kind" class="ot-select">
-            <option value="data_uri" selected>Data URI (data:image/...;base64,...)</option>
-            <option value="base64">Raw Base64 string</option>
-            <option value="html_img">HTML &lt;img&gt; tag</option>
-            <option value="css_bg">CSS background-image</option>
+            <option value="data_uri" selected>{{ t('tools.utils-data-formatter.kind_data_uri') }}</option>
+            <option value="base64">{{ t('tools.utils-data-formatter.kind_base64') }}</option>
+            <option value="html_img">{{ t('tools.utils-data-formatter.kind_html') }}</option>
+            <option value="css_bg">{{ t('tools.utils-data-formatter.kind_css') }}</option>
           </select>
         </div>
 
         <div class="ot-action-bar">
           <div id="b64-enc-alert" class="ot-inline-alert ot-hidden" role="alert"></div>
           <div class="ot-action-buttons">
-            <button type="button" id="b64-encode-btn" class="ot-btn ot-btn--primary ot-btn--full">Encode to Base64</button>
-            <button type="button" id="b64-copy-btn" class="ot-btn">Copy</button>
+            <button type="button" id="b64-encode-btn" class="ot-btn ot-btn--primary ot-btn--full">{{ t('tools.utils-data-formatter.encode_btn') }}</button>
+            <button type="button" id="b64-copy-btn" class="ot-btn">{{ t('common.copy') }}</button>
           </div>
           <span id="b64-enc-meta" class="ot-hint ot-mono"></span>
         </div>
 
         <div class="ot-field">
           <textarea id="b64-enc-output" class="ot-code-textarea ot-code-textarea--sm" readonly
-                    placeholder="Encoded Base64 output..."></textarea>
+                    placeholder="{{ t('tools.utils-data-formatter.enc_output_placeholder') }}"></textarea>
         </div>
       </div>
 
       <div class="ot-panel">
-        <h2 class="ot-panel-title">Base64 / Data URI &rarr; Image</h2>
+        <h2 class="ot-panel-title">{{ t('tools.utils-data-formatter.b64_dec_title') }}</h2>
 
         <div class="ot-field">
-          <label for="b64-decode-input" class="ot-label">Paste Base64 or Data URI</label>
+          <label for="b64-decode-input" class="ot-label">{{ t('tools.utils-data-formatter.paste_b64') }}</label>
           <textarea id="b64-decode-input" class="ot-code-textarea ot-code-textarea--sm" spellcheck="false"
                     placeholder="data:image/png;base64,iVBORw0KGgo..."></textarea>
         </div>
 
         <div class="ot-b64-preview-box ot-checkerboard">
-          <span id="b64-dec-empty" class="ot-hint">Decoded image preview appears here</span>
-          <img id="b64-dec-preview" class="ot-b64-preview-img ot-hidden" alt="Decoded image preview">
+          <span id="b64-dec-empty" class="ot-hint">{{ t('tools.utils-data-formatter.dec_preview_placeholder') }}</span>
+          <img id="b64-dec-preview" class="ot-b64-preview-img ot-hidden" alt="{{ t('tools.utils-data-formatter.dec_preview_alt') }}">
         </div>
 
         <div class="ot-action-bar">
           <div id="b64-dec-alert" class="ot-inline-alert ot-hidden" role="alert"></div>
-          <button type="button" id="b64-decode-btn" class="ot-btn ot-btn--primary ot-btn--full">Decode to Image</button>
+          <button type="button" id="b64-decode-btn" class="ot-btn ot-btn--primary ot-btn--full">{{ t('tools.utils-data-formatter.decode_btn') }}</button>
           <a id="b64-dec-download" class="ot-btn ot-btn--full ot-hidden" href="#">
             {{ icon('download', 14) }}
-            <span>Download decoded image</span>
+            <span>{{ t('tools.utils-data-formatter.download_decoded') }}</span>
           </a>
           <span id="b64-dec-meta" class="ot-hint ot-mono"></span>
         </div>

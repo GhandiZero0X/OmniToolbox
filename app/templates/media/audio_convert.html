@@ -5,17 +5,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Audio Converter{% endblock %}
+{% block title %}{{ t('tools.media-audio-convert.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Audio Converter',
-    summary='Batch-convert between MP3, WAV, FLAC, M4A, and OGG with configurable bitrate and optional timestamp trimming.',
+    title=t('tools.media-audio-convert.name'),
+    summary=t('tools.media-audio-convert.summary'),
     formats=['MP3', 'WAV', 'FLAC', 'M4A', 'OGG'],
     icon_name='music',
     requires='ffmpeg.available',
-    requires_hint=setup_hint,
+    requires_hint=t('tools.media-audio-convert.requires_hint'),
     initially_missing=(not ffmpeg_ready)
   ) }}
 
@@ -35,79 +35,79 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop audio files here or click to browse',
-          hint='MP3, WAV, FLAC, OGG, M4A, AAC'
+          title=t('tools.media-audio-convert.dropzone_title'),
+          hint=t('tools.media-audio-convert.dropzone_hint')
         ) }}
 
-        <section id="media-preview-card" class="ot-media-preview ot-hidden" aria-label="Local audio preview">
+        <section id="media-preview-card" class="ot-media-preview ot-hidden" aria-label="{{ t('tools.media-audio-convert.preview_aria') }}">
           <div class="ot-media-preview-head">
             <span class="ot-media-preview-title">
               {{ icon('volume-2', 14) }}
-              <span>Single-file audio preview</span>
+              <span>{{ t('tools.media-audio-convert.single_preview') }}</span>
             </span>
-            <span class="ot-badge ot-badge--mono">Duration: <span id="media-duration">--:--:--</span></span>
+            <span class="ot-badge ot-badge--mono">{{ t('tools.media-audio-convert.duration') }} <span id="media-duration">--:--:--</span></span>
           </div>
 
           <audio id="media-preview-el" class="ot-media-audio" controls preload="metadata"></audio>
 
           <div class="ot-media-bar">
-            <span class="ot-badge ot-badge--mono">Current: <span id="media-current">00:00:00.000</span></span>
+            <span class="ot-badge ot-badge--mono">{{ t('tools.media-audio-convert.current') }} <span id="media-current">00:00:00.000</span></span>
             <div class="ot-media-btn-group">
               <button type="button" id="set-start-btn" class="ot-btn ot-btn--sm">
                 {{ icon('clock', 13) }}
-                <span>Set Start</span>
+                <span>{{ t('tools.media-audio-convert.set_start') }}</span>
               </button>
               <button type="button" id="set-end-btn" class="ot-btn ot-btn--sm">
                 {{ icon('clock', 13) }}
-                <span>Set End</span>
+                <span>{{ t('tools.media-audio-convert.set_end') }}</span>
               </button>
             </div>
           </div>
         </section>
 
-        {{ result_panel(title='Converted audio', col_metric='Format') }}
+        {{ result_panel(title=t('tools.media-audio-convert.results_title'), col_metric=t('results.col_format')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Audio Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.media-audio-convert.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="target_format" class="ot-label">Target format</label>
+            <label for="target_format" class="ot-label">{{ t('tools.media-audio-convert.target_format') }}</label>
             <select class="ot-select" id="target_format" name="target_format">
-              <option value="mp3" selected>MP3 (universal lossy)</option>
-              <option value="wav">WAV (uncompressed PCM lossless)</option>
-              <option value="flac">FLAC (compressed lossless)</option>
-              <option value="m4a">M4A (AAC)</option>
-              <option value="ogg">OGG (Vorbis)</option>
+              <option value="mp3" selected>{{ t('tools.media-audio-convert.opt_mp3') }}</option>
+              <option value="wav">{{ t('tools.media-audio-convert.opt_wav') }}</option>
+              <option value="flac">{{ t('tools.media-audio-convert.opt_flac') }}</option>
+              <option value="m4a">{{ t('tools.media-audio-convert.opt_m4a') }}</option>
+              <option value="ogg">{{ t('tools.media-audio-convert.opt_ogg') }}</option>
             </select>
           </div>
 
           <div class="ot-field" id="bitrate-group" data-hide-when="target_format=wav,flac">
-            <label for="bitrate" class="ot-label">Bitrate</label>
+            <label for="bitrate" class="ot-label">{{ t('tools.media-audio-convert.bitrate') }}</label>
             <select class="ot-select ot-mono" id="bitrate" name="bitrate">
               {% for br in bitrates %}
               <option value="{{ br }}" {{ 'selected' if br == default_bitrate }}>
-                {{ br[:-1] }} kbps{{ ' (recommended)' if br == default_bitrate }}
+                {{ br[:-1] }} kbps{{ ' ' ~ t('tools.media-audio-convert.recommended') if br == default_bitrate }}
               </option>
               {% endfor %}
             </select>
-            <span class="ot-hint">Hidden for lossless WAV and FLAC outputs.</span>
+            <span class="ot-hint">{{ t('tools.media-audio-convert.bitrate_hint') }}</span>
           </div>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="start_time" class="ot-label">Start (optional)</label>
+              <label for="start_time" class="ot-label">{{ t('tools.media-audio-convert.start_opt') }}</label>
               <input type="text" class="ot-input ot-mono" id="start_time" name="start_time" placeholder="00:00:00">
             </div>
             <div class="ot-field">
-              <label for="end_time" class="ot-label">End (optional)</label>
-              <input type="text" class="ot-input ot-mono" id="end_time" name="end_time" placeholder="Full track">
+              <label for="end_time" class="ot-label">{{ t('tools.media-audio-convert.end_opt') }}</label>
+              <input type="text" class="ot-input ot-mono" id="end_time" name="end_time" placeholder="{{ t('tools.media-audio-convert.full_track') }}">
             </div>
           </div>
-          <span class="ot-hint">Preview and Set Start/End activate automatically when a single file is queued.</span>
+          <span class="ot-hint">{{ t('tools.media-audio-convert.preview_hint') }}</span>
 
-          {{ action_bar(submit_label='Convert audio', submit_icon='refresh-cw', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.media-audio-convert.submit_label'), submit_icon='refresh-cw', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

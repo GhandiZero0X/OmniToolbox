@@ -43,7 +43,8 @@
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "ot-icon-btn ot-icon-btn--ghost";
-    closeBtn.setAttribute("aria-label", "Dismiss notification");
+    const dismissLabel = OmniUI.t ? OmniUI.t("common.dismiss_notification") : "Dismiss notification";
+    closeBtn.setAttribute("aria-label", dismissLabel);
     closeBtn.style.width = "22px";
     closeBtn.style.height = "22px";
     if (OmniUI.icon) closeBtn.appendChild(OmniUI.icon("x", 13));

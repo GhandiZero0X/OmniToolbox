@@ -2,37 +2,37 @@
 {% from "components/icons.html" import icon %}
 {% from "components/tool_header.html" import tool_header %}
 
-{% block title %}Sign / Stamp PDF{% endblock %}
+{% block title %}{{ t('tools.pdf-sign.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Sign / Stamp PDF',
-    summary='Upload a PDF, draw a signature or upload a transparent PNG/WebP stamp, drag and resize it directly on the page, and export.',
+    title=t('tools.pdf-sign.name'),
+    summary=t('tools.pdf-sign.summary'),
     formats=['PDF', 'PNG', 'WebP'],
     icon_name='pen-tool',
-    note='Preview renders up to ' ~ max_pages ~ ' pages per document. Coordinates map accurately to PDF points.'
+    note=t('tools.pdf-sign.note', max_pages=max_pages)
   ) }}
 
   <div class="ot-workspace">
     <!-- Left Column: PDF Upload / Interactive Visual Placement Stage -->
     <div class="ot-workspace-main">
       <div id="sign-upload-section">
-        <div class="ot-dropzone" id="sign-dropzone" tabindex="0" role="button" aria-label="Drop a PDF file here or click to browse">
+        <div class="ot-dropzone" id="sign-dropzone" tabindex="0" role="button" aria-label="{{ t('tools.pdf-sign.dropzone_title') }}">
           <div class="ot-dropzone-icon">{{ icon('upload-cloud', 18) }}</div>
-          <p class="ot-dropzone-title">Drop a PDF file here or click to browse</p>
+          <p class="ot-dropzone-title">{{ t('tools.pdf-sign.dropzone_title') }}</p>
           <p class="ot-dropzone-meta">
-            Single PDF &middot; max <span class="ot-mono">{{ max_pages }}</span> pages &middot; <span class="ot-mono">{{ max_mb }} MB</span>
+            {{ t('tools.pdf-sign.dropzone_meta_single') }} &middot; {{ t('tools.pdf-sign.dropzone_meta_max') }} <span class="ot-mono">{{ max_pages }}</span> {{ t('tools.pdf-sign.dropzone_meta_pages') }} &middot; <span class="ot-mono">{{ max_mb }} MB</span>
           </p>
           <input type="file" id="sign-pdf-input" class="ot-hidden" accept=".pdf,application/pdf">
         </div>
 
         <div id="sign-upload-progress" class="ot-progress-wrap ot-hidden">
           <div class="ot-progress-head">
-            <span id="sign-upload-status">Uploading PDF...</span>
+            <span id="sign-upload-status">{{ t('tools.pdf-sign.uploading_pdf') }}</span>
             <span id="sign-upload-percent" class="ot-mono">0%</span>
           </div>
-          <div class="ot-progress-track" role="progressbar" aria-label="PDF upload progress">
+          <div class="ot-progress-track" role="progressbar" aria-label="{{ t('tools.pdf-sign.upload_progress_aria') }}">
             <div id="sign-upload-bar" class="ot-progress-fill"></div>
           </div>
         </div>
@@ -41,13 +41,13 @@
       <div id="sign-editor-section" class="ot-hidden">
         <div class="ot-sign-toolbar">
           <div class="ot-sign-pager">
-            <button type="button" id="sign-prev-page" class="ot-btn ot-btn--sm" disabled aria-label="Previous page">
+            <button type="button" id="sign-prev-page" class="ot-btn ot-btn--sm" disabled aria-label="{{ t('tools.pdf-sign.prev_aria') }}">
               {{ icon('chevron-left', 14) }}
-              <span>Prev</span>
+              <span>{{ t('tools.pdf-sign.prev') }}</span>
             </button>
-            <span id="sign-page-indicator" class="ot-badge ot-badge--mono">Page 1 / 1</span>
-            <button type="button" id="sign-next-page" class="ot-btn ot-btn--sm" disabled aria-label="Next page">
-              <span>Next</span>
+            <span id="sign-page-indicator" class="ot-badge ot-badge--mono">{{ t('tools.pdf-sign.js.page_indicator', current=1, total=1) }}</span>
+            <button type="button" id="sign-next-page" class="ot-btn ot-btn--sm" disabled aria-label="{{ t('tools.pdf-sign.next_aria') }}">
+              <span>{{ t('tools.pdf-sign.next') }}</span>
               {{ icon('chevron-right', 14) }}
             </button>
           </div>
@@ -56,17 +56,17 @@
 
           <button type="button" id="sign-reset-btn" class="ot-btn ot-btn--sm">
             {{ icon('rotate-ccw', 13) }}
-            <span>Change PDF</span>
+            <span>{{ t('tools.pdf-sign.change_pdf') }}</span>
           </button>
         </div>
 
         <div class="ot-sign-frame">
           <div id="sign-stage" class="ot-sign-stage">
-            <img id="sign-page-img" class="ot-sign-page-img" alt="PDF page preview">
-            <div id="sign-overlay" class="ot-sign-overlay" aria-label="Draggable signature placement box">
-              <img id="sign-overlay-img" class="ot-sign-overlay-img ot-hidden" alt="Signature overlay preview">
-              <span id="sign-overlay-placeholder" class="ot-sign-overlay-placeholder">Draw or upload signature</span>
-              <span id="sign-resize-handle" class="ot-sign-resize-handle" aria-label="Resize signature"></span>
+            <img id="sign-page-img" class="ot-sign-page-img" alt="{{ t('tools.pdf-sign.page_img_alt') }}">
+            <div id="sign-overlay" class="ot-sign-overlay" aria-label="{{ t('tools.pdf-sign.overlay_aria') }}">
+              <img id="sign-overlay-img" class="ot-sign-overlay-img ot-hidden" alt="{{ t('tools.pdf-sign.overlay_img_alt') }}">
+              <span id="sign-overlay-placeholder" class="ot-sign-overlay-placeholder">{{ t('tools.pdf-sign.overlay_placeholder') }}</span>
+              <span id="sign-resize-handle" class="ot-sign-resize-handle" aria-label="{{ t('tools.pdf-sign.resize_aria') }}"></span>
             </div>
           </div>
         </div>
@@ -76,70 +76,70 @@
     <!-- Right Column: Signature Source, Opacity, Scope & Export -->
     <aside class="ot-workspace-side">
       <div class="ot-panel">
-        <h2 class="ot-panel-title">Signature / Stamp</h2>
+        <h2 class="ot-panel-title">{{ t('tools.pdf-sign.panel_title') }}</h2>
 
         <div class="ot-field">
-          <span class="ot-label">Source</span>
-          <div class="ot-segmented" role="radiogroup" aria-label="Signature source">
+          <span class="ot-label">{{ t('tools.pdf-sign.source') }}</span>
+          <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.pdf-sign.source_aria') }}">
             <label class="ot-seg-option" for="src-draw">
               <input type="radio" id="src-draw" name="stamp_source" value="draw" checked>
-              <span class="ot-seg-label">Draw signature</span>
+              <span class="ot-seg-label">{{ t('tools.pdf-sign.src_draw') }}</span>
             </label>
             <label class="ot-seg-option" for="src-upload">
               <input type="radio" id="src-upload" name="stamp_source" value="upload">
-              <span class="ot-seg-label">Upload PNG/WebP</span>
+              <span class="ot-seg-label">{{ t('tools.pdf-sign.src_upload') }}</span>
             </label>
           </div>
         </div>
 
         <div class="ot-field" data-show-when="src-draw=draw">
-          <label for="sign-pad" class="ot-label">Signature pad</label>
+          <label for="sign-pad" class="ot-label">{{ t('tools.pdf-sign.sig_pad') }}</label>
           <div class="ot-sign-pad-wrap">
-            <canvas id="sign-pad" class="ot-sign-pad" aria-label="Draw your signature"></canvas>
+            <canvas id="sign-pad" class="ot-sign-pad" aria-label="{{ t('tools.pdf-sign.sig_pad_aria') }}"></canvas>
             <div class="ot-sign-pad-bar">
-              <div class="ot-swatch-dots" aria-label="Ink color">
+              <div class="ot-swatch-dots" aria-label="{{ t('tools.pdf-sign.ink_aria') }}">
                 <button type="button" class="ot-ink-btn is-active" data-ink-color="#111827">
                   <span class="ot-ink-swatch ot-ink-swatch--black"></span>
-                  <span>Black</span>
+                  <span>{{ t('tools.pdf-sign.ink_black') }}</span>
                 </button>
                 <button type="button" class="ot-ink-btn" data-ink-color="#1d4ed8">
                   <span class="ot-ink-swatch ot-ink-swatch--blue"></span>
-                  <span>Blue</span>
+                  <span>{{ t('tools.pdf-sign.ink_blue') }}</span>
                 </button>
               </div>
-              <button type="button" id="sign-pad-clear" class="ot-btn ot-btn--sm ot-btn--ghost">Clear</button>
+              <button type="button" id="sign-pad-clear" class="ot-btn ot-btn--sm ot-btn--ghost">{{ t('common.clear') }}</button>
             </div>
           </div>
-          <span class="ot-hint">Exported as a transparent PNG overlay automatically.</span>
+          <span class="ot-hint">{{ t('tools.pdf-sign.pad_hint') }}</span>
         </div>
 
         <div class="ot-field ot-hidden" data-show-when="src-upload=upload">
-          <label for="stamp-file-input" class="ot-label">Stamp / signature image</label>
+          <label for="stamp-file-input" class="ot-label">{{ t('tools.pdf-sign.stamp_label') }}</label>
           <div class="ot-file-picker">
             <input type="file" id="stamp-file-input" class="ot-file-picker-input" accept=".png,.webp">
-            <span id="stamp-file-meta" class="ot-file-picker-meta ot-mono">No PNG/WebP stamp selected.</span>
+            <span id="stamp-file-meta" class="ot-file-picker-meta ot-mono">{{ t('tools.pdf-sign.no_stamp') }}</span>
           </div>
-          <span class="ot-hint">Transparent PNG or WebP images give the cleanest overlay.</span>
+          <span class="ot-hint">{{ t('tools.pdf-sign.stamp_hint') }}</span>
         </div>
 
         <div class="ot-field">
           <div class="ot-label-row">
-            <label for="sign-opacity" class="ot-label">Opacity</label>
+            <label for="sign-opacity" class="ot-label">{{ t('tools.pdf-sign.opacity') }}</label>
             <span class="ot-badge ot-badge--mono"><span id="sign-opacity-val">100</span>%</span>
           </div>
           <input type="range" class="ot-range" id="sign-opacity" min="10" max="100" step="5" value="100">
         </div>
 
         <div class="ot-field">
-          <span class="ot-label">Apply to</span>
-          <div class="ot-segmented" role="radiogroup" aria-label="Page scope">
+          <span class="ot-label">{{ t('tools.pdf-sign.apply_to') }}</span>
+          <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.pdf-sign.scope_aria') }}">
             <label class="ot-seg-option" for="scope-current">
               <input type="radio" id="scope-current" name="page_scope" value="current" checked>
-              <span class="ot-seg-label">Current page</span>
+              <span class="ot-seg-label">{{ t('tools.pdf-sign.scope_current') }}</span>
             </label>
             <label class="ot-seg-option" for="scope-all">
               <input type="radio" id="scope-all" name="page_scope" value="all">
-              <span class="ot-seg-label">All pages</span>
+              <span class="ot-seg-label">{{ t('tools.pdf-sign.scope_all') }}</span>
             </label>
           </div>
         </div>
@@ -149,12 +149,12 @@
         <div class="ot-action-bar">
           <button type="button" id="sign-apply-btn" class="ot-btn ot-btn--primary ot-btn--full" disabled>
             {{ icon('pen-tool', 15) }}
-            <span>Apply &amp; Sign PDF</span>
+            <span>{{ t('tools.pdf-sign.apply_btn') }}</span>
           </button>
 
           <a id="sign-download-link" class="ot-btn ot-btn--full ot-hidden" href="#">
             {{ icon('download', 15) }}
-            <span>Download Signed PDF</span>
+            <span>{{ t('tools.pdf-sign.download_signed') }}</span>
           </a>
 
           <span id="sign-download-meta" class="ot-hint ot-mono ot-hidden"></span>

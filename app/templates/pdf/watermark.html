@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Watermark PDF{% endblock %}
+{% block title %}{{ t('tools.pdf-watermark.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Watermark PDF',
-    summary='Stamp a diagonal translucent text watermark across the center of every page in one or more PDFs.',
+    title=t('tools.pdf-watermark.name'),
+    summary=t('tools.pdf-watermark.summary'),
     formats=['PDF'],
     icon_name='stamp'
   ) }}
@@ -31,24 +31,24 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='PDF documents'
+          title=t('tools.pdf-watermark.dropzone_title'),
+          hint=t('tools.pdf-watermark.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Watermarked PDFs', col_metric='Status') }}
+        {{ result_panel(title=t('tools.pdf-watermark.results_title'), col_metric=t('results.col_status')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Watermark Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-watermark.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="watermark_text" class="ot-label">Stamp text</label>
-            <input type="text" class="ot-input" id="watermark_text" name="text" value="RAHASIA" maxlength="80" placeholder="CONFIDENTIAL">
-            <span class="ot-hint">Rendered at <span class="ot-mono">45&deg;</span> rotation, <span class="ot-mono">30%</span> opacity centered on every page.</span>
+            <label for="watermark_text" class="ot-label">{{ t('tools.pdf-watermark.stamp_text') }}</label>
+            <input type="text" class="ot-input" id="watermark_text" name="text" value="RAHASIA" maxlength="80" placeholder="{{ t('tools.pdf-watermark.stamp_placeholder') }}">
+            <span class="ot-hint">{{ t('tools.pdf-watermark.stamp_hint') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Apply watermark', submit_icon='stamp', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-watermark.submit_label'), submit_icon='stamp', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

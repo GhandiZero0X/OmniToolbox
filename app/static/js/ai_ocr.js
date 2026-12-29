@@ -6,6 +6,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("tool-form");
   const langSelect = document.getElementById("ocr-language");
   const previewCard = document.getElementById("ocr-preview-card");
@@ -24,7 +25,7 @@
       if (existing.has(code)) return;
       const opt = document.createElement("option");
       opt.value = code;
-      opt.textContent = `${code.toUpperCase()} (installed)`;
+      opt.textContent = `${code.toUpperCase()}${t("tools.ai-ocr.js.installed_suffix", {}, " (installed)")}`;
       langSelect.append(opt);
       existing.add(code);
     });
@@ -53,9 +54,9 @@
       if (!previewPre.textContent) return;
       try {
         await navigator.clipboard.writeText(previewPre.textContent);
-        if (OmniUI.toast) OmniUI.toast.success("Extracted text copied to clipboard.");
+        if (OmniUI.toast) OmniUI.toast.success(t("tools.ai-ocr.js.copied_toast", {}, "Extracted text copied to clipboard."));
       } catch (_err) {
-        if (OmniUI.toast) OmniUI.toast.error("Copy failed.");
+        if (OmniUI.toast) OmniUI.toast.error(t("common.copy_failed", {}, "Copy failed."));
       }
     });
   }

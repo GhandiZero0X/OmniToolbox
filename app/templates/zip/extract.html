@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Extract Archive{% endblock %}
+{% block title %}{{ t('tools.zip-extract.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Extract Archive',
-    summary='Safely unpack ZIP, RAR, or 7Z archives with path-traversal protection and repackage extracted contents into a clean ZIP download.',
+    title=t('tools.zip-extract.name'),
+    summary=t('tools.zip-extract.summary'),
     formats=['ZIP', 'RAR', '7Z'],
     icon_name='package-open'
   ) }}
@@ -32,34 +32,34 @@
           accept='.zip,.rar,.7z',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop archive files here or click to browse',
-          hint='ZIP, RAR, 7Z'
+          title=t('tools.zip-extract.dropzone_title'),
+          hint=t('tools.zip-extract.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Extracted archives', col_metric='Format') }}
+        {{ result_panel(title=t('tools.zip-extract.results_title'), col_metric=t('results.col_format')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Extraction Details</h2>
+          <h2 class="ot-panel-title">{{ t('tools.zip-extract.panel_title') }}</h2>
 
           <div class="ot-note-box">
-            Browsers cannot download folders directly, so extracted files are bundled into a clean <code class="ot-mono">.zip</code> output. Zip Slip and symlink entries are blocked automatically.
+            {{ t('tools.zip-extract.note_zip') }}
           </div>
 
           <div class="ot-note-box ot-inline-dep-note">
-            Password-protected archives cannot be unpacked and will report an error.
+            {{ t('tools.zip-extract.note_password') }}
           </div>
 
           <div class="ot-dep-notice ot-inline-dep-note ot-hidden" role="status" data-requires="winrar.extract_rar">
             {{ icon('alert-triangle', 14) }}
             <div>
-              <strong>RAR extractor missing.</strong>
-              Install WinRAR, UnRAR, or 7-Zip to extract <code class="ot-mono">.rar</code> files. ZIP and 7Z extraction remain available.
+              <strong>{{ t('tools.zip-extract.rar_missing_title') }}</strong>
+              {{ t('tools.zip-extract.rar_missing_hint') }}
             </div>
           </div>
 
-          {{ action_bar(submit_label='Extract archives', submit_icon='package-open', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.zip-extract.submit_label'), submit_icon='package-open', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

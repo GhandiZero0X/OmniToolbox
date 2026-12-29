@@ -7,6 +7,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const sidePanel = document.querySelector(".ot-workspace-side .ot-panel");
   if (!sidePanel) return;
 
@@ -46,7 +47,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
       return true;
     } catch (_err) {
-      if (OmniUI.toast) OmniUI.toast.error("Could not save preset to localStorage.");
+      if (OmniUI.toast) OmniUI.toast.error(t("presets.save_error", {}, "Could not save preset to localStorage."));
       return false;
     }
   }
@@ -105,19 +106,19 @@
 
   const select = document.createElement("select");
   select.className = "ot-select ot-preset-select";
-  select.setAttribute("aria-label", "Saved presets");
+  select.setAttribute("aria-label", t("presets.select_aria", {}, "Saved presets"));
 
   const saveToggleBtn = document.createElement("button");
   saveToggleBtn.type = "button";
   saveToggleBtn.className = "ot-btn ot-btn--sm";
-  saveToggleBtn.textContent = "Save";
-  saveToggleBtn.title = "Save current settings as a preset";
+  saveToggleBtn.textContent = t("presets.save", {}, "Save");
+  saveToggleBtn.title = t("presets.save_title", {}, "Save current settings as a preset");
 
   const delBtn = document.createElement("button");
   delBtn.type = "button";
   delBtn.className = "ot-icon-btn ot-btn--danger";
-  delBtn.setAttribute("aria-label", "Delete selected preset");
-  delBtn.title = "Delete selected preset";
+  delBtn.setAttribute("aria-label", t("presets.delete_aria", {}, "Delete selected preset"));
+  delBtn.title = t("presets.delete_title", {}, "Delete selected preset");
   delBtn.disabled = true;
   if (OmniUI.icon) delBtn.append(OmniUI.icon("trash-2", 13));
 
@@ -131,18 +132,18 @@
   nameInput.type = "text";
   nameInput.className = "ot-input ot-preset-name-input";
   nameInput.maxLength = 40;
-  nameInput.placeholder = "Preset name (e.g. WebP 80%)";
-  nameInput.setAttribute("aria-label", "Preset name");
+  nameInput.placeholder = t("presets.name_placeholder", {}, "Preset name (e.g. WebP 80%)");
+  nameInput.setAttribute("aria-label", t("presets.name_aria", {}, "Preset name"));
 
   const confirmBtn = document.createElement("button");
   confirmBtn.type = "button";
   confirmBtn.className = "ot-btn ot-btn--sm ot-btn--primary";
-  confirmBtn.textContent = "Save";
+  confirmBtn.textContent = t("common.save", {}, "Save");
 
   const cancelBtn = document.createElement("button");
   cancelBtn.type = "button";
   cancelBtn.className = "ot-btn ot-btn--sm ot-btn--ghost";
-  cancelBtn.textContent = "Cancel";
+  cancelBtn.textContent = t("common.cancel", {}, "Cancel");
 
   saveForm.append(nameInput, confirmBtn, cancelBtn);
   bar.append(row, saveForm);
@@ -157,7 +158,9 @@
 
     const placeholder = document.createElement("option");
     placeholder.value = "";
-    placeholder.textContent = names.length ? `Presets (${names.length})` : "No saved presets";
+    placeholder.textContent = names.length
+      ? t("presets.count", { count: names.length }, `Presets (${names.length})`)
+      : t("presets.none", {}, "No saved presets");
     select.append(placeholder);
 
     names.forEach((name) => {
@@ -178,7 +181,7 @@
     const presets = loadPresets();
     if (presets[chosen]) {
       applyValues(presets[chosen]);
-      if (OmniUI.toast) OmniUI.toast.info(`Applied preset "${chosen}".`);
+      if (OmniUI.toast) OmniUI.toast.info(t("presets.applied_toast", { name: chosen }, `Applied preset "${chosen}".`));
     }
   });
 
@@ -199,7 +202,7 @@
   function commitSave() {
     const name = nameInput.value.trim().slice(0, 40);
     if (!name) {
-      if (OmniUI.toast) OmniUI.toast.warning("Enter a name for this preset.");
+      if (OmniUI.toast) OmniUI.toast.warning(t("presets.enter_name_warning", {}, "Enter a name for this preset."));
       nameInput.focus();
       return;
     }
@@ -209,7 +212,7 @@
       saveForm.classList.add("ot-hidden");
       nameInput.value = "";
       renderSelect(name);
-      if (OmniUI.toast) OmniUI.toast.success(`Saved preset "${name}".`);
+      if (OmniUI.toast) OmniUI.toast.success(t("presets.saved_toast", { name }, `Saved preset "${name}".`));
     }
   }
 
@@ -230,7 +233,7 @@
     delete presets[chosen];
     if (savePresets(presets)) {
       renderSelect("");
-      if (OmniUI.toast) OmniUI.toast.info(`Deleted preset "${chosen}".`);
+      if (OmniUI.toast) OmniUI.toast.info(t("presets.deleted_toast", { name: chosen }, `Deleted preset "${chosen}".`));
     }
   });
 

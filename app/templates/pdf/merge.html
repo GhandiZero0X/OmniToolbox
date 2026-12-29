@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Merge PDF{% endblock %}
+{% block title %}{{ t('tools.pdf-merge.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Merge PDF',
-    summary='Combine multiple PDF documents into a single file following the exact order listed in your queue.',
+    title=t('tools.pdf-merge.name'),
+    summary=t('tools.pdf-merge.summary'),
     formats=['PDF'],
     icon_name='files'
   ) }}
@@ -32,25 +32,25 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='Minimum 2 PDF files · merged in listed order',
+          title=t('tools.pdf-merge.dropzone_title'),
+          hint=t('tools.pdf-merge.dropzone_hint'),
           reorder=True
         ) }}
 
-        {{ result_panel(title='Merged PDF', col_metric='Pages') }}
+        {{ result_panel(title=t('tools.pdf-merge.results_title'), col_metric=t('results.col_pages')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Merge Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-merge.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="pdf_name" class="ot-label">Output filename</label>
+            <label for="pdf_name" class="ot-label">{{ t('tools.pdf-merge.output_filename') }}</label>
             <input type="text" class="ot-input" id="pdf_name" name="pdf_name" value="gabungan" maxlength="80" placeholder="gabungan">
-            <span class="ot-hint">Without the <span class="ot-mono">.pdf</span> extension.</span>
+            <span class="ot-hint">{{ t('tools.pdf-merge.output_filename_hint') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Merge PDFs', submit_icon='files', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-merge.submit_label'), submit_icon='files', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

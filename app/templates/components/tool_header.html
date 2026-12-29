@@ -8,7 +8,7 @@
       <h1 class="ot-tool-title">{{ title }}</h1>
     </div>
     {% if formats %}
-    <div class="ot-format-list" aria-label="Supported formats">
+    <div class="ot-format-list" aria-label="{{ t('tools._header.supported_formats') }}">
       {% for fmt in formats %}
       <span class="ot-badge ot-badge--mono">{{ fmt }}</span>
       {% endfor %}
@@ -23,8 +23,8 @@
   <div class="ot-dep-notice {{ '' if initially_missing else 'ot-hidden' }}" role="alert" data-requires="{{ requires }}">
     {{ icon('alert-triangle', 15) }}
     <div>
-      <strong>Local dependency unavailable.</strong>
-      <span data-requires-message>{{ requires_hint or 'Required local engine or cookie file was not detected. Check Local Environment Status on Overview.' }}</span>
+      <strong>{{ t('tools._header.dep_unavailable') }}</strong>
+      <span data-requires-message>{{ requires_hint or t('tools._header.dep_default_hint') }}</span>
     </div>
   </div>
   {% endif %}

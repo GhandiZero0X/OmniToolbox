@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Add Watermark{% endblock %}
+{% block title %}{{ t('tools.image-watermark-add.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Add Watermark',
-    summary='Batch-stamp custom text or transparent PNG/WebP logos across images with 9-point positioning, diagonal tiling, and live canvas preview.',
+    title=t('tools.image-watermark-add.name'),
+    summary=t('tools.image-watermark-add.summary'),
     formats=['JPG', 'PNG', 'WebP', 'HEIC'],
     icon_name='type'
   ) }}
@@ -31,53 +31,53 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop target images here or click to browse',
-          hint='HEIC, HEIF, JPG, JPEG, PNG, WebP'
+          title=t('tools.image-watermark-add.dropzone_title'),
+          hint=t('tools.image-watermark-add.dropzone_hint')
         ) }}
 
-        <section class="ot-panel" aria-label="Live watermark preview">
+        <section class="ot-panel" aria-label="{{ t('tools.image-watermark-add.preview_aria') }}">
           <div class="ot-panel-title">
-            <span>Live Canvas Preview</span>
-            <span id="wm-readout" class="ot-badge ot-badge--mono">Waiting for image</span>
+            <span>{{ t('tools.image-watermark-add.preview_title') }}</span>
+            <span id="wm-readout" class="ot-badge ot-badge--mono">{{ t('tools.image-watermark-add.waiting_image') }}</span>
           </div>
           <div class="ot-wm-frame ot-checkerboard">
             <div id="wm-empty" class="ot-roi-empty">
-              Add an image above to preview watermark placement, scale, and opacity live before processing the batch.
+              {{ t('tools.image-watermark-add.preview_empty') }}
             </div>
             <canvas id="wm-preview-canvas" class="ot-wm-canvas ot-hidden"></canvas>
           </div>
         </section>
 
-        {{ result_panel(title='Watermarked images', col_metric='Stamp', show_preview_hint=True) }}
+        {{ result_panel(title=t('tools.image-watermark-add.results_title'), col_metric=t('results.col_stamp'), show_preview_hint=True) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Watermark Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-watermark-add.panel_title') }}</h2>
 
           <div class="ot-field">
-            <span class="ot-label">Watermark type</span>
-            <div class="ot-segmented" role="radiogroup" aria-label="Watermark type">
+            <span class="ot-label">{{ t('tools.image-watermark-add.type_label') }}</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.image-watermark-add.type_label') }}">
               <label class="ot-seg-option" for="wm-mode-text">
                 <input type="radio" id="wm-mode-text" name="mode" value="text" checked>
-                <span class="ot-seg-label">Text</span>
+                <span class="ot-seg-label">{{ t('tools.image-watermark-add.type_text') }}</span>
               </label>
               <label class="ot-seg-option" for="wm-mode-logo">
                 <input type="radio" id="wm-mode-logo" name="mode" value="logo">
-                <span class="ot-seg-label">Logo image</span>
+                <span class="ot-seg-label">{{ t('tools.image-watermark-add.type_logo') }}</span>
               </label>
             </div>
           </div>
 
           <div id="text-controls" data-show-when="wm-mode-text=text">
             <div class="ot-field">
-              <label for="wm_text" class="ot-label">Watermark text</label>
+              <label for="wm_text" class="ot-label">{{ t('tools.image-watermark-add.watermark_text') }}</label>
               <input type="text" class="ot-input" id="wm_text" name="text" value="© OmniToolbox" maxlength="120">
             </div>
 
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="font_scale" class="ot-label">Font size scale</label>
+                <label for="font_scale" class="ot-label">{{ t('tools.image-watermark-add.font_scale') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="font-scale-val" for="font_scale">100</output>%</span>
               </div>
               <input type="range" class="ot-range" id="font_scale" name="font_scale"
@@ -86,29 +86,29 @@
 
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="text_color" class="ot-label">Text color</label>
+                <label for="text_color" class="ot-label">{{ t('tools.image-watermark-add.text_color') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="text-color-hex" for="text_color">#FFFFFF</output></span>
               </div>
               <div class="ot-color-row">
                 <input type="color" class="ot-color-input" id="text_color" name="text_color" value="#ffffff"
-                       data-output="text-color-hex" aria-label="Watermark text color">
-                <span class="ot-hint">Includes subtle shadow for readability.</span>
+                       data-output="text-color-hex" aria-label="{{ t('tools.image-watermark-add.text_color_aria') }}">
+                <span class="ot-hint">{{ t('tools.image-watermark-add.text_color_hint') }}</span>
               </div>
             </div>
           </div>
 
           <div id="logo-controls" class="ot-hidden" data-show-when="wm-mode-logo=logo">
             <div class="ot-field">
-              <label for="logo_file" class="ot-label">Logo image (PNG / WebP / JPG)</label>
+              <label for="logo_file" class="ot-label">{{ t('tools.image-watermark-add.logo_label') }}</label>
               <div class="ot-file-picker">
                 <input type="file" class="ot-file-picker-input" id="logo_file" name="logo_file" accept=".png,.webp,.jpg,.jpeg">
-                <span id="logo-file-meta" class="ot-file-picker-meta ot-mono">No logo file selected.</span>
+                <span id="logo-file-meta" class="ot-file-picker-meta ot-mono">{{ t('tools.image-watermark-add.no_logo') }}</span>
               </div>
             </div>
 
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="logo_scale" class="ot-label">Logo width (% of image)</label>
+                <label for="logo_scale" class="ot-label">{{ t('tools.image-watermark-add.logo_scale') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="logo-scale-val" for="logo_scale">20</output>%</span>
               </div>
               <input type="range" class="ot-range" id="logo_scale" name="logo_scale"
@@ -118,7 +118,7 @@
 
           <div class="ot-field">
             <div class="ot-label-row">
-              <label for="opacity" class="ot-label">Opacity</label>
+              <label for="opacity" class="ot-label">{{ t('tools.image-watermark-add.opacity') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="opacity-val" for="opacity">60</output>%</span>
             </div>
             <input type="range" class="ot-range" id="opacity" name="opacity"
@@ -127,46 +127,46 @@
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="position" class="ot-label">Position</label>
+              <label for="position" class="ot-label">{{ t('tools.image-watermark-add.position') }}</label>
               <select class="ot-select" id="position" name="position">
-                <option value="top-left">Top left</option>
-                <option value="top-center">Top center</option>
-                <option value="top-right">Top right</option>
-                <option value="middle-left">Middle left</option>
-                <option value="center">Center</option>
-                <option value="middle-right">Middle right</option>
-                <option value="bottom-left">Bottom left</option>
-                <option value="bottom-center">Bottom center</option>
-                <option value="bottom-right" selected>Bottom right</option>
-                <option value="tile">Tile (diagonal repeat)</option>
+                <option value="top-left">{{ t('tools.image-watermark-add.pos_tl') }}</option>
+                <option value="top-center">{{ t('tools.image-watermark-add.pos_tc') }}</option>
+                <option value="top-right">{{ t('tools.image-watermark-add.pos_tr') }}</option>
+                <option value="middle-left">{{ t('tools.image-watermark-add.pos_ml') }}</option>
+                <option value="center">{{ t('tools.image-watermark-add.pos_c') }}</option>
+                <option value="middle-right">{{ t('tools.image-watermark-add.pos_mr') }}</option>
+                <option value="bottom-left">{{ t('tools.image-watermark-add.pos_bl') }}</option>
+                <option value="bottom-center">{{ t('tools.image-watermark-add.pos_bc') }}</option>
+                <option value="bottom-right" selected>{{ t('tools.image-watermark-add.pos_br') }}</option>
+                <option value="tile">{{ t('tools.image-watermark-add.pos_tile') }}</option>
               </select>
             </div>
             <div class="ot-field">
-              <label for="margin" class="ot-label">Margin (px)</label>
+              <label for="margin" class="ot-label">{{ t('tools.image-watermark-add.margin_px') }}</label>
               <input type="number" class="ot-input ot-mono" id="margin" name="margin" min="0" max="200" value="24">
             </div>
           </div>
 
           <div class="ot-field">
-            <label for="output_format" class="ot-label">Output format</label>
+            <label for="output_format" class="ot-label">{{ t('tools.image-watermark-add.output_format') }}</label>
             <select class="ot-select" id="output_format" name="output_format">
-              <option value="keep" selected>Keep original format</option>
+              <option value="keep" selected>{{ t('tools.image-watermark-add.format_keep') }}</option>
               <option value="jpg">JPG</option>
-              <option value="png">PNG (lossless)</option>
+              <option value="png">{{ t('tools.image-watermark-add.format_png') }}</option>
               <option value="webp">WebP</option>
             </select>
           </div>
 
           <div class="ot-field" data-hide-when="output_format=png">
             <div class="ot-label-row">
-              <label for="quality" class="ot-label">Quality</label>
+              <label for="quality" class="ot-label">{{ t('tools.image-watermark-add.quality') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">92</output>%</span>
             </div>
             <input type="range" class="ot-range" id="quality" name="quality"
                    min="50" max="100" step="2" value="92" data-output="quality-value">
           </div>
 
-          {{ action_bar(submit_label='Apply watermark', submit_icon='type', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.image-watermark-add.submit_label'), submit_icon='type', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

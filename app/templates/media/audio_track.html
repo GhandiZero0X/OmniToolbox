@@ -4,17 +4,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Mute / Replace Audio{% endblock %}
+{% block title %}{{ t('tools.media-audio-track.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Mute / Replace Audio',
-    summary='Strip audio tracks losslessly without video re-encoding, or mux a new audio soundtrack onto uploaded videos.',
+    title=t('tools.media-audio-track.name'),
+    summary=t('tools.media-audio-track.summary'),
     formats=['MP4', 'MOV', 'MKV', 'MP3', 'WAV', 'M4A'],
     icon_name='volume-x',
     requires='ffmpeg.available',
-    requires_hint=setup_hint,
+    requires_hint=t('tools.media-audio-track.requires_hint'),
     initially_missing=(not ffmpeg_ready)
   ) }}
 
@@ -34,50 +34,50 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop video files here or click to browse',
-          hint='MOV, MP4, M4V, AVI, MKV, WebM, 3GP'
+          title=t('tools.media-audio-track.dropzone_title'),
+          hint=t('tools.media-audio-track.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Processed videos', col_metric='Track') }}
+        {{ result_panel(title=t('tools.media-audio-track.results_title'), col_metric=t('results.col_track')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Audio Track Action</h2>
+          <h2 class="ot-panel-title">{{ t('tools.media-audio-track.panel_title') }}</h2>
 
           <div class="ot-field">
-            <span class="ot-label">Mode</span>
-            <div class="ot-segmented" role="radiogroup" aria-label="Audio track mode">
+            <span class="ot-label">{{ t('tools.media-audio-track.mode') }}</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.media-audio-track.mode_aria') }}">
               <label class="ot-seg-option" for="mode-mute">
                 <input type="radio" id="mode-mute" name="mode" value="mute" checked>
-                <span class="ot-seg-label">Mute (-an)</span>
+                <span class="ot-seg-label">{{ t('tools.media-audio-track.mode_mute') }}</span>
               </label>
               <label class="ot-seg-option" for="mode-replace">
                 <input type="radio" id="mode-replace" name="mode" value="replace">
-                <span class="ot-seg-label">Replace audio</span>
+                <span class="ot-seg-label">{{ t('tools.media-audio-track.mode_replace') }}</span>
               </label>
             </div>
-            <span class="ot-hint">Video streams are copied losslessly (<code class="ot-mono">-c:v copy</code>) for fast processing.</span>
+            <span class="ot-hint">{{ t('tools.media-audio-track.mode_hint') }}</span>
           </div>
 
           <div class="ot-field ot-hidden" id="replace-audio-group" data-show-when="mode-replace=replace">
-            <label for="audio_file" class="ot-label">Replacement audio track</label>
+            <label for="audio_file" class="ot-label">{{ t('tools.media-audio-track.replacement_audio') }}</label>
             <div class="ot-file-picker">
               <input type="file" class="ot-file-picker-input" id="audio_file" name="audio_file" accept="{{ audio_accept }}">
-              <span id="audio-file-meta" class="ot-file-picker-meta ot-mono">No replacement audio selected yet.</span>
+              <span id="audio-file-meta" class="ot-file-picker-meta ot-mono">{{ t('tools.media-audio-track.no_audio_selected') }}</span>
             </div>
-            <span class="ot-hint">Accepts MP3, WAV, FLAC, OGG, M4A, or AAC (validated by magic bytes).</span>
+            <span class="ot-hint">{{ t('tools.media-audio-track.replacement_hint') }}</span>
           </div>
 
           <div class="ot-field ot-hidden" id="length-mode-group" data-show-when="mode-replace=replace">
-            <label for="length_mode" class="ot-label">Duration handling</label>
+            <label for="length_mode" class="ot-label">{{ t('tools.media-audio-track.duration_handling') }}</label>
             <select class="ot-select" id="length_mode" name="length_mode">
-              <option value="shortest" selected>Cut at shorter stream (-shortest)</option>
-              <option value="loop_audio">Loop audio until video ends (-stream_loop -1)</option>
+              <option value="shortest" selected>{{ t('tools.media-audio-track.len_shortest') }}</option>
+              <option value="loop_audio">{{ t('tools.media-audio-track.len_loop') }}</option>
             </select>
           </div>
 
-          {{ action_bar(submit_label='Apply to videos', submit_icon='volume-x', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.media-audio-track.submit_label'), submit_icon='volume-x', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

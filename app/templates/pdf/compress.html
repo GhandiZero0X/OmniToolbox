@@ -4,17 +4,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Compress PDF{% endblock %}
+{% block title %}{{ t('tools.pdf-compress.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Compress PDF',
-    summary='Reduce PDF file size using Ghostscript. If the compressed output is not smaller, the original file is preserved.',
+    title=t('tools.pdf-compress.name'),
+    summary=t('tools.pdf-compress.summary'),
     formats=['PDF'],
     icon_name='file-down',
     requires='ghostscript.available',
-    requires_hint='Ghostscript was not detected on this machine. Install Ghostscript or set GHOSTSCRIPT_PATH in .env.'
+    requires_hint=t('tools.pdf-compress.requires_hint')
   ) }}
 
   <form id="tool-form"
@@ -33,28 +33,30 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='PDF documents'
+          title=t('tools.pdf-compress.dropzone_title'),
+          hint=t('tools.pdf-compress.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Compressed PDFs', col_metric='Saved') }}
+        {{ result_panel(title=t('tools.pdf-compress.results_title'), col_metric=t('results.col_saved')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Compression Profile</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-compress.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="preset" class="ot-label">Ghostscript preset</label>
+            <label for="preset" class="ot-label">{{ t('tools.pdf-compress.gs_preset') }}</label>
             <select class="ot-select" id="preset" name="preset">
               {% for key, label in presets.items() %}
-              <option value="{{ key }}" {{ 'selected' if key == default_preset }}>{{ label }}</option>
+              {% set p_key = 'tools.pdf-compress.presets.' ~ key %}
+              {% set p_label = t(p_key) %}
+              <option value="{{ key }}" {{ 'selected' if key == default_preset }}>{{ label if p_label == p_key else p_label }}</option>
               {% endfor %}
             </select>
-            <span class="ot-hint">Use 72 DPI for minimum size, 150 DPI for balanced viewing, or 300 DPI for print.</span>
+            <span class="ot-hint">{{ t('tools.pdf-compress.gs_hint') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Compress PDFs', submit_icon='file-down', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-compress.submit_label'), submit_icon='file-down', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

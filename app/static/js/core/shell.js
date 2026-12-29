@@ -3,6 +3,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const root = document.documentElement;
 
   /* =========================================================
@@ -19,8 +20,11 @@
     try { localStorage.setItem("omni-theme", theme); } catch (_e) {}
     if (themeBtn && OmniUI.icon) {
       themeBtn.replaceChildren(OmniUI.icon(theme === "dark" ? "sun" : "moon", 15));
-      themeBtn.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
-      themeBtn.setAttribute("title", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      const themeLabel = theme === "dark"
+        ? t("topbar.switch_to_light", {}, "Switch to light theme")
+        : t("topbar.switch_to_dark", {}, "Switch to dark theme");
+      themeBtn.setAttribute("aria-label", themeLabel);
+      themeBtn.setAttribute("title", themeLabel);
     }
   }
 
@@ -28,6 +32,64 @@
     applyTheme(currentTheme());
     themeBtn.addEventListener("click", () => {
       applyTheme(currentTheme() === "dark" ? "light" : "dark");
+    });
+  }
+
+  /* =========================================================
+   * 1b. Topbar Language Switcher (POST /api/set-language)
+   * ======================================================= */
+  const langWrap = document.getElementById("ot-lang-wrap");
+  const langToggle = document.getElementById("ot-lang-toggle");
+  const langMenu = document.getElementById("ot-lang-menu");
+
+  function closeLangMenu() {
+    if (!langMenu || !langToggle) return;
+    langMenu.classList.add("ot-hidden");
+    langToggle.setAttribute("aria-expanded", "false");
+  }
+
+  if (langWrap && langToggle && langMenu) {
+    langToggle.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const willOpen = langMenu.classList.contains("ot-hidden");
+      if (willOpen) {
+        langMenu.classList.remove("ot-hidden");
+        langToggle.setAttribute("aria-expanded", "true");
+      } else {
+        closeLangMenu();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!langWrap.contains(e.target)) closeLangMenu();
+    });
+
+    langMenu.querySelectorAll("[data-lang-choice]").forEach((option) => {
+      option.addEventListener("click", async (e) => {
+        const chosen = (option.getAttribute("data-lang-choice") || "").trim().toLowerCase();
+        if (!chosen) return;
+        e.preventDefault();
+        if (chosen === OmniUI.lang) {
+          closeLangMenu();
+          return;
+        }
+        closeLangMenu();
+        if (!OmniUI.http) {
+          window.location.href = option.href;
+          return;
+        }
+        const res = await OmniUI.http.fetchJson("/api/set-language", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lang: chosen }),
+        });
+        if (res.ok) {
+          window.location.reload();
+        } else {
+          window.location.href = option.href;
+        }
+      });
     });
   }
 
@@ -91,7 +153,7 @@
       const empty = document.createElement("li");
       empty.className = "ot-cmdk-item";
       empty.style.cursor = "default";
-      empty.textContent = "No matching tools found.";
+      empty.textContent = t("topbar.cmdk_empty", {}, "No matching tools found.");
       cmdkList.appendChild(empty);
       return;
     }
@@ -217,6 +279,7 @@
       closeCmdk();
       closeDrawer();
       closeHistoryDrawer();
+      closeLangMenu();
     }
   });
 
@@ -249,19 +312,25 @@
 
   function formatRelativeTime(createdAtSec) {
     const diff = Math.max(0, Math.floor(Date.now() / 1000 - Number(createdAtSec || 0)));
-    if (diff < 60) return "Just now";
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-    return `${Math.floor(diff / 3600)}h ago`;
+    if (diff < 60) return t("history.just_now", {}, "Just now");
+    if (diff < 3600) {
+      const mins = Math.floor(diff / 60);
+      return t("history.mins_ago", { count: mins }, `${mins}m ago`);
+    }
+    const hrs = Math.floor(diff / 3600);
+    return t("history.hours_ago", { count: hrs }, `${hrs}h ago`);
   }
 
   function formatCountdown(seconds) {
     const secs = Math.max(0, Math.floor(Number(seconds) || 0));
-    if (secs < 60) return `${secs}s left`;
+    if (secs < 60) return t("history.secs_left", { count: secs }, `${secs}s left`);
     const mins = Math.ceil(secs / 60);
-    if (mins < 60) return `${mins}m left`;
+    if (mins < 60) return t("history.mins_left", { count: mins }, `${mins}m left`);
     const hrs = Math.floor(mins / 60);
     const rem = mins % 60;
-    return rem ? `${hrs}h ${rem}m left` : `${hrs}h left`;
+    return rem
+      ? t("history.hours_mins_left", { hours: hrs, mins: rem }, `${hrs}h ${rem}m left`)
+      : t("history.hours_left", { hours: hrs }, `${hrs}h left`);
   }
 
   function renderHistoryJobs(jobs) {
@@ -287,9 +356,10 @@
 
       const titleWrap = document.createElement("div");
       titleWrap.className = "ot-history-card-title-wrap";
+      const jobTitle = job.tool_name || t("history.recent_job_fallback", {}, "Recent Job");
       const title = document.createElement("div");
       title.className = "ot-history-card-title";
-      title.textContent = job.tool_name || "Recent Job";
+      title.textContent = jobTitle;
       const meta = document.createElement("div");
       meta.className = "ot-history-card-meta";
       meta.textContent = formatRelativeTime(job.created_at);
@@ -304,18 +374,18 @@
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "ot-icon-btn ot-icon-btn--ghost ot-btn--danger";
-      delBtn.setAttribute("aria-label", `Delete ${job.tool_name || "job"}`);
-      delBtn.title = "Delete job files";
+      delBtn.setAttribute("aria-label", t("history.delete_aria", { name: jobTitle }, `Delete ${jobTitle}`));
+      delBtn.title = t("history.delete_title", {}, "Delete job files");
       if (OmniUI.icon) delBtn.append(OmniUI.icon("trash-2", 13));
       delBtn.addEventListener("click", async () => {
         delBtn.disabled = true;
         const delRes = await OmniUI.http.fetchJson(`/api/recent-jobs/${job.job_id}`, { method: "DELETE" });
         if (delRes.ok) {
-          if (OmniUI.toast) OmniUI.toast.info("Deleted job outputs.");
+          if (OmniUI.toast) OmniUI.toast.info(t("history.deleted_toast", {}, "Deleted job outputs."));
           loadRecentJobs();
         } else {
           delBtn.disabled = false;
-          if (OmniUI.toast) OmniUI.toast.error(delRes.error || "Could not delete job.");
+          if (OmniUI.toast) OmniUI.toast.error(delRes.error || t("history.delete_error", {}, "Could not delete job."));
         }
       });
 
@@ -352,7 +422,7 @@
         dl.className = "ot-btn ot-btn--sm";
         dl.href = f.download_url;
         if (OmniUI.icon) dl.append(OmniUI.icon("download", 12));
-        dl.append(document.createTextNode("Download"));
+        dl.append(document.createTextNode(t("results.download", {}, "Download")));
         fActions.append(dl);
 
         li.append(fInfo, fActions);
@@ -367,7 +437,7 @@
         zipA.className = "ot-btn ot-btn--sm ot-btn--primary ot-btn--full";
         zipA.href = job.zip_url;
         if (OmniUI.icon) zipA.append(OmniUI.icon("download", 13));
-        zipA.append(document.createTextNode("Download all (ZIP)"));
+        zipA.append(document.createTextNode(t("results.download_all_zip", {}, "Download all (ZIP)")));
         foot.append(zipA);
         card.append(foot);
       }
@@ -462,7 +532,7 @@
     const pillText = document.getElementById("ot-status-text");
     if (pillDot && pillText) {
       pillDot.className = "ot-dot " + (readyCount === totalCount ? "ot-dot--ok" : readyCount > 0 ? "ot-dot--warn" : "ot-dot--err");
-      pillText.textContent = `Engines ${readyCount}/${totalCount}`;
+      pillText.textContent = t("topbar.engines_pill", { ready: readyCount, total: totalCount }, `Engines ${readyCount}/${totalCount}`);
     }
 
     // Hydrate any inline dependency notices on tool pages (supports comma-separated AND paths)
@@ -480,51 +550,149 @@
     const envMeta = document.getElementById("ot-env-meta");
     if (envSummaryBadge) {
       envSummaryBadge.className = "ot-badge ot-badge--mono " + (readyCount === totalCount ? "ot-badge--ok" : "ot-badge--warn");
-      envSummaryBadge.textContent = `${readyCount}/${totalCount} engines ready`;
+      envSummaryBadge.textContent = t("status.engines_ready", { ready: readyCount, total: totalCount }, `${readyCount}/${totalCount} engines ready`);
     }
     if (envMeta && payload.checked_at) {
       const dt = new Date(payload.checked_at * 1000);
-      envMeta.textContent = `${payload.platform} · checked ${dt.toLocaleTimeString()}${payload.cached ? " (cached)" : ""}`;
+      const baseMeta = t(
+        "status.meta_checked",
+        { platform: payload.platform, time: dt.toLocaleTimeString() },
+        `${payload.platform} · checked ${dt.toLocaleTimeString()}`
+      );
+      envMeta.textContent = baseMeta + (payload.cached ? t("status.meta_cached", {}, " (cached)") : "");
     }
     if (envGrid) {
       envGrid.replaceChildren();
 
+      const bReady = t("status.badges.ready", {}, "READY");
+      const bMissing = t("status.badges.missing", {}, "MISSING");
+      const bPartial = t("status.badges.partial", {}, "PARTIAL");
+      const bNoSession = t("status.badges.no_session", {}, "NO SESSION");
+      const bUnconfigured = t("status.badges.unconfigured", {}, "UNCONFIGURED");
+      const bDefault = t("status.badges.default", {}, "DEFAULT");
+      const bCustom = t("status.badges.custom", {}, "CUSTOM");
+      const bNone = t("status.badges.none", {}, "NONE");
+      const bOptional = t("status.badges.optional", {}, "OPTIONAL");
+      const yesShort = t("status.cards.yes_short", {}, "ok");
+      const noShort = t("status.cards.no_short", {}, "no");
+
       const ff = deps.ffmpeg || {};
-      envGrid.appendChild(buildEnvCard("FFmpeg", ff.available, ff.available ? "READY" : "MISSING", ff.available ? "Video & audio transcoding active" : "Install FFmpeg or set FFMPEG_PATH"));
+      envGrid.appendChild(buildEnvCard(
+        "FFmpeg",
+        ff.available,
+        ff.available ? bReady : bMissing,
+        ff.available
+          ? t("status.cards.ffmpeg_ok", {}, "Video & audio transcoding active")
+          : t("status.cards.ffmpeg_missing", {}, "Install FFmpeg or set FFMPEG_PATH")
+      ));
 
       const gs = deps.ghostscript || {};
-      envGrid.appendChild(buildEnvCard("Ghostscript", gs.available, gs.available ? "READY" : "MISSING", gs.available ? "PDF compression active" : "Install Ghostscript or set GHOSTSCRIPT_PATH"));
+      envGrid.appendChild(buildEnvCard(
+        "Ghostscript",
+        gs.available,
+        gs.available ? bReady : bMissing,
+        gs.available
+          ? t("status.cards.gs_ok", {}, "PDF compression active")
+          : t("status.cards.gs_missing", {}, "Install Ghostscript or set GHOSTSCRIPT_PATH")
+      ));
 
       const off = deps.ms_office || {};
       const offApps = [off.word ? "Word" : null, off.excel ? "Excel" : null, off.powerpoint ? "PPT" : null].filter(Boolean);
-      envGrid.appendChild(buildEnvCard("MS Office COM", off.available, off.available ? "READY" : "MISSING", offApps.length ? offApps.join(" · ") : "Word/Excel/PowerPoint not detected"));
+      envGrid.appendChild(buildEnvCard(
+        "MS Office COM",
+        off.available,
+        off.available ? bReady : bMissing,
+        offApps.length ? offApps.join(" · ") : t("status.cards.office_missing", {}, "Word/Excel/PowerPoint not detected")
+      ));
 
       const rar = deps.winrar || {};
-      const rarParts = [rar.create_rar ? "create" : null, rar.extract_rar ? "extract" : null].filter(Boolean);
-      envGrid.appendChild(buildEnvCard("WinRAR / UnRAR", rarParts.length > 0, rarParts.length === 2 ? "READY" : rarParts.length ? "PARTIAL" : "MISSING", rarParts.length ? `Capabilities: ${rarParts.join(", ")}` : "Optional: needed for .rar create/extract", true));
+      const rarParts = [
+        rar.create_rar ? t("status.cards.rar_create", {}, "create") : null,
+        rar.extract_rar ? t("status.cards.rar_extract", {}, "extract") : null,
+      ].filter(Boolean);
+      envGrid.appendChild(buildEnvCard(
+        "WinRAR / UnRAR",
+        rarParts.length > 0,
+        rarParts.length === 2 ? bReady : rarParts.length ? bPartial : bMissing,
+        rarParts.length
+          ? t("status.cards.rar_caps", { caps: rarParts.join(", ") }, `Capabilities: ${rarParts.join(", ")}`)
+          : t("status.cards.rar_missing", {}, "Optional: needed for .rar create/extract"),
+        true
+      ));
 
       const esr = deps.realesrgan || {};
       const modelCount = (esr.models || []).length;
-      envGrid.appendChild(buildEnvCard("Real-ESRGAN GPU", esr.available, esr.available ? "READY" : "MISSING", esr.available ? `Vulkan ${esr.vulkan_runtime ? "OK" : "check"} · ${modelCount} models` : "Run python setup_realesrgan.py", true));
+      const vulkanLabel = esr.vulkan_runtime
+        ? t("status.cards.esr_vulkan_ok", {}, "OK")
+        : t("status.cards.esr_vulkan_check", {}, "check");
+      envGrid.appendChild(buildEnvCard(
+        "Real-ESRGAN GPU",
+        esr.available,
+        esr.available ? bReady : bMissing,
+        esr.available
+          ? t("status.cards.esr_ok", { vulkan: vulkanLabel, count: modelCount }, `Vulkan ${vulkanLabel} · ${modelCount} models`)
+          : t("status.cards.esr_missing", {}, "Run python setup_realesrgan.py"),
+        true
+      ));
 
       const soc = deps.social_tools || {};
       const socOk = soc.yt_dlp && soc.gallery_dl;
-      envGrid.appendChild(buildEnvCard("Social CLIs", socOk, socOk ? "READY" : "PARTIAL", `yt-dlp: ${soc.yt_dlp ? "ok" : "no"} · gallery-dl: ${soc.gallery_dl ? "ok" : "no"}`, true));
+      envGrid.appendChild(buildEnvCard(
+        "Social CLIs",
+        socOk,
+        socOk ? bReady : bPartial,
+        t("status.cards.social_detail", { yt: soc.yt_dlp ? yesShort : noShort, gdl: soc.gallery_dl ? yesShort : noShort }),
+        true
+      ));
 
       const tg = deps.telegram || {};
-      envGrid.appendChild(buildEnvCard("Telegram", tg.ready, tg.ready ? "READY" : tg.configured ? "NO SESSION" : "UNCONFIGURED", `lib: ${tg.library_installed ? "ok" : "no"} · env: ${tg.configured ? "ok" : "no"} · session: ${tg.session_present ? "ok" : "no"}`, true));
+      envGrid.appendChild(buildEnvCard(
+        "Telegram",
+        tg.ready,
+        tg.ready ? bReady : tg.configured ? bNoSession : bUnconfigured,
+        t("status.cards.tg_detail", {
+          lib: tg.library_installed ? yesShort : noShort,
+          env: tg.configured ? yesShort : noShort,
+          session: tg.session_present ? yesShort : noShort,
+        }),
+        true
+      ));
 
       const ck = deps.cookies || {};
       const plats = ck.platforms || {};
       const readyPlats = Object.keys(plats).filter((p) => plats[p] && plats[p].available);
-      envGrid.appendChild(buildEnvCard("Social Cookies", readyPlats.length > 0, ck.default_cookies_present ? "DEFAULT" : readyPlats.length ? "CUSTOM" : "NONE", readyPlats.length ? `Ready: ${readyPlats.join(", ")}` : "Place cookies.txt in project root", true));
+      envGrid.appendChild(buildEnvCard(
+        "Social Cookies",
+        readyPlats.length > 0,
+        ck.default_cookies_present ? bDefault : readyPlats.length ? bCustom : bNone,
+        readyPlats.length
+          ? t("status.cards.cookies_ready", { platforms: readyPlats.join(", ") }, `Ready: ${readyPlats.join(", ")}`)
+          : t("status.cards.cookies_missing", {}, "Place cookies.txt in project root"),
+        true
+      ));
 
       const wh = deps.whisper || {};
-      envGrid.appendChild(buildEnvCard("Whisper AI", wh.ready, wh.ready ? "READY" : "OPTIONAL", wh.ready ? "faster-whisper + FFmpeg ready" : "pip install -r requirements-ai.txt", true));
+      envGrid.appendChild(buildEnvCard(
+        "Whisper AI",
+        wh.ready,
+        wh.ready ? bReady : bOptional,
+        wh.ready
+          ? t("status.cards.whisper_ok", {}, "faster-whisper + FFmpeg ready")
+          : t("status.cards.whisper_missing", {}, "pip install -r requirements-ai.txt"),
+        true
+      ));
 
       const ocr = deps.ocr || {};
       const ocrLangs = (ocr.languages || []).slice(0, 4).join(", ");
-      envGrid.appendChild(buildEnvCard("Tesseract OCR", ocr.available, ocr.available ? "READY" : "OPTIONAL", ocr.available ? `Langs: ${ocrLangs || "default"}` : "Install pytesseract + Tesseract OCR", true));
+      envGrid.appendChild(buildEnvCard(
+        "Tesseract OCR",
+        ocr.available,
+        ocr.available ? bReady : bOptional,
+        ocr.available
+          ? t("status.cards.ocr_ok", { langs: ocrLangs || t("status.cards.ocr_default", {}, "default") })
+          : t("status.cards.ocr_missing", {}, "Install pytesseract + Tesseract OCR"),
+        true
+      ));
     }
   }
 
@@ -549,7 +717,7 @@
       refreshEnvBtn.disabled = true;
       await loadSystemStatus(true);
       refreshEnvBtn.disabled = false;
-      if (OmniUI.toast) OmniUI.toast.info("Local environment status refreshed.");
+      if (OmniUI.toast) OmniUI.toast.info(t("status.refreshed_toast", {}, "Local environment status refreshed."));
     });
   }
 
@@ -585,7 +753,10 @@
       });
 
       if (dirEmpty) dirEmpty.classList.toggle("ot-hidden", visible > 0);
-      if (dirCount) dirCount.textContent = `${visible} ${visible === 1 ? "tool" : "tools"}`;
+      if (dirCount) {
+        const countKey = visible === 1 ? "dashboard.tool_count_one" : "dashboard.tool_count_other";
+        dirCount.textContent = t(countKey, { count: visible }, `${visible} ${visible === 1 ? "tool" : "tools"}`);
+      }
     }
 
     dirTabs.forEach((tab) => {

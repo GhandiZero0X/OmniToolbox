@@ -3,17 +3,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}YouTube Downloader{% endblock %}
+{% block title %}{{ t('tools.social-youtube.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='YouTube Downloader',
-    summary='Fetch YouTube videos up to 1080p MP4 or extract best-quality MP3 audio using local yt-dlp and FFmpeg.',
+    title=t('tools.social-youtube.name'),
+    summary=t('tools.social-youtube.summary'),
     formats=['MP4', '1080p', 'MP3'],
     icon_name='play-circle',
     requires='social_tools.yt_dlp,ffmpeg.available',
-    requires_hint='Requires yt-dlp and FFmpeg for muxing HD video streams and converting MP3 audio.'
+    requires_hint=t('tools.social-youtube.requires_hint')
   ) }}
 
   <div class="ot-workspace ot-workspace--single">
@@ -22,30 +22,30 @@
           action="{{ url_for('social.youtube_process') }}"
           method="post"
           data-social-mode="sync">
-      <h2 class="ot-panel-title">YouTube URL</h2>
+      <h2 class="ot-panel-title">{{ t('tools.social-youtube.panel_title') }}</h2>
 
       <div class="ot-field">
-        <label for="yt-url" class="ot-label">Video URL</label>
+        <label for="yt-url" class="ot-label">{{ t('tools.social-youtube.url_label') }}</label>
         <input type="url" class="ot-input ot-input--lg" id="yt-url" name="url"
                placeholder="https://www.youtube.com/watch?v=..." required>
-        <span class="ot-hint">Standard watch links, Shorts, and youtu.be share URLs are supported.</span>
+        <span class="ot-hint">{{ t('tools.social-youtube.url_hint') }}</span>
       </div>
 
       <div class="ot-field">
-        <label for="yt-mode" class="ot-label">Format &amp; quality</label>
+        <label for="yt-mode" class="ot-label">{{ t('tools.social-youtube.mode_label') }}</label>
         <select class="ot-select ot-select--lg" id="yt-mode" name="mode">
-          <option value="mp4_1080" selected>Video MP4 (1080p Full HD)</option>
-          <option value="mp4_720">Video MP4 (720p HD)</option>
-          <option value="mp4_480">Video MP4 (480p)</option>
-          <option value="mp3">Audio MP3 (best quality)</option>
+          <option value="mp4_1080" selected>{{ t('tools.social-youtube.mode_1080') }}</option>
+          <option value="mp4_720">{{ t('tools.social-youtube.mode_720') }}</option>
+          <option value="mp4_480">{{ t('tools.social-youtube.mode_480') }}</option>
+          <option value="mp3">{{ t('tools.social-youtube.mode_mp3') }}</option>
         </select>
-        <span class="ot-hint">Merging separate HD video and audio tracks may take a few seconds.</span>
+        <span class="ot-hint">{{ t('tools.social-youtube.mode_hint') }}</span>
       </div>
 
-      {{ action_bar(submit_label='Download video / audio', submit_icon='download', reset_label='Clear form', disabled=False) }}
+      {{ action_bar(submit_label=t('tools.social-youtube.submit_label'), submit_icon='download', reset_label=t('common.clear_form'), disabled=False) }}
     </form>
 
-    {{ result_panel(title='Downloaded media', col_metric='Format') }}
+    {{ result_panel(title=t('tools.social-youtube.results_title'), col_metric=t('results.col_format')) }}
   </div>
 </div>
 {% endblock %}

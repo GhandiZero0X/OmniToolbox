@@ -3,17 +3,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Twitter / X Downloader{% endblock %}
+{% block title %}{{ t('tools.social-twitter.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Twitter / X Downloader',
-    summary='Download photos and MP4 videos from individual Twitter / X status posts using local gallery-dl.',
+    title=t('tools.social-twitter.name'),
+    summary=t('tools.social-twitter.summary'),
     formats=['MP4', 'JPG', 'PNG'],
     icon_name='share-2',
     requires='social_tools.gallery_dl,cookies.platforms.twitter.available',
-    requires_hint='Requires gallery-dl and X/Twitter cookies (cookies_twitter.txt or cookies.txt) in the project root.'
+    requires_hint=t('tools.social-twitter.requires_hint')
   ) }}
 
   <div class="ot-workspace ot-workspace--single">
@@ -22,28 +22,28 @@
           action="{{ url_for('social.twitter_process') }}"
           method="post"
           data-social-mode="sync">
-      <h2 class="ot-panel-title">Post URL</h2>
+      <h2 class="ot-panel-title">{{ t('tools.social-twitter.panel_title') }}</h2>
 
       <div class="ot-field">
-        <label for="twitter-url" class="ot-label">Tweet / X status URL</label>
+        <label for="twitter-url" class="ot-label">{{ t('tools.social-twitter.url_label') }}</label>
         <input type="url" class="ot-input ot-input--lg" id="twitter-url" name="url"
                placeholder="https://x.com/username/status/..." required>
-        <span class="ot-hint">Accepts both <code class="ot-mono">x.com</code> and <code class="ot-mono">twitter.com</code> links.</span>
+        <span class="ot-hint">{{ t('tools.social-twitter.url_hint') }}</span>
       </div>
 
       <div class="ot-field">
-        <label for="twitter-mode" class="ot-label">Media filter</label>
+        <label for="twitter-mode" class="ot-label">{{ t('tools.social-twitter.mode_label') }}</label>
         <select class="ot-select ot-select--lg" id="twitter-mode" name="mode">
-          <option value="all" selected>All (photo &amp; video)</option>
-          <option value="video">Video MP4 only</option>
-          <option value="photo">Photos only</option>
+          <option value="all" selected>{{ t('tools.social-twitter.mode_all') }}</option>
+          <option value="video">{{ t('tools.social-twitter.mode_video') }}</option>
+          <option value="photo">{{ t('tools.social-twitter.mode_photo') }}</option>
         </select>
       </div>
 
-      {{ action_bar(submit_label='Download media', submit_icon='download', reset_label='Clear form', disabled=False) }}
+      {{ action_bar(submit_label=t('tools.social-twitter.submit_label'), submit_icon='download', reset_label=t('common.clear_form'), disabled=False) }}
     </form>
 
-    {{ result_panel(title='Downloaded media', col_metric='Format') }}
+    {{ result_panel(title=t('tools.social-twitter.results_title'), col_metric=t('results.col_format')) }}
   </div>
 </div>
 {% endblock %}

@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Page Numbers &amp; Header{% endblock %}
+{% block title %}{{ t('tools.pdf-page-numbers.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Page Numbers & Header',
-    summary='Stamp clean page numbers, custom headers, and footers onto batch PDFs with cover-page skipping and safe format templates.',
+    title=t('tools.pdf-page-numbers.name'),
+    summary=t('tools.pdf-page-numbers.summary'),
     formats=['PDF'],
     icon_name='hash'
   ) }}
@@ -31,61 +31,63 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='PDF documents'
+          title=t('tools.pdf-page-numbers.dropzone_title'),
+          hint=t('tools.pdf-page-numbers.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Numbered PDFs', col_metric='Stamped') }}
+        {{ result_panel(title=t('tools.pdf-page-numbers.results_title'), col_metric=t('results.col_stamped')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Numbering &amp; Layout</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-page-numbers.panel_title') }}</h2>
 
           <div class="ot-pn-preview">
-            <span>Format preview</span>
+            <span>{{ t('tools.pdf-page-numbers.format_preview') }}</span>
             <span id="pn-preview-badge" class="ot-badge ot-badge--mono ot-badge--accent">1 / 12</span>
           </div>
 
           <div class="ot-field">
-            <label for="position" class="ot-label">Number position</label>
+            <label for="position" class="ot-label">{{ t('tools.pdf-page-numbers.position') }}</label>
             <select class="ot-select" id="position" name="position">
-              <option value="bottom-center" selected>Bottom center</option>
-              <option value="bottom-right">Bottom right</option>
-              <option value="bottom-left">Bottom left</option>
-              <option value="top-center">Top center</option>
-              <option value="top-right">Top right</option>
-              <option value="top-left">Top left</option>
+              <option value="bottom-center" selected>{{ t('tools.pdf-page-numbers.pos_bc') }}</option>
+              <option value="bottom-right">{{ t('tools.pdf-page-numbers.pos_br') }}</option>
+              <option value="bottom-left">{{ t('tools.pdf-page-numbers.pos_bl') }}</option>
+              <option value="top-center">{{ t('tools.pdf-page-numbers.pos_tc') }}</option>
+              <option value="top-right">{{ t('tools.pdf-page-numbers.pos_tr') }}</option>
+              <option value="top-left">{{ t('tools.pdf-page-numbers.pos_tl') }}</option>
             </select>
           </div>
 
           <div class="ot-field">
-            <label for="format_preset" class="ot-label">Format template</label>
+            <label for="format_preset" class="ot-label">{{ t('tools.pdf-page-numbers.format_template') }}</label>
             <select class="ot-select" id="format_preset" name="format_preset">
               <option value="slash" selected>{page} / {total}</option>
-              <option value="page_of">Page {page} of {total}</option>
+              <option value="page_of">{{ t('tools.pdf-page-numbers.tpl_page_of') }}</option>
               <option value="number_only">{page}</option>
-              <option value="custom">Custom template...</option>
+              <option value="custom">{{ t('tools.pdf-page-numbers.tpl_custom') }}</option>
             </select>
           </div>
 
           <div class="ot-field ot-hidden" id="custom-format-group" data-show-when="format_preset=custom">
-            <label for="custom_format" class="ot-label">Custom format</label>
+            <label for="custom_format" class="ot-label">{{ t('tools.pdf-page-numbers.custom_format') }}</label>
             <input type="text" class="ot-input ot-mono" id="custom_format" name="custom_format"
                    value="Hal. {page} dari {total}" maxlength="80">
-            <span class="ot-hint">Only <code class="ot-mono">{page}</code> and <code class="ot-mono">{total}</code> placeholders are permitted.</span>
+            <span class="ot-hint">{{ t('tools.pdf-page-numbers.custom_format_hint') }}</span>
           </div>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="start_number" class="ot-label">Start number</label>
+              <label for="start_number" class="ot-label">{{ t('tools.pdf-page-numbers.start_number') }}</label>
               <input type="number" class="ot-input ot-mono" id="start_number" name="start_number" min="1" max="99999" value="1">
             </div>
             <div class="ot-field">
-              <label for="color" class="ot-label">Text color</label>
+              <label for="color" class="ot-label">{{ t('tools.pdf-page-numbers.text_color') }}</label>
               <select class="ot-select" id="color" name="color">
                 {% for hex_val, label in colors.items() %}
-                <option value="{{ hex_val }}">{{ label }}</option>
+                {% set c_key = 'tools.pdf-page-numbers.colors.' ~ hex_val %}
+                {% set c_label = t(c_key) %}
+                <option value="{{ hex_val }}">{{ label if c_label == c_key else c_label }}</option>
                 {% endfor %}
               </select>
             </div>
@@ -94,14 +96,14 @@
           <div class="ot-field-row">
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="font_size" class="ot-label">Font size</label>
+                <label for="font_size" class="ot-label">{{ t('tools.pdf-page-numbers.font_size') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="pn-font-val" for="font_size">10</output> pt</span>
               </div>
               <input type="range" class="ot-range" id="font_size" name="font_size" min="8" max="24" step="1" value="10" data-output="pn-font-val">
             </div>
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="margin_pt" class="ot-label">Margin</label>
+                <label for="margin_pt" class="ot-label">{{ t('tools.pdf-page-numbers.margin') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="pn-margin-val" for="margin_pt">28</output> pt</span>
               </div>
               <input type="range" class="ot-range" id="margin_pt" name="margin_pt" min="12" max="72" step="2" value="28" data-output="pn-margin-val">
@@ -111,21 +113,21 @@
           <div class="ot-field">
             <label class="ot-check-row" for="skip_first_page">
               <input type="checkbox" id="skip_first_page" name="skip_first_page" value="1">
-              <span>Skip first page (cover / title page)</span>
+              <span>{{ t('tools.pdf-page-numbers.skip_first_page') }}</span>
             </label>
           </div>
 
           <div class="ot-field">
-            <label for="header_text" class="ot-label">Header text (optional)</label>
-            <input type="text" class="ot-input" id="header_text" name="header_text" maxlength="120" placeholder="e.g. Q4 Engineering Report">
+            <label for="header_text" class="ot-label">{{ t('tools.pdf-page-numbers.header_text') }}</label>
+            <input type="text" class="ot-input" id="header_text" name="header_text" maxlength="120" placeholder="{{ t('tools.pdf-page-numbers.header_placeholder') }}">
           </div>
 
           <div class="ot-field">
-            <label for="footer_text" class="ot-label">Footer text (optional)</label>
-            <input type="text" class="ot-input" id="footer_text" name="footer_text" maxlength="120" placeholder="e.g. Internal Use Only">
+            <label for="footer_text" class="ot-label">{{ t('tools.pdf-page-numbers.footer_text') }}</label>
+            <input type="text" class="ot-input" id="footer_text" name="footer_text" maxlength="120" placeholder="{{ t('tools.pdf-page-numbers.footer_placeholder') }}">
           </div>
 
-          {{ action_bar(submit_label='Apply page numbers', submit_icon='hash', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-page-numbers.submit_label'), submit_icon='hash', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

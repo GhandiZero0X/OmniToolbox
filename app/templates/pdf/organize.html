@@ -2,16 +2,16 @@
 {% from "components/icons.html" import icon %}
 {% from "components/tool_header.html" import tool_header %}
 
-{% block title %}Organize PDF{% endblock %}
+{% block title %}{{ t('tools.pdf-organize.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Organize PDF',
-    summary='Merge multiple PDFs, drag pages to reorder, rotate or delete individual pages, and inspect full-size previews before exporting.',
+    title=t('tools.pdf-organize.name'),
+    summary=t('tools.pdf-organize.summary'),
     formats=['PDF'],
     icon_name='grid',
-    note='Top border colors distinguish which source PDF each page originated from.'
+    note=t('tools.pdf-organize.note')
   ) }}
 
   <div class="ot-workspace">
@@ -19,19 +19,19 @@
     <div class="ot-workspace-main">
       <!-- Phase 1: Upload -->
       <div id="upload-section">
-        <div class="ot-dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop PDF files here or click to browse">
+        <div class="ot-dropzone" id="dropzone" tabindex="0" role="button" aria-label="{{ t('tools.pdf-organize.dropzone_title') }}">
           <div class="ot-dropzone-icon">{{ icon('upload-cloud', 18) }}</div>
-          <p class="ot-dropzone-title">Drop PDF files here or click to browse</p>
-          <p class="ot-dropzone-meta">Select multiple PDFs at once &middot; max <span class="ot-mono">10</span> files</p>
+          <p class="ot-dropzone-title">{{ t('tools.pdf-organize.dropzone_title') }}</p>
+          <p class="ot-dropzone-meta">{{ t('tools.pdf-organize.dropzone_meta_before') }} <span class="ot-mono">10</span> {{ t('tools.pdf-organize.dropzone_meta_after') }}</p>
           <input type="file" id="file-input" class="ot-hidden" accept=".pdf,application/pdf" multiple>
         </div>
 
         <div id="loading-upload" class="ot-progress-wrap ot-hidden">
           <div class="ot-progress-head">
-            <span id="upload-status-text">Uploading &amp; rendering thumbnails...</span>
+            <span id="upload-status-text">{{ t('tools.pdf-organize.uploading_rendering') }}</span>
             <span id="upload-percent-text" class="ot-mono">0%</span>
           </div>
-          <div class="ot-progress-track" role="progressbar" aria-label="PDF upload progress">
+          <div class="ot-progress-track" role="progressbar" aria-label="{{ t('tools.pdf-organize.upload_progress_aria') }}">
             <div id="upload-progress-bar" class="ot-progress-fill"></div>
           </div>
         </div>
@@ -40,33 +40,33 @@
       <!-- Phase 2: Sortable Page Grid -->
       <div id="editor-section" class="ot-hidden">
         <div class="ot-org-bar">
-          <div class="ot-org-legend" id="source-legend" aria-label="Source PDF color legend"></div>
+          <div class="ot-org-legend" id="source-legend" aria-label="{{ t('tools.pdf-organize.legend_aria') }}"></div>
           <button id="reset-btn" type="button" class="ot-btn ot-btn--sm">
             {{ icon('rotate-ccw', 13) }}
-            <span>Start over</span>
+            <span>{{ t('tools.pdf-organize.start_over') }}</span>
           </button>
         </div>
 
-        <div id="page-grid" class="ot-org-grid" aria-label="PDF pages grid"></div>
+        <div id="page-grid" class="ot-org-grid" aria-label="{{ t('tools.pdf-organize.grid_aria') }}"></div>
       </div>
     </div>
 
     <!-- Sticky Right Column: Live Document Summary & Export -->
     <aside class="ot-workspace-side">
       <div class="ot-panel">
-        <h2 class="ot-panel-title">Document Summary</h2>
+        <h2 class="ot-panel-title">{{ t('tools.pdf-organize.summary_title') }}</h2>
 
         <div class="ot-org-stats">
           <div class="ot-org-stat-row">
-            <span>Pages remaining</span>
+            <span>{{ t('tools.pdf-organize.pages_remaining') }}</span>
             <span id="page-count" class="ot-org-stat-val">0</span>
           </div>
           <div class="ot-org-stat-row">
-            <span>Source PDFs</span>
+            <span>{{ t('tools.pdf-organize.source_pdfs') }}</span>
             <span id="source-count" class="ot-org-stat-val">0</span>
           </div>
           <div class="ot-org-stat-row">
-            <span>Rotated pages</span>
+            <span>{{ t('tools.pdf-organize.rotated_pages') }}</span>
             <span id="rotated-count" class="ot-org-stat-val">0</span>
           </div>
         </div>
@@ -75,10 +75,10 @@
 
         <div id="loading-save" class="ot-progress-wrap ot-hidden">
           <div class="ot-progress-head">
-            <span>Building organized PDF...</span>
-            <span class="ot-mono">Working</span>
+            <span>{{ t('tools.pdf-organize.building_pdf') }}</span>
+            <span class="ot-mono">{{ t('common.working') }}</span>
           </div>
-          <div class="ot-progress-track" role="progressbar" aria-label="Saving organized PDF">
+          <div class="ot-progress-track" role="progressbar" aria-label="{{ t('tools.pdf-organize.saving_aria') }}">
             <div class="ot-progress-fill is-indeterminate"></div>
           </div>
         </div>
@@ -86,17 +86,17 @@
         <div class="ot-action-bar">
           <button id="save-btn" type="button" class="ot-btn ot-btn--primary ot-btn--full" disabled>
             {{ icon('download', 15) }}
-            <span>Export organized PDF</span>
+            <span>{{ t('tools.pdf-organize.export_btn') }}</span>
           </button>
           <a id="download-ready" class="ot-btn ot-btn--full ot-hidden" href="#">
             {{ icon('download', 15) }}
-            <span>Download again</span>
+            <span>{{ t('tools.pdf-organize.download_again') }}</span>
           </a>
         </div>
 
         <div class="ot-note-box">
           {{ icon('info', 15) }}
-          <span>Drag any page card to reorder. Use Zoom, Rotate (<span class="ot-mono">90&deg;</span>), or Delete inside each card footer.</span>
+          <span>{{ t('tools.pdf-organize.usage_note') }}</span>
         </div>
       </div>
     </aside>
@@ -104,16 +104,16 @@
 </div>
 
 <!-- Native Accessible Zoom Preview Modal (Zero Bootstrap Modal Dependency) -->
-<div id="zoomModal" class="ot-modal-backdrop ot-hidden" role="dialog" aria-modal="true" aria-label="Page preview">
+<div id="zoomModal" class="ot-modal-backdrop ot-hidden" role="dialog" aria-modal="true" aria-label="{{ t('tools.pdf-organize.modal_aria') }}">
   <div class="ot-modal-dialog">
     <div class="ot-modal-head">
-      <h2 id="zoom-title" class="ot-modal-title">Page Preview</h2>
-      <button type="button" id="zoom-close" class="ot-icon-btn ot-icon-btn--ghost" aria-label="Close preview">
+      <h2 id="zoom-title" class="ot-modal-title">{{ t('tools.pdf-organize.modal_title') }}</h2>
+      <button type="button" id="zoom-close" class="ot-icon-btn ot-icon-btn--ghost" aria-label="{{ t('tools.pdf-organize.close_preview') }}">
         {{ icon('x', 16) }}
       </button>
     </div>
     <div class="ot-modal-body">
-      <img id="zoom-image" class="ot-modal-img" src="" alt="Zoomed PDF page preview">
+      <img id="zoom-image" class="ot-modal-img" src="" alt="{{ t('tools.pdf-organize.zoom_img_alt') }}">
     </div>
   </div>
 </div>

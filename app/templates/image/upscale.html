@@ -5,17 +5,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}AI Upscale{% endblock %}
+{% block title %}{{ t('tools.image-upscale.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='AI Upscale',
-    summary='Enhance and enlarge photos or illustrations up to 4x using local Real-ESRGAN ncnn Vulkan GPU models.',
+    title=t('tools.image-upscale.name'),
+    summary=t('tools.image-upscale.summary'),
     formats=['2x', '3x', '4x', 'JPG', 'PNG', 'WebP'],
     icon_name='maximize-2',
     requires='realesrgan.available',
-    requires_hint=setup_hint ~ (' Binary found, but the models folder is missing or incomplete.' if (runner_ready and not models) else ''),
+    requires_hint=t('tools.image-upscale.requires_hint') ~ (t('tools.image-upscale.models_missing_hint') if (runner_ready and not models) else ''),
     initially_missing=(not runner_ready or not models)
   ) }}
 
@@ -35,32 +35,34 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop images here or click to browse',
-          hint='JPG, PNG, WebP, BMP, HEIC · max ' ~ (max_input_mp|round(1)) ~ ' MP each'
+          title=t('tools.image-upscale.dropzone_title'),
+          hint=t('tools.image-upscale.dropzone_hint', mp=(max_input_mp|round(1)))
         ) }}
 
-        {{ result_panel(title='Upscaled images', col_metric='Format', show_preview_hint=True) }}
+        {{ result_panel(title=t('tools.image-upscale.results_title'), col_metric=t('results.col_format'), show_preview_hint=True) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Upscale Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-upscale.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="model" class="ot-label">Model preset</label>
+            <label for="model" class="ot-label">{{ t('tools.image-upscale.model_preset') }}</label>
             <select class="ot-select" id="model" name="model">
               {% for key, label in models %}
-              <option value="{{ key }}" {{ 'selected' if loop.first }}>{{ label }}</option>
+              {% set m_key = 'tools.image-upscale.models.' ~ key %}
+              {% set m_label = t(m_key) %}
+              <option value="{{ key }}" {{ 'selected' if loop.first }}>{{ label if m_label == m_key else m_label }}</option>
               {% else %}
-              <option value="" disabled selected>No models installed</option>
+              <option value="" disabled selected>{{ t('tools.image-upscale.no_models') }}</option>
               {% endfor %}
             </select>
-            <span class="ot-hint">Choose an anime/illustration model for artwork, comics, or line art.</span>
+            <span class="ot-hint">{{ t('tools.image-upscale.model_hint') }}</span>
           </div>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="scale" class="ot-label">Scale factor</label>
+              <label for="scale" class="ot-label">{{ t('tools.image-upscale.scale_factor') }}</label>
               <select class="ot-select ot-mono" id="scale" name="scale">
                 {% for value in scales %}
                 <option value="{{ value }}" {{ 'selected' if value == 4 }}>{{ value }}x</option>
@@ -68,7 +70,7 @@
               </select>
             </div>
             <div class="ot-field">
-              <label for="output_format" class="ot-label">Output format</label>
+              <label for="output_format" class="ot-label">{{ t('tools.image-upscale.output_format') }}</label>
               <select class="ot-select" id="output_format" name="output_format">
                 <option value="jpg" selected>JPG</option>
                 <option value="png">PNG</option>
@@ -79,20 +81,20 @@
 
           <div class="ot-field" id="quality-group" data-hide-when="output_format=png">
             <div class="ot-label-row">
-              <label for="quality" class="ot-label">Quality</label>
+              <label for="quality" class="ot-label">{{ t('tools.image-upscale.quality') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">95</output>%</span>
             </div>
             <input type="range" class="ot-range" id="quality" name="quality"
                    min="50" max="100" step="5" value="95" data-output="quality-value">
-            <span class="ot-hint">Applies to JPG and WebP. PNG is always lossless and significantly larger.</span>
+            <span class="ot-hint">{{ t('tools.image-upscale.quality_hint') }}</span>
           </div>
 
           <div class="ot-note-box">
             {{ icon('cpu', 15) }}
-            <span>Runs asynchronously in the local GPU queue with live progress updates. Keep this tab open until completion.</span>
+            <span>{{ t('tools.image-upscale.async_note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Upscale images', submit_icon='maximize-2', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.image-upscale.submit_label'), submit_icon='maximize-2', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

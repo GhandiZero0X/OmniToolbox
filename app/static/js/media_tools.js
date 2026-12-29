@@ -5,6 +5,8 @@
 (() => {
   "use strict";
 
+  const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("tool-form");
   if (!form) return;
 
@@ -115,7 +117,7 @@
     const syncAudioMeta = () => {
       const file = audioFileInput.files && audioFileInput.files[0];
       if (!file) {
-        audioFileMeta.textContent = "No replacement audio selected yet.";
+        audioFileMeta.textContent = t("tools.media-audio-track.no_audio_selected", {}, "No replacement audio selected yet.");
       } else {
         audioFileMeta.textContent = `${file.name} (${formatBytes(file.size)})`;
       }

@@ -7,6 +7,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const JOB_ID_RE = /^[a-f0-9]{32}$/;
   const DOWNLOAD_PATH_RE = /^\/download\/([a-f0-9]{32})\/(.+)$/;
 
@@ -120,10 +121,10 @@
     btn.className = "ot-btn ot-btn--sm ot-btn--ghost";
     btn.setAttribute("aria-haspopup", "menu");
     btn.setAttribute("aria-expanded", "false");
-    btn.title = "Send file to another tool";
+    btn.title = t("chain.send_to_title", {}, "Send file to another tool");
     if (OmniUI.icon) btn.append(OmniUI.icon("send", 12));
     const label = document.createElement("span");
-    label.textContent = "Send to";
+    label.textContent = t("chain.send_to", {}, "Send to");
     btn.append(label);
 
     const menu = document.createElement("div");
@@ -132,7 +133,8 @@
 
     const head = document.createElement("div");
     head.className = "ot-chain-menu-head";
-    head.textContent = `Continue with ${extOf(filename).toUpperCase() || "file"}`;
+    const extLabel = extOf(filename).toUpperCase() || t("common.file_fallback", {}, "file");
+    head.textContent = t("chain.continue_with", { ext: extLabel }, `Continue with ${extLabel}`);
     menu.append(head);
 
     const encodedFile = encodeURIComponent(filename);
@@ -193,7 +195,7 @@
     } catch (_err) {}
 
     if (!JOB_ID_RE.test(jobId) || !rawFile || rawFile.includes("..") || rawFile.startsWith(".") || /[\x00-\x1f]/.test(rawFile)) {
-      if (OmniUI.toast) OmniUI.toast.warning("Invalid chained file reference.");
+      if (OmniUI.toast) OmniUI.toast.warning(t("chain.invalid_ref", {}, "Invalid chained file reference."));
       return false;
     }
 
@@ -203,17 +205,17 @@
     try {
       const resp = await fetch(downloadUrl, { method: "GET", credentials: "same-origin" });
       if (!resp.ok) {
-        if (OmniUI.toast) OmniUI.toast.warning("Previous job file has expired or is no longer available.");
+        if (OmniUI.toast) OmniUI.toast.warning(t("chain.expired", {}, "Previous job file has expired or is no longer available."));
         return false;
       }
       const blob = await resp.blob();
       const baseName = rawFile.split("/").pop() || rawFile;
       const file = new File([blob], baseName, { type: blob.type || "application/octet-stream" });
       onFileLoaded(file);
-      if (OmniUI.toast) OmniUI.toast.success(`Loaded "${baseName}" from previous job.`);
+      if (OmniUI.toast) OmniUI.toast.success(t("chain.loaded", { name: baseName }, `Loaded "${baseName}" from previous job.`));
       return true;
     } catch (_err) {
-      if (OmniUI.toast) OmniUI.toast.error("Could not load file from previous job.");
+      if (OmniUI.toast) OmniUI.toast.error(t("chain.load_error", {}, "Could not load file from previous job."));
       return false;
     }
   }

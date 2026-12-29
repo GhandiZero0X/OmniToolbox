@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Compress Image{% endblock %}
+{% block title %}{{ t('tools.image-compress.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Compress Image',
-    summary='Reduce JPG, PNG, WebP, and HEIC file sizes with tunable quality and smart PNG quantization. EXIF metadata is stripped and orientation is auto-corrected.',
+    title=t('tools.image-compress.name'),
+    summary=t('tools.image-compress.summary'),
     formats=['JPG', 'PNG', 'WebP', 'HEIC'],
     icon_name='minimize-2'
   ) }}
@@ -31,40 +31,40 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop images here or click to browse',
-          hint='JPG, PNG, WebP, HEIC'
+          title=t('tools.image-compress.dropzone_title'),
+          hint=t('tools.image-compress.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Compressed files', col_metric='Saved') }}
+        {{ result_panel(title=t('tools.image-compress.results_title'), col_metric=t('results.col_saved')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Compression Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-compress.panel_title') }}</h2>
 
           <div class="ot-field">
             <div class="ot-label-row">
-              <label for="quality" class="ot-label">Quality</label>
+              <label for="quality" class="ot-label">{{ t('tools.image-compress.quality') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">75</output>%</span>
             </div>
             <input type="range" class="ot-range" id="quality" name="quality"
                    min="10" max="100" step="5" value="75" data-output="quality-value">
-            <span class="ot-hint">70–80% balances sharp detail with major savings. PNG below 90% applies 256-color quantization.</span>
+            <span class="ot-hint">{{ t('tools.image-compress.quality_hint') }}</span>
           </div>
 
           <div class="ot-field">
-            <label for="output_format" class="ot-label">Output format</label>
+            <label for="output_format" class="ot-label">{{ t('tools.image-compress.output_format') }}</label>
             <select class="ot-select" id="output_format" name="output_format">
-              <option value="original" selected>Keep original format</option>
+              <option value="original" selected>{{ t('tools.image-compress.format_original') }}</option>
               <option value="jpg">JPG</option>
-              <option value="webp">WebP (smallest)</option>
+              <option value="webp">{{ t('tools.image-compress.format_webp') }}</option>
               <option value="png">PNG</option>
               <option value="heic">HEIC</option>
             </select>
-            <span class="ot-hint">WebP usually yields the smallest file size. JPG flattens alpha onto white.</span>
+            <span class="ot-hint">{{ t('tools.image-compress.output_format_hint') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Compress images', submit_icon='minimize-2', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.image-compress.submit_label'), submit_icon='minimize-2', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

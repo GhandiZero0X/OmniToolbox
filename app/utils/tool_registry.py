@@ -7,6 +7,8 @@ Single source of truth untuk katalog alat OmniToolbox:
 """
 from flask import url_for
 
+from .i18n import SUPPORTED_LANGUAGES, get_locale, t
+
 SUITES = [
     {"id": "overview", "label": "Overview", "icon": "layout-grid", "endpoint": "main.index"},
     {"id": "image", "label": "Image", "icon": "image"},
@@ -572,34 +574,79 @@ _PROCESS_ENDPOINT_MAP = {
 }
 
 
-def resolve_tool_for_endpoint(endpoint: str | None) -> dict | None:
+def _localize_suite(suite: dict, lang: str | None = None) -> dict:
+    key = f"nav.suites.{suite['id']}"
+    translated = t(key, lang=lang)
+    return {
+        **suite,
+        "label": suite["label"] if translated == key else translated,
+    }
+
+
+def _localize_tool(tool: dict, lang: str | None = None) -> dict:
+    name_key = f"tools.{tool['id']}.name"
+    desc_key = f"tools.{tool['id']}.short_desc"
+    kw_key = f"tools.{tool['id']}.keywords"
+
+    name_val = t(name_key, lang=lang)
+    desc_val = t(desc_key, lang=lang)
+
+    localized_name = tool["name"] if name_val == name_key else name_val
+    localized_desc = tool["short_desc"] if desc_val == desc_key else desc_val
+
+    # Keep multilingual searchability across all supported locales (EN / ID / JA)
+    kw_parts: list[str] = [localized_name, tool["name"], tool["keywords"]]
+    for loc in SUPPORTED_LANGUAGES:
+        loc_name = t(name_key, lang=loc)
+        loc_kw = t(kw_key, lang=loc)
+        if loc_name != name_key:
+            kw_parts.append(loc_name)
+        if loc_kw != kw_key:
+            kw_parts.append(loc_kw)
+    combined_kw = " ".join(dict.fromkeys(part for part in kw_parts if part))
+
+    return {
+        **tool,
+        "name": localized_name,
+        "short_desc": localized_desc,
+        "keywords": combined_kw,
+    }
+
+
+def resolve_tool_for_endpoint(endpoint: str | None, lang: str | None = None) -> dict | None:
     """Cari metadata alat dari endpoint page, process, atau status."""
     if not endpoint:
         return None
+    tool = None
     if endpoint in _TOOL_BY_ENDPOINT:
-        return _TOOL_BY_ENDPOINT[endpoint]
-    if endpoint in _PROCESS_ENDPOINT_MAP:
-        return _TOOL_BY_ENDPOINT.get(_PROCESS_ENDPOINT_MAP[endpoint])
-    if endpoint.endswith("_process"):
+        tool = _TOOL_BY_ENDPOINT[endpoint]
+    elif endpoint in _PROCESS_ENDPOINT_MAP:
+        tool = _TOOL_BY_ENDPOINT.get(_PROCESS_ENDPOINT_MAP[endpoint])
+    elif endpoint.endswith("_process"):
         candidate = endpoint[:-len("_process")] + "_page"
         if candidate in _TOOL_BY_ENDPOINT:
-            return _TOOL_BY_ENDPOINT[candidate]
-    return None
+            tool = _TOOL_BY_ENDPOINT[candidate]
+    if not tool:
+        return None
+    active_lang = lang or get_locale()
+    return _localize_tool(tool, lang=active_lang)
 
 
-def build_chain_catalog() -> list[dict]:
+def build_chain_catalog(lang: str | None = None) -> list[dict]:
     """Katalog ringkas alat yang menerima input file (untuk dropdown 'Send to...')."""
+    active_lang = lang or get_locale()
+    suite_labels = {s["id"]: _localize_suite(s, lang=active_lang)["label"] for s in SUITES}
     catalog = []
-    for tool in TOOLS:
-        accepts = tool.get("accepts_ext") or []
+    for raw_tool in TOOLS:
+        accepts = raw_tool.get("accepts_ext") or []
         if not accepts:
             continue
-        suite_label = _SUITE_BY_ID[tool["suite"]]["label"]
+        tool = _localize_tool(raw_tool, lang=active_lang)
         catalog.append({
             "id": tool["id"],
             "endpoint": tool["endpoint"],
             "name": tool["name"],
-            "suite": suite_label,
+            "suite": suite_labels[tool["suite"]],
             "icon": tool["icon"],
             "url": url_for(tool["endpoint"]),
             "accepts_ext": accepts,
@@ -607,34 +654,53 @@ def build_chain_catalog() -> list[dict]:
     return catalog
 
 
-def build_nav_context(active_endpoint: str | None) -> dict:
+def build_nav_context(active_endpoint: str | None, lang: str | None = None) -> dict:
     """Bangun konteks navigasi, breadcrumb, dan index pencarian Ctrl+K."""
+    active_lang = lang or get_locale()
+    localized_suites = [_localize_suite(s, lang=active_lang) for s in SUITES]
+    suite_by_id = {s["id"]: s for s in localized_suites}
+    localized_tools = [_localize_tool(tool, lang=active_lang) for tool in TOOLS]
+    tool_by_endpoint = {tool["endpoint"]: tool for tool in localized_tools}
+
     suites_with_tools = []
-    for suite in SUITES:
-        suite_tools = [t for t in TOOLS if t["suite"] == suite["id"]]
+    for suite in localized_suites:
+        suite_tools = [tool for tool in localized_tools if tool["suite"] == suite["id"]]
         suites_with_tools.append({
             **suite,
             "tools": suite_tools,
         })
 
-    current_tool = _TOOL_BY_ENDPOINT.get(active_endpoint or "")
-    current_suite = _SUITE_BY_ID.get(current_tool["suite"]) if current_tool else _SUITE_BY_ID["overview"]
+    current_tool = tool_by_endpoint.get(active_endpoint or "")
+    current_suite = suite_by_id.get(current_tool["suite"]) if current_tool else suite_by_id["overview"]
+
+    overview_name = t("dashboard.overview_name", lang=active_lang)
+    overview_suite = suite_by_id["overview"]["label"]
+    overview_desc = t("dashboard.overview_desc", lang=active_lang)
+    overview_kw_parts = [overview_name, overview_suite]
+    for loc in SUPPORTED_LANGUAGES:
+        overview_kw_parts.append(t("dashboard.overview_name", lang=loc))
+        overview_kw_parts.append(t("nav.suites.overview", lang=loc))
+        overview_kw_parts.append(t("dashboard.overview_keywords", lang=loc))
+    overview_kw = " ".join(dict.fromkeys(part for part in overview_kw_parts if part))
 
     search_index = [
         {
             "id": "overview",
-            "name": "Overview Dashboard",
-            "suite": "Overview",
+            "name": overview_name,
+            "suite": overview_suite,
             "suite_id": "overview",
-            "desc": "All tools directory and live local engine readiness.",
+            "desc": overview_desc,
             "icon": "layout-grid",
             "formats": [],
-            "keywords": "home overview dashboard status engine system tools beranda",
+            "keywords": overview_kw.lower(),
             "url": url_for("main.index"),
         }
     ]
-    for tool in TOOLS:
-        suite_label = _SUITE_BY_ID[tool["suite"]]["label"]
+    for tool in localized_tools:
+        suite_label = suite_by_id[tool["suite"]]["label"]
+        all_suite_labels = " ".join(
+            dict.fromkeys(t(f"nav.suites.{tool['suite']}", lang=loc) for loc in SUPPORTED_LANGUAGES)
+        )
         search_index.append({
             "id": tool["id"],
             "name": tool["name"],
@@ -643,15 +709,15 @@ def build_nav_context(active_endpoint: str | None) -> dict:
             "desc": tool["short_desc"],
             "icon": tool["icon"],
             "formats": tool["formats"],
-            "keywords": f"{tool['name']} {suite_label} {' '.join(tool['formats'])} {tool['keywords']}".lower(),
+            "keywords": f"{tool['name']} {all_suite_labels} {' '.join(tool['formats'])} {tool['keywords']}".lower(),
             "url": url_for(tool["endpoint"]),
         })
 
     return {
         "tool_suites": suites_with_tools,
-        "tool_catalog": TOOLS,
+        "tool_catalog": localized_tools,
         "current_tool": current_tool,
         "current_suite": current_suite,
         "tool_search_index": search_index,
-        "tool_chain_map": build_chain_catalog(),
+        "tool_chain_map": build_chain_catalog(lang=active_lang),
     }

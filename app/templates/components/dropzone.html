@@ -1,13 +1,14 @@
 {% from "components/icons.html" import icon %}
 
-{% macro dropzone(accept='*', max_files=20, max_mb=200, title='Drop files here or click to browse', hint='', multiple=True, allow_folder=False, reorder=False) %}
+{% macro dropzone(accept='*', max_files=20, max_mb=200, title=None, hint='', multiple=True, allow_folder=False, reorder=False) %}
+{% set resolved_title = title if title is not none else t('dropzone.default_title') %}
 <div class="ot-dropzone-block">
-  <div class="ot-dropzone" id="dropzone" tabindex="0" role="button" aria-label="{{ title }}">
+  <div class="ot-dropzone" id="dropzone" tabindex="0" role="button" aria-label="{{ resolved_title }}">
     <div class="ot-dropzone-icon">{{ icon('upload-cloud', 18) }}</div>
-    <p class="ot-dropzone-title">{{ title }}</p>
+    <p class="ot-dropzone-title">{{ resolved_title }}</p>
     <p class="ot-dropzone-meta">
       {% if hint %}{{ hint }} &middot; {% endif %}
-      Max <span class="ot-mono">{{ max_files }}</span> files &middot; <span class="ot-mono">{{ max_mb }} MB</span> total
+      {{ t('dropzone.meta_max') }} <span class="ot-mono">{{ max_files }}</span> {{ t('dropzone.meta_files') }} &middot; <span class="ot-mono">{{ max_mb }} MB</span> {{ t('dropzone.meta_total') }}
     </p>
     <input type="file" id="file-input" class="ot-hidden" {{ 'multiple' if multiple }} {% if accept and accept != '*' %}accept="{{ accept }}"{% endif %}>
   </div>
@@ -18,22 +19,22 @@
     <div class="ot-folder-wrap">
       <button type="button" id="folder-btn" class="ot-btn ot-btn--sm">
         {{ icon('folder-open', 14) }}
-        <span>Select folder</span>
+        <span>{{ t('dropzone.select_folder') }}</span>
       </button>
       <input type="file" id="folder-input" class="ot-hidden" webkitdirectory directory multiple>
-      <span class="ot-hint">Preserves nested directory structure</span>
+      <span class="ot-hint">{{ t('dropzone.folder_hint') }}</span>
     </div>
     {% endif %}
     {% if reorder %}
-    <span class="ot-hint">Files are processed in the order listed below.</span>
+    <span class="ot-hint">{{ t('dropzone.reorder_hint') }}</span>
     <button type="button" id="sort-btn" class="ot-btn ot-btn--sm ot-hidden">
       {{ icon('arrow-up-down', 14) }}
-      <span>Sort by name</span>
+      <span>{{ t('dropzone.sort_by_name') }}</span>
     </button>
     {% endif %}
   </div>
   {% endif %}
 
-  <ul id="file-list" class="ot-file-queue" aria-label="Selected files"></ul>
+  <ul id="file-list" class="ot-file-queue" aria-label="{{ t('dropzone.selected_files_aria') }}"></ul>
 </div>
 {% endmacro %}

@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Create Archive{% endblock %}
+{% block title %}{{ t('tools.zip-folder.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Create Archive',
-    summary='Bundle multiple files or nested folders into a single ZIP, 7Z, or RAR archive while preserving directory structure.',
+    title=t('tools.zip-folder.name'),
+    summary=t('tools.zip-folder.summary'),
     formats=['ZIP', '7Z', 'RAR'],
     icon_name='folder-archive'
   ) }}
@@ -32,53 +32,55 @@
           accept='*',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop files here or click to browse',
-          hint='Any file type',
+          title=t('tools.zip-folder.dropzone_title'),
+          hint=t('tools.zip-folder.dropzone_hint'),
           allow_folder=True
         ) }}
 
-        {{ result_panel(title='Created archive', col_metric='Contents') }}
+        {{ result_panel(title=t('tools.zip-folder.results_title'), col_metric=t('results.col_contents')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Archive Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.zip-folder.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="zip_name" class="ot-label">Archive filename</label>
-            <input type="text" class="ot-input ot-mono" id="zip_name" name="zip_name" value="arsip" maxlength="80" placeholder="archive">
-            <span class="ot-hint">Extension is added automatically based on the selected format.</span>
+            <label for="zip_name" class="ot-label">{{ t('tools.zip-folder.archive_filename') }}</label>
+            <input type="text" class="ot-input ot-mono" id="zip_name" name="zip_name" value="arsip" maxlength="80" placeholder="{{ t('tools.zip-folder.archive_placeholder') }}">
+            <span class="ot-hint">{{ t('tools.zip-folder.archive_filename_hint') }}</span>
           </div>
 
           <div class="ot-field">
-            <label for="format" class="ot-label">Archive format</label>
+            <label for="format" class="ot-label">{{ t('tools.zip-folder.archive_format') }}</label>
             <select class="ot-select" id="format" name="format">
-              <option value="zip" selected>ZIP (universal compatibility)</option>
-              <option value="7z">7Z (higher compression ratio)</option>
-              <option value="rar" {{ 'disabled' if not winrar_ready }}>RAR{{ ' (WinRAR not detected)' if not winrar_ready }}</option>
+              <option value="zip" selected>{{ t('tools.zip-folder.opt_zip') }}</option>
+              <option value="7z">{{ t('tools.zip-folder.opt_7z') }}</option>
+              <option value="rar" {{ 'disabled' if not winrar_ready }}>RAR{{ t('tools.zip-folder.opt_rar_missing') if not winrar_ready }}</option>
             </select>
 
             <div class="ot-dep-notice ot-inline-dep-note {{ '' if not winrar_ready else 'ot-hidden' }}"
                  role="status" data-requires="winrar.create_rar">
               {{ icon('alert-triangle', 14) }}
               <div>
-                <strong>WinRAR unavailable.</strong>
-                Install WinRAR (<code class="ot-mono">rar.exe</code>) locally to enable <code class="ot-mono">.rar</code> archive creation. ZIP and 7Z work without it.
+                <strong>{{ t('tools.zip-folder.winrar_unavailable') }}</strong>
+                {{ t('tools.zip-folder.winrar_hint') }}
               </div>
             </div>
           </div>
 
           <div class="ot-field" id="compression-group" data-show-when="format=zip">
-            <label for="compression" class="ot-label">ZIP compression</label>
+            <label for="compression" class="ot-label">{{ t('tools.zip-folder.zip_compression') }}</label>
             <select class="ot-select" id="compression" name="compression">
               {% for key, pair in compression_levels.items() %}
-              <option value="{{ key }}" {{ 'selected' if key == default_compression }}>{{ pair[0] }}</option>
+              {% set c_key = 'tools.zip-folder.compression.' ~ key %}
+              {% set c_label = t(c_key) %}
+              <option value="{{ key }}" {{ 'selected' if key == default_compression }}>{{ pair[0] if c_label == c_key else c_label }}</option>
               {% endfor %}
             </select>
-            <span class="ot-hint">Store skips re-compression for already compressed photos or videos.</span>
+            <span class="ot-hint">{{ t('tools.zip-folder.compression_hint') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Create archive', submit_icon='archive', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.zip-folder.submit_label'), submit_icon='archive', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

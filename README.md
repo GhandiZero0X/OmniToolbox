@@ -46,6 +46,7 @@ OmniToolbox replaces dozens of ad-heavy, file-size-limited online converters wit
 - **Recent Jobs History Drawer:** Click **History** in the topbar to inspect active outputs, see remaining retention countdowns, download single files or ZIP bundles, chain files, or delete finished jobs early.
 - **Saved Presets (`localStorage`):** Save, apply, and delete custom settings per tool page (passwords, files, hidden inputs, and CSRF tokens are never stored).
 - **Light / Dark Theme & Offline SVG Icons:** Persisted theme switcher with zero flash-of-wrong-theme, responsive collapsible sidebar, and monochrome Lucide inline SVG icons.
+- **Multi-Language UI (`EN` / `ID` / `JA`):** Zero-compile JSON internationalization across all 43 tools with an accessible topbar language switcher (`English`, `Bahasa Indonesia`, `日本語`), trilingual `Ctrl+K` search keywords, CJK font stack polish, and session + `ot_lang` cookie persistence under strict nonce CSP.
 - **Live Engine Status (`GET /api/system-status`):** Real-time topbar pill and dashboard readiness panel showing exactly which local binaries, cookies, and AI engines are ready.
 
 ---

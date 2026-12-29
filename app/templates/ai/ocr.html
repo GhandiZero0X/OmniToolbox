@@ -5,17 +5,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}OCR Image &amp; Scanned PDF{% endblock %}
+{% block title %}{{ t('tools.ai-ocr.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='OCR Image & Scanned PDF',
-    summary='Recognize printed text in photos or scanned PDFs into copyable TXT/Markdown or selectable Searchable PDFs via local Tesseract OCR.',
+    title=t('tools.ai-ocr.name'),
+    summary=t('tools.ai-ocr.summary'),
     formats=['PDF', 'PNG', 'JPG', 'TXT', 'MD'],
     icon_name='scan-text',
     requires='ocr.available',
-    requires_hint=setup_hint,
+    requires_hint=t('tools.ai-ocr.requires_hint'),
     initially_missing=(not ocr_ready)
   ) }}
 
@@ -36,76 +36,76 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop images or scanned PDFs here',
-          hint='PDF (max ' ~ max_pages ~ ' pages), JPG, PNG, WebP, HEIC'
+          title=t('tools.ai-ocr.dropzone_title'),
+          hint=t('tools.ai-ocr.dropzone_hint', max_pages=max_pages)
         ) }}
 
         <section id="ocr-preview-card" class="ot-panel ot-hidden" aria-live="polite">
           <div class="ot-code-head">
-            <span>Extracted Text Preview</span>
+            <span>{{ t('tools.ai-ocr.preview_title') }}</span>
             <button type="button" id="copy-ocr-btn" class="ot-btn ot-btn--sm">
               {{ icon('copy', 13) }}
-              <span>Copy text</span>
+              <span>{{ t('common.copy_text') }}</span>
             </button>
           </div>
           <pre id="ocr-preview-text" class="ot-code-pre"></pre>
         </section>
 
-        {{ result_panel(title='OCR outputs', col_metric='Format') }}
+        {{ result_panel(title=t('tools.ai-ocr.results_title'), col_metric=t('results.col_format')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">OCR Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.ai-ocr.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="ocr-language" class="ot-label">Recognition language</label>
+            <label for="ocr-language" class="ot-label">{{ t('tools.ai-ocr.recognition_language') }}</label>
             <select class="ot-select" id="ocr-language" name="language">
-              <option value="eng" selected>English (eng)</option>
-              <option value="ind">Indonesian (ind)</option>
-              <option value="eng+ind">English + Indonesian (eng+ind)</option>
+              <option value="eng" selected>{{ t('tools.ai-ocr.lang_eng') }}</option>
+              <option value="ind">{{ t('tools.ai-ocr.lang_ind') }}</option>
+              <option value="eng+ind">{{ t('tools.ai-ocr.lang_both') }}</option>
             </select>
-            <span class="ot-hint">Installed Tesseract language packs from <code class="ot-mono">/api/system-status</code> appear automatically.</span>
+            <span class="ot-hint">{{ t('tools.ai-ocr.lang_hint') }}</span>
           </div>
 
           <div class="ot-field">
-            <span class="ot-label">Output mode</span>
-            <div class="ot-segmented" role="radiogroup" aria-label="OCR output mode">
+            <span class="ot-label">{{ t('tools.ai-ocr.output_mode') }}</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.ai-ocr.mode_aria') }}">
               <label class="ot-seg-option" for="ocr-mode-text">
                 <input type="radio" id="ocr-mode-text" name="output_mode" value="text" checked>
-                <span class="ot-seg-label">Copyable Text</span>
+                <span class="ot-seg-label">{{ t('tools.ai-ocr.mode_text') }}</span>
               </label>
               <label class="ot-seg-option" for="ocr-mode-pdf">
                 <input type="radio" id="ocr-mode-pdf" name="output_mode" value="searchable_pdf">
-                <span class="ot-seg-label">Searchable PDF</span>
+                <span class="ot-seg-label">{{ t('tools.ai-ocr.mode_pdf') }}</span>
               </label>
             </div>
           </div>
 
           <div class="ot-field" data-show-when="ocr-mode-text=text">
-            <label for="text_format" class="ot-label">Text format</label>
+            <label for="text_format" class="ot-label">{{ t('tools.ai-ocr.text_format') }}</label>
             <select class="ot-select" id="text_format" name="text_format">
-              <option value="txt" selected>Plain text (.txt)</option>
-              <option value="md">Markdown (.md)</option>
+              <option value="txt" selected>{{ t('tools.ai-ocr.opt_txt') }}</option>
+              <option value="md">{{ t('tools.ai-ocr.opt_md') }}</option>
             </select>
           </div>
 
           <div class="ot-field">
-            <label for="dpi" class="ot-label">PDF rasterization DPI</label>
+            <label for="dpi" class="ot-label">{{ t('tools.ai-ocr.dpi_label') }}</label>
             <select class="ot-select ot-mono" id="dpi" name="dpi">
-              <option value="150">150 DPI (faster)</option>
-              <option value="200" selected>200 DPI (balanced)</option>
-              <option value="300">300 DPI (highest accuracy)</option>
+              <option value="150">{{ t('tools.ai-ocr.dpi_150') }}</option>
+              <option value="200" selected>{{ t('tools.ai-ocr.dpi_200') }}</option>
+              <option value="300">{{ t('tools.ai-ocr.dpi_300') }}</option>
             </select>
-            <span class="ot-hint">Used when rasterizing scanned PDF pages prior to OCR.</span>
+            <span class="ot-hint">{{ t('tools.ai-ocr.dpi_hint') }}</span>
           </div>
 
           <div class="ot-note-box">
             {{ icon('cpu', 15) }}
-            <span>Runs asynchronously page-by-page in the Local AI queue without blocking other suites.</span>
+            <span>{{ t('tools.ai-ocr.async_note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Run OCR', submit_icon='scan-text', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.ai-ocr.submit_label'), submit_icon='scan-text', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

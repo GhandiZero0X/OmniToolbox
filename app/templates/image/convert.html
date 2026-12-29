@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Convert Image{% endblock %}
+{% block title %}{{ t('tools.image-convert.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Convert Image',
-    summary='Batch-convert between HEIC, JPG, JPEG, PNG, and WebP with EXIF auto-orientation and ICC color profile preservation.',
+    title=t('tools.image-convert.name'),
+    summary=t('tools.image-convert.summary'),
     formats=['HEIC', 'HEIF', 'JPG', 'JPEG', 'PNG', 'WebP'],
     icon_name='arrow-left-right'
   ) }}
@@ -32,41 +32,41 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop images here or click to browse',
-          hint='HEIC, HEIF, JPG, JPEG, PNG, WebP'
+          title=t('tools.image-convert.dropzone_title'),
+          hint=t('tools.image-convert.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Converted files', col_metric='Format') }}
+        {{ result_panel(title=t('tools.image-convert.results_title'), col_metric=t('tools.image-convert.col_metric')) }}
       </div>
 
       <!-- Sticky Right Column: Settings & Submit Controls -->
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Output Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-convert.output_settings') }}</h2>
 
           <div class="ot-field">
-            <label for="target_format" class="ot-label">Target format</label>
+            <label for="target_format" class="ot-label">{{ t('tools.image-convert.target_format') }}</label>
             <select class="ot-select" id="target_format" name="target_format">
               <option value="jpg" selected>JPG</option>
               <option value="jpeg">JPEG</option>
-              <option value="png">PNG (lossless, alpha)</option>
+              <option value="png">{{ t('tools.image-convert.format_png_option') }}</option>
               <option value="webp">WebP</option>
               <option value="heic">HEIC</option>
             </select>
-            <span class="ot-hint">Transparency is flattened onto white when exporting to JPG or JPEG.</span>
+            <span class="ot-hint">{{ t('tools.image-convert.target_format_hint') }}</span>
           </div>
 
           <div class="ot-field" id="quality-group" data-hide-when="target_format=png">
             <div class="ot-label-row">
-              <label for="quality" class="ot-label">Quality</label>
+              <label for="quality" class="ot-label">{{ t('tools.image-convert.quality') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">95</output>%</span>
             </div>
             <input type="range" class="ot-range" id="quality" name="quality"
                    min="50" max="100" step="5" value="95" data-output="quality-value">
-            <span class="ot-hint">95% preserves visual fidelity; lower values reduce output file size.</span>
+            <span class="ot-hint">{{ t('tools.image-convert.quality_hint') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Convert images', submit_icon='refresh-cw', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.image-convert.submit_label'), submit_icon='refresh-cw', reset_label=t('tools.image-convert.reset_label')) }}
         </div>
       </aside>
     </div>

@@ -1,11 +1,11 @@
 {% from "components/icons.html" import icon %}
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="{{ current_lang }}" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}{{ current_tool.name if current_tool else 'Overview' }}{% endblock %} · OmniToolbox</title>
+  <title>{% block title %}{{ current_tool.name if current_tool else t('nav.overview') }}{% endblock %} · OmniToolbox</title>
 
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/Logo.png') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/Logo.png') }}">
@@ -42,14 +42,14 @@
     <div id="ot-backdrop" class="ot-backdrop" aria-hidden="true"></div>
 
     <!-- Persistent Left Sidebar (6 Suites) -->
-    <aside id="ot-sidebar" class="ot-sidebar" aria-label="Workspace navigation">
+    <aside id="ot-sidebar" class="ot-sidebar" aria-label="{{ t('nav.workspace_aria') }}">
       <div class="ot-sidebar-brand">
         <a class="ot-brand-link" href="{{ url_for('main.index') }}">
           <img src="{{ url_for('static', filename='img/Logo.png') }}" alt="" class="ot-brand-mark">
           <span class="ot-brand-text">OmniToolbox</span>
         </a>
         <button id="ot-sidebar-collapse" class="ot-icon-btn ot-icon-btn--ghost ot-desktop-collapse-btn" type="button"
-                aria-label="Toggle sidebar" title="Collapse sidebar">
+                aria-label="{{ t('nav.toggle_sidebar') }}" title="{{ t('nav.collapse_sidebar') }}">
           {{ icon('panel-left', 15) }}
         </button>
       </div>
@@ -89,7 +89,7 @@
       </nav>
 
       <div class="ot-sidebar-footer">
-        <span class="ot-sidebar-footer-text">Localhost workspace</span>
+        <span class="ot-sidebar-footer-text">{{ t('nav.localhost_workspace') }}</span>
         <span class="ot-mono ot-sidebar-footer-text">127.0.0.1</span>
       </div>
     </aside>
@@ -99,11 +99,11 @@
       <header class="ot-topbar">
         <div class="ot-topbar-left">
           <button id="ot-mobile-menu" class="ot-icon-btn ot-mobile-menu-btn" type="button"
-                  aria-label="Open navigation menu" aria-expanded="false" aria-controls="ot-sidebar">
+                  aria-label="{{ t('nav.open_menu') }}" aria-expanded="false" aria-controls="ot-sidebar">
             {{ icon('menu', 16) }}
           </button>
 
-          <nav class="ot-breadcrumbs" aria-label="Breadcrumb">
+          <nav class="ot-breadcrumbs" aria-label="{{ t('nav.breadcrumb_aria') }}">
             <a class="ot-crumb-link ot-crumb-root" href="{{ url_for('main.index') }}">OmniToolbox</a>
             {% if current_tool %}
             <span class="ot-crumb-sep-root" aria-hidden="true">{{ icon('chevron-right', 13) }}</span>
@@ -112,31 +112,56 @@
             <span class="ot-crumb-current">{{ current_tool.name }}</span>
             {% else %}
             <span class="ot-crumb-sep-root" aria-hidden="true">{{ icon('chevron-right', 13) }}</span>
-            <span class="ot-crumb-current">Overview</span>
+            <span class="ot-crumb-current">{{ t('nav.overview') }}</span>
             {% endif %}
           </nav>
         </div>
 
         <div class="ot-topbar-right">
-          <button type="button" class="ot-cmdk-trigger" data-cmdk-open aria-label="Open command palette">
+          <button type="button" class="ot-cmdk-trigger" data-cmdk-open aria-label="{{ t('topbar.open_cmdk') }}">
             {{ icon('search', 14) }}
-            <span class="ot-cmdk-trigger-label">Search tools...</span>
+            <span class="ot-cmdk-trigger-label">{{ t('topbar.search_tools') }}</span>
             <kbd class="ot-kbd">Ctrl K</kbd>
           </button>
 
-          <a class="ot-status-pill" href="{{ url_for('main.index') }}#local-environment" title="View local engine readiness">
+          <a class="ot-status-pill" href="{{ url_for('main.index') }}#local-environment" title="{{ t('topbar.view_engine_readiness') }}">
             <span id="ot-status-dot" class="ot-dot"></span>
-            <span id="ot-status-text" class="ot-status-pill-text ot-mono">Checking...</span>
+            <span id="ot-status-text" class="ot-status-pill-text ot-mono">{{ t('topbar.checking') }}</span>
           </a>
 
           <button id="ot-history-toggle" class="ot-history-trigger" type="button"
-                  aria-label="Open recent jobs history" aria-expanded="false" aria-controls="ot-history-drawer" title="Recent jobs">
+                  aria-label="{{ t('topbar.history_aria') }}" aria-expanded="false" aria-controls="ot-history-drawer" title="{{ t('topbar.history_title') }}">
             {{ icon('history', 14) }}
-            <span class="ot-history-trigger-label">History</span>
+            <span class="ot-history-trigger-label">{{ t('topbar.history') }}</span>
             <span id="ot-history-count" class="ot-badge ot-badge--mono ot-hidden">0</span>
           </button>
 
-          <button id="theme-toggle" class="ot-icon-btn" type="button" aria-label="Switch theme">
+          <div class="ot-lang-wrap" id="ot-lang-wrap">
+            <button id="ot-lang-toggle" class="ot-lang-trigger" type="button"
+                    aria-haspopup="menu" aria-expanded="false" aria-controls="ot-lang-menu"
+                    aria-label="{{ t('topbar.switch_language_aria') }}" title="{{ t('topbar.language') }}">
+              {{ icon('globe', 14) }}
+              <span class="ot-lang-code ot-mono">{{ current_lang_short }}</span>
+            </button>
+            <div id="ot-lang-menu" class="ot-lang-menu ot-hidden" role="menu" aria-label="{{ t('topbar.language') }}">
+              {% set next_target = request.full_path.rstrip('?') %}
+              {% for code, label in supported_languages.items() %}
+              <a class="ot-lang-option {{ 'is-active' if code == current_lang }}"
+                 href="{{ url_for('main.set_lang_redirect', lang=code, next=next_target) }}"
+                 role="menuitemradio"
+                 aria-checked="{{ 'true' if code == current_lang else 'false' }}"
+                 data-lang-choice="{{ code }}">
+                <span class="ot-lang-option-code ot-mono">{{ language_short_codes.get(code, code|upper) }}</span>
+                <span class="ot-lang-option-label">{{ label }}</span>
+                {% if code == current_lang %}
+                {{ icon('check', 13, 'ot-lang-check') }}
+                {% endif %}
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+
+          <button id="theme-toggle" class="ot-icon-btn" type="button" aria-label="{{ t('topbar.switch_theme') }}">
             {{ icon('moon', 15) }}
           </button>
         </div>
@@ -149,35 +174,35 @@
   </div>
 
   <!-- Command Palette Modal (Ctrl+K / Cmd+K) -->
-  <div id="ot-cmdk" class="ot-cmdk-backdrop ot-hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div id="ot-cmdk" class="ot-cmdk-backdrop ot-hidden" role="dialog" aria-modal="true" aria-label="{{ t('topbar.cmdk_aria') }}">
     <div class="ot-cmdk-dialog">
       <div class="ot-cmdk-head">
         {{ icon('search', 16) }}
         <input id="ot-cmdk-input" class="ot-cmdk-input" type="text"
-               placeholder="Jump to tool or format (heic, mp3, merge, telegram)..." autocomplete="off" spellcheck="false">
+               placeholder="{{ t('topbar.cmdk_placeholder') }}" autocomplete="off" spellcheck="false">
         <kbd class="ot-kbd">Esc</kbd>
       </div>
       <ul id="ot-cmdk-list" class="ot-cmdk-list" role="listbox"></ul>
       <div class="ot-cmdk-foot">
-        <span>Use arrow keys to navigate, Enter to open</span>
-        <span class="ot-mono">{{ tool_catalog|length }} tools</span>
+        <span>{{ t('topbar.cmdk_hint') }}</span>
+        <span class="ot-mono">{{ t('topbar.cmdk_tools_count', count=tool_catalog|length) }}</span>
       </div>
     </div>
   </div>
 
   <!-- Recent Jobs Slide-Over Drawer -->
   <div id="ot-history-backdrop" class="ot-drawer-backdrop ot-hidden" aria-hidden="true"></div>
-  <aside id="ot-history-drawer" class="ot-drawer ot-hidden" role="dialog" aria-modal="true" aria-label="Recent jobs">
+  <aside id="ot-history-drawer" class="ot-drawer ot-hidden" role="dialog" aria-modal="true" aria-label="{{ t('history.aria') }}">
     <div class="ot-drawer-head">
       <div class="ot-drawer-title-wrap">
         {{ icon('history', 15) }}
-        <h2 class="ot-drawer-title">Recent Jobs</h2>
+        <h2 class="ot-drawer-title">{{ t('history.title') }}</h2>
       </div>
       <div class="ot-drawer-actions">
-        <button id="ot-history-refresh" type="button" class="ot-icon-btn ot-icon-btn--ghost" aria-label="Refresh history" title="Refresh">
+        <button id="ot-history-refresh" type="button" class="ot-icon-btn ot-icon-btn--ghost" aria-label="{{ t('history.refresh_aria') }}" title="{{ t('common.refresh') }}">
           {{ icon('refresh-cw', 14) }}
         </button>
-        <button id="ot-history-close" type="button" class="ot-icon-btn ot-icon-btn--ghost" aria-label="Close recent jobs" title="Close (Esc)">
+        <button id="ot-history-close" type="button" class="ot-icon-btn ot-icon-btn--ghost" aria-label="{{ t('history.close_aria') }}" title="{{ t('common.close_esc') }}">
           {{ icon('x', 15) }}
         </button>
       </div>
@@ -185,7 +210,7 @@
     <div class="ot-drawer-body">
       <div id="ot-history-list" class="ot-history-list"></div>
       <div id="ot-history-empty" class="ot-history-empty ot-hidden">
-        No active local outputs yet. Processed files stay downloadable here until their retention window expires.
+        {{ t('history.empty') }}
       </div>
     </div>
   </aside>
@@ -193,11 +218,13 @@
   <!-- Toast Notification Stack -->
   <div id="ot-toast-stack" class="ot-toast-stack" aria-live="polite"></div>
 
-  <!-- Embedded Tool Search Index & Chaining Catalog -->
+  <!-- Embedded i18n Dictionary, Tool Search Index & Chaining Catalog (CSP-safe JSON data) -->
+  <script id="ot-i18n-data" type="application/json">{{ client_translations | tojson }}</script>
   <script id="ot-tool-index" type="application/json">{{ tool_search_index | tojson }}</script>
   <script id="ot-chain-map" type="application/json">{{ tool_chain_map | tojson }}</script>
 
   <!-- Shared Core Vanilla JS Modules -->
+  <script src="{{ url_for('static', filename='js/core/i18n.js') }}"></script>
   <script src="{{ url_for('static', filename='js/core/icons.js') }}"></script>
   <script src="{{ url_for('static', filename='js/core/toast.js') }}"></script>
   <script src="{{ url_for('static', filename='js/core/http.js') }}"></script>

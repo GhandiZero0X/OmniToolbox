@@ -2,21 +2,23 @@
 (() => {
   "use strict";
 
+  const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const presetSelect = document.getElementById("format_preset");
   const customInput = document.getElementById("custom_format");
   const startInput = document.getElementById("start_number");
   const previewBadge = document.getElementById("pn-preview-badge");
   if (!presetSelect || !previewBadge) return;
 
-  const PRESETS = {
-    slash: "{page} / {total}",
-    page_of: "Page {page} of {total}",
-    number_only: "{page}",
-  };
+  function getTemplate(preset) {
+    if (preset === "custom") return (customInput && customInput.value) || "{page}";
+    if (preset === "page_of") return t("tools.pdf-page-numbers.tpl_page_of", {}, "Page {page} of {total}");
+    if (preset === "number_only") return "{page}";
+    return "{page} / {total}";
+  }
 
   function updatePreview() {
-    const preset = presetSelect.value;
-    const raw = preset === "custom" ? ((customInput && customInput.value) || "{page}") : (PRESETS[preset] || "{page} / {total}");
+    const raw = getTemplate(presetSelect.value);
     const start = Math.max(1, parseInt((startInput && startInput.value) || "1", 10) || 1);
     const sampleTotal = start + 11;
     previewBadge.textContent = raw

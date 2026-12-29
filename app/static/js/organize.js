@@ -3,6 +3,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const SRC_COLORS = ["#2563eb", "#059669", "#d97706", "#e11d48", "#7c3aed", "#0891b2"];
 
   const dropzone = document.getElementById("dropzone");
@@ -55,7 +56,7 @@
     if (!zoomModal || !zoomImage) return;
     zoomImage.src = src;
     zoomImage.style.transform = rotation ? `rotate(${rotation}deg)` : "";
-    if (zoomTitle) zoomTitle.textContent = label || "Page Preview";
+    if (zoomTitle) zoomTitle.textContent = label || t("tools.pdf-organize.modal_title", {}, "Page Preview");
     zoomModal.classList.remove("ot-hidden");
   }
 
@@ -133,12 +134,12 @@
     const files = Array.from(fileListObj);
 
     if (files.length > 10) {
-      showError("Maximum 10 PDF files per session.");
+      showError(t("tools.pdf-organize.js.max_files_err", {}, "Maximum 10 PDF files per session."));
       return;
     }
     for (const file of files) {
       if (!file.name.toLowerCase().endsWith(".pdf")) {
-        showError(`"${file.name}" is not a PDF file.`);
+        showError(t("tools.pdf-organize.js.not_pdf_err", { name: file.name }, `"${file.name}" is not a PDF file.`));
         return;
       }
     }
@@ -150,7 +151,7 @@
       uploadProgressBar.style.width = "0%";
       uploadProgressBar.classList.remove("is-indeterminate");
     }
-    if (uploadStatusText) uploadStatusText.textContent = "Uploading PDFs...";
+    if (uploadStatusText) uploadStatusText.textContent = t("tools.pdf-organize.js.uploading_pdfs", {}, "Uploading PDFs...");
     if (uploadPercentText) uploadPercentText.textContent = "0%";
     busy = true;
 
@@ -163,7 +164,7 @@
         if (percent >= 100) {
           uploadProgressBar.style.width = "100%";
           uploadProgressBar.classList.add("is-indeterminate");
-          if (uploadStatusText) uploadStatusText.textContent = "Rendering page thumbnails...";
+          if (uploadStatusText) uploadStatusText.textContent = t("tools.pdf-organize.js.rendering_thumbs", {}, "Rendering page thumbnails...");
           if (uploadPercentText) uploadPercentText.textContent = "";
         } else {
           uploadProgressBar.style.width = `${Math.round(percent)}%`;
@@ -176,13 +177,13 @@
     if (loadingUpload) loadingUpload.classList.add("ot-hidden");
 
     if (!res.ok || !res.data || !res.data.thumbnails) {
-      showError(res.error || "Failed to upload PDFs.");
+      showError(res.error || t("tools.pdf-organize.js.upload_failed", {}, "Failed to upload PDFs."));
       return;
     }
 
     currentJobId = res.data.job_id;
     buildEditor(res.data.thumbnails);
-    if (OmniUI.toast) OmniUI.toast.success(`Loaded ${res.data.thumbnails.length} pages.`);
+    if (OmniUI.toast) OmniUI.toast.success(t("tools.pdf-organize.js.loaded_pages", { count: res.data.thumbnails.length }, `Loaded ${res.data.thumbnails.length} pages.`));
   }
 
   function buildEditor(thumbnails) {
@@ -204,7 +205,7 @@
       const img = document.createElement("img");
       img.src = item.url;
       img.className = "ot-org-thumb";
-      img.alt = `PDF ${item.file_id + 1} page ${item.page_index + 1}`;
+      img.alt = t("tools.pdf-organize.js.page_alt", { pdf: item.file_id + 1, page: item.page_index + 1 }, `PDF ${item.file_id + 1} page ${item.page_index + 1}`);
       img.draggable = false;
       img.loading = "lazy";
       thumbWrap.appendChild(img);
@@ -221,20 +222,20 @@
       const zoomBtn = document.createElement("button");
       zoomBtn.type = "button";
       zoomBtn.className = "ot-icon-btn";
-      zoomBtn.title = "Zoom preview";
-      zoomBtn.setAttribute("aria-label", "Zoom page preview");
+      zoomBtn.title = t("tools.pdf-organize.js.zoom_title", {}, "Zoom preview");
+      zoomBtn.setAttribute("aria-label", t("tools.pdf-organize.js.zoom_aria", {}, "Zoom page preview"));
       if (OmniUI.icon) zoomBtn.appendChild(OmniUI.icon("zoom-in", 13));
       zoomBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         const rot = parseInt(card.dataset.rotation, 10) || 0;
-        openZoom(img.src, `Page ${badge.textContent} · PDF ${item.file_id + 1} (${rot}°)`, rot);
+        openZoom(img.src, t("tools.pdf-organize.js.zoom_heading", { page: badge.textContent, pdf: item.file_id + 1, rot }, `Page ${badge.textContent} · PDF ${item.file_id + 1} (${rot}°)`), rot);
       });
 
       const rotateBtn = document.createElement("button");
       rotateBtn.type = "button";
       rotateBtn.className = "ot-icon-btn";
-      rotateBtn.title = "Rotate 90° clockwise";
-      rotateBtn.setAttribute("aria-label", "Rotate page 90 degrees");
+      rotateBtn.title = t("tools.pdf-organize.js.rotate_title", {}, "Rotate 90° clockwise");
+      rotateBtn.setAttribute("aria-label", t("tools.pdf-organize.js.rotate_aria", {}, "Rotate page 90 degrees"));
       if (OmniUI.icon) rotateBtn.appendChild(OmniUI.icon("rotate-cw", 13));
       rotateBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -247,13 +248,13 @@
       const deleteBtn = document.createElement("button");
       deleteBtn.type = "button";
       deleteBtn.className = "ot-icon-btn ot-btn--danger";
-      deleteBtn.title = "Delete page";
-      deleteBtn.setAttribute("aria-label", "Delete page");
+      deleteBtn.title = t("tools.pdf-organize.js.delete_title", {}, "Delete page");
+      deleteBtn.setAttribute("aria-label", t("tools.pdf-organize.js.delete_aria", {}, "Delete page"));
       if (OmniUI.icon) deleteBtn.appendChild(OmniUI.icon("x", 13));
       deleteBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (pageGrid.children.length <= 1) {
-          if (OmniUI.toast) OmniUI.toast.warning("At least 1 page must remain in the PDF.");
+          if (OmniUI.toast) OmniUI.toast.warning(t("tools.pdf-organize.js.min_one_page", {}, "At least 1 page must remain in the PDF."));
           return;
         }
         card.remove();
@@ -273,7 +274,7 @@
   function initSortable() {
     if (sortableInstance) sortableInstance.destroy();
     if (typeof Sortable === "undefined") {
-      if (OmniUI.toast) OmniUI.toast.warning("Drag-and-drop library failed to load.");
+      if (OmniUI.toast) OmniUI.toast.warning(t("tools.pdf-organize.js.sortable_missing", {}, "Drag-and-drop library failed to load."));
       return;
     }
     sortableInstance = new Sortable(pageGrid, {
@@ -340,7 +341,7 @@
       saveBtn.disabled = false;
 
       if (!res.ok || !res.data || !res.data.download_url) {
-        showError(res.error || "Failed to export organized PDF.");
+        showError(res.error || t("tools.pdf-organize.js.export_failed", {}, "Failed to export organized PDF."));
         return;
       }
 
@@ -349,7 +350,7 @@
         downloadReady.classList.remove("ot-hidden");
       }
       window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: currentJobId } }));
-      if (OmniUI.toast) OmniUI.toast.success("Organized PDF ready for download.");
+      if (OmniUI.toast) OmniUI.toast.success(t("tools.pdf-organize.js.ready_toast", {}, "Organized PDF ready for download."));
       window.location.href = res.data.download_url;
     });
   }

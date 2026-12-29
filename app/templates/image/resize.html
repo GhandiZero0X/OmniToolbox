@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Resize &amp; Crop Preset{% endblock %}
+{% block title %}{{ t('tools.image-resize.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Resize & Crop Preset',
-    summary='Batch-resize or crop images by exact pixels, percentage, social aspect ratios, or Indonesian Pas Foto (300 DPI) presets.',
+    title=t('tools.image-resize.name'),
+    summary=t('tools.image-resize.summary'),
     formats=['JPG', 'PNG', 'WebP', 'HEIC'],
     icon_name='scaling'
   ) }}
@@ -31,48 +31,48 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop images here or click to browse',
-          hint='HEIC, HEIF, JPG, JPEG, PNG, WebP'
+          title=t('tools.image-resize.dropzone_title'),
+          hint=t('tools.image-resize.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Resized images', col_metric='Output px', show_preview_hint=True) }}
+        {{ result_panel(title=t('tools.image-resize.results_title'), col_metric=t('results.col_output_px'), show_preview_hint=True) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Resize Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-resize.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="resize-mode" class="ot-label">Resize mode</label>
+            <label for="resize-mode" class="ot-label">{{ t('tools.image-resize.resize_mode') }}</label>
             <select class="ot-select" id="resize-mode" name="mode">
-              <option value="pixels" selected>Exact pixels (width / height)</option>
-              <option value="percent">Scale by percentage (10%–200%)</option>
-              <option value="preset">Aspect ratio &amp; Pas Foto preset</option>
+              <option value="pixels" selected>{{ t('tools.image-resize.mode_pixels') }}</option>
+              <option value="percent">{{ t('tools.image-resize.mode_percent') }}</option>
+              <option value="preset">{{ t('tools.image-resize.mode_preset') }}</option>
             </select>
           </div>
 
           <div class="ot-field" id="pixels-group" data-show-when="resize-mode=pixels">
             <div class="ot-field-row">
               <div class="ot-field">
-                <label for="width" class="ot-label">Width (px)</label>
+                <label for="width" class="ot-label">{{ t('tools.image-resize.width_px') }}</label>
                 <input type="number" class="ot-input ot-mono" id="width" name="width"
                        min="{{ min_dim }}" max="{{ max_dim }}" placeholder="1080">
               </div>
               <div class="ot-field">
-                <label for="height" class="ot-label">Height (px)</label>
+                <label for="height" class="ot-label">{{ t('tools.image-resize.height_px') }}</label>
                 <input type="number" class="ot-input ot-mono" id="height" name="height"
-                       min="{{ min_dim }}" max="{{ max_dim }}" placeholder="Auto">
+                       min="{{ min_dim }}" max="{{ max_dim }}" placeholder="{{ t('tools.image-resize.auto_placeholder') }}">
               </div>
             </div>
             <label class="ot-check-row" for="keep_aspect">
               <input type="checkbox" id="keep_aspect" name="keep_aspect" value="1" checked>
-              <span>Preserve aspect ratio when one dimension is blank</span>
+              <span>{{ t('tools.image-resize.keep_aspect') }}</span>
             </label>
           </div>
 
           <div class="ot-field ot-hidden" id="percent-group" data-show-when="resize-mode=percent">
             <div class="ot-label-row">
-              <label for="percent" class="ot-label">Scale factor</label>
+              <label for="percent" class="ot-label">{{ t('tools.image-resize.scale_factor') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="percent-value" for="percent">50</output>%</span>
             </div>
             <input type="range" class="ot-range" id="percent" name="percent"
@@ -80,56 +80,58 @@
           </div>
 
           <div class="ot-field ot-hidden" id="preset-group" data-show-when="resize-mode=preset">
-            <label for="preset" class="ot-label">Target preset</label>
+            <label for="preset" class="ot-label">{{ t('tools.image-resize.target_preset') }}</label>
             <select class="ot-select" id="preset" name="preset">
               {% for key, triple in presets.items() %}
-              <option value="{{ key }}">{{ triple[0] }}</option>
+              {% set rp_key = 'tools.image-resize.presets.' ~ key %}
+              {% set rp_label = t(rp_key) %}
+              <option value="{{ key }}">{{ triple[0] if rp_label == rp_key else rp_label }}</option>
               {% endfor %}
             </select>
-            <span class="ot-hint">Pas Foto sizes use exact <span class="ot-mono">300 DPI</span> pixel targets.</span>
+            <span class="ot-hint">{{ t('tools.image-resize.preset_hint_before') }} <span class="ot-mono">300 DPI</span> {{ t('tools.image-resize.preset_hint_after') }}</span>
           </div>
 
           <div class="ot-field" id="fit-group" data-hide-when="resize-mode=percent">
-            <label for="fit" class="ot-label">Fit strategy</label>
+            <label for="fit" class="ot-label">{{ t('tools.image-resize.fit_strategy') }}</label>
             <select class="ot-select" id="fit" name="fit">
-              <option value="cover" selected>Cover (center-crop to fill)</option>
-              <option value="contain">Contain (fit &amp; pad background)</option>
-              <option value="stretch">Stretch (ignore ratio)</option>
+              <option value="cover" selected>{{ t('tools.image-resize.fit_cover') }}</option>
+              <option value="contain">{{ t('tools.image-resize.fit_contain') }}</option>
+              <option value="stretch">{{ t('tools.image-resize.fit_stretch') }}</option>
             </select>
           </div>
 
           <div class="ot-field ot-hidden" id="pad-color-group" data-show-when="fit=contain">
             <div class="ot-label-row">
-              <label for="bg_color" class="ot-label">Pad background color</label>
+              <label for="bg_color" class="ot-label">{{ t('tools.image-resize.pad_bg_color') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="pad-hex" for="bg_color">#FFFFFF</output></span>
             </div>
             <div class="ot-color-row">
               <input type="color" class="ot-color-input" id="bg_color" name="bg_color" value="#ffffff"
-                     data-output="pad-hex" aria-label="Padding background color">
-              <span class="ot-hint">Transparent padding is preserved when output is PNG.</span>
+                     data-output="pad-hex" aria-label="{{ t('tools.image-resize.pad_bg_aria') }}">
+              <span class="ot-hint">{{ t('tools.image-resize.pad_bg_hint') }}</span>
             </div>
           </div>
 
           <div class="ot-field">
-            <label for="output_format" class="ot-label">Output format</label>
+            <label for="output_format" class="ot-label">{{ t('tools.image-resize.output_format') }}</label>
             <select class="ot-select" id="output_format" name="output_format">
-              <option value="keep" selected>Keep original format</option>
+              <option value="keep" selected>{{ t('tools.image-resize.format_keep') }}</option>
               <option value="jpg">JPG</option>
-              <option value="png">PNG (lossless)</option>
+              <option value="png">{{ t('tools.image-resize.format_png') }}</option>
               <option value="webp">WebP</option>
             </select>
           </div>
 
           <div class="ot-field" data-hide-when="output_format=png">
             <div class="ot-label-row">
-              <label for="quality" class="ot-label">Quality</label>
+              <label for="quality" class="ot-label">{{ t('tools.image-resize.quality') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">90</output>%</span>
             </div>
             <input type="range" class="ot-range" id="quality" name="quality"
                    min="50" max="100" step="5" value="90" data-output="quality-value">
           </div>
 
-          {{ action_bar(submit_label='Resize images', submit_icon='scaling', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.image-resize.submit_label'), submit_icon='scaling', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

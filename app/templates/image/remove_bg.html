@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Remove Background{% endblock %}
+{% block title %}{{ t('tools.image-remove-bg.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Remove Background',
-    summary='Automatically isolate foreground subjects with local AI (rembg u2net). Export as transparent PNG or composite onto a solid color.',
+    title=t('tools.image-remove-bg.name'),
+    summary=t('tools.image-remove-bg.summary'),
     formats=['PNG', 'JPG', 'WebP', 'HEIC'],
     icon_name='scissors'
   ) }}
@@ -32,27 +32,27 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop images here or click to browse',
-          hint='JPG, PNG, WebP, HEIC'
+          title=t('tools.image-remove-bg.dropzone_title'),
+          hint=t('tools.image-remove-bg.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Cutout results', col_metric='Format', show_preview_hint=True) }}
+        {{ result_panel(title=t('tools.image-remove-bg.results_title'), col_metric=t('results.col_format'), show_preview_hint=True) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Background Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-remove-bg.panel_title') }}</h2>
 
           <div class="ot-field">
-            <span class="ot-label">Output background</span>
-            <div class="ot-segmented" role="radiogroup" aria-label="Output background mode">
+            <span class="ot-label">{{ t('tools.image-remove-bg.output_background') }}</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.image-remove-bg.bg_mode_aria') }}">
               <label class="ot-seg-option" for="bg_transparent">
                 <input type="radio" name="bg_choice" id="bg_transparent" value="transparent" checked>
-                <span class="ot-seg-label">Transparent</span>
+                <span class="ot-seg-label">{{ t('tools.image-remove-bg.transparent') }}</span>
               </label>
               <label class="ot-seg-option" for="bg_color_opt">
                 <input type="radio" name="bg_choice" id="bg_color_opt" value="color">
-                <span class="ot-seg-label">Solid color</span>
+                <span class="ot-seg-label">{{ t('tools.image-remove-bg.solid_color') }}</span>
               </label>
             </div>
           </div>
@@ -60,25 +60,25 @@
           <div class="ot-field" data-show-when="bg_transparent=transparent">
             <div class="ot-swatch-bar">
               <span class="ot-swatch-chip ot-checkerboard" aria-hidden="true"></span>
-              <span>Exports lossless <span class="ot-mono">RGBA PNG</span> with alpha transparency.</span>
+              <span>{{ t('tools.image-remove-bg.transparent_note_before') }} <span class="ot-mono">RGBA PNG</span> {{ t('tools.image-remove-bg.transparent_note_after') }}</span>
             </div>
           </div>
 
           <div class="ot-field ot-hidden" id="color-picker-group" data-show-when="bg_color_opt=color">
             <div class="ot-label-row">
-              <label for="bg_color" class="ot-label">Fill color</label>
+              <label for="bg_color" class="ot-label">{{ t('tools.image-remove-bg.fill_color') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="bg-color-hex" for="bg_color">#FFFFFF</output></span>
             </div>
             <div class="ot-color-row">
               <input type="color" class="ot-color-input" id="bg_color" name="bg_color" value="#ffffff"
-                     data-output="bg-color-hex" aria-label="Choose solid background color">
-              <span class="ot-hint">Composites subject onto a solid color and exports as JPG.</span>
+                     data-output="bg-color-hex" aria-label="{{ t('tools.image-remove-bg.choose_color_aria') }}">
+              <span class="ot-hint">{{ t('tools.image-remove-bg.fill_color_hint') }}</span>
             </div>
           </div>
 
           <div class="ot-field ot-hidden" id="quality-group" data-show-when="bg_color_opt=color">
             <div class="ot-label-row">
-              <label for="quality" class="ot-label">JPG quality</label>
+              <label for="quality" class="ot-label">{{ t('tools.image-remove-bg.jpg_quality') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">95</output>%</span>
             </div>
             <input type="range" class="ot-range" id="quality" name="quality"
@@ -87,10 +87,10 @@
 
           <div class="ot-note-box">
             {{ icon('alert-triangle', 15) }}
-            <span>AI segmentation runs locally and takes a few seconds per image. On first use, rembg downloads the u2net model weights.</span>
+            <span>{{ t('tools.image-remove-bg.ai_note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Remove background', submit_icon='scissors', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.image-remove-bg.submit_label'), submit_icon='scissors', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

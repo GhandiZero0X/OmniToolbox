@@ -3,17 +3,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Telegram Downloader{% endblock %}
+{% block title %}{{ t('tools.social-telegram.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Telegram Downloader',
-    summary='Download photos, videos, and documents from Telegram channels, groups, or message links as a background ZIP job.',
+    title=t('tools.social-telegram.name'),
+    summary=t('tools.social-telegram.summary'),
     formats=['ZIP', 'MEDIA', 'DOCS'],
     icon_name='send',
     requires='telegram.ready',
-    requires_hint='Configure Telethon, .env API credentials, and complete a local login session to enable Telegram downloads.',
+    requires_hint=t('tools.social-telegram.requires_hint'),
     initially_missing=(not ready)
   ) }}
 
@@ -24,52 +24,52 @@
           method="post"
           data-social-mode="async"
           data-poll-ms="2000">
-      <h2 class="ot-panel-title">Telegram Source</h2>
+      <h2 class="ot-panel-title">{{ t('tools.social-telegram.panel_title') }}</h2>
 
       {% if not ready %}
-      <div class="ot-note-box" aria-label="Telegram setup checklist">
+      <div class="ot-note-box" aria-label="{{ t('tools.social-telegram.checklist_aria') }}">
         <div>
-          Local setup checklist (<code class="ot-mono">TELEGRAM_API_ID</code> / <code class="ot-mono">TELEGRAM_API_HASH</code> in <code class="ot-mono">.env</code>):
+          {{ t('tools.social-telegram.checklist_title') }}
         </div>
         <ul class="ot-checklist">
           <li class="ot-check-item">
-            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if lib_ready else 'ot-badge--err' }}">{{ 'OK' if lib_ready else 'MISSING' }}</span>
-            <span>Telethon package</span>
+            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if lib_ready else 'ot-badge--err' }}">{{ t('common.ok') if lib_ready else t('common.missing') }}</span>
+            <span>{{ t('tools.social-telegram.check_telethon') }}</span>
           </li>
           <li class="ot-check-item">
-            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if configured else 'ot-badge--err' }}">{{ 'OK' if configured else 'MISSING' }}</span>
-            <span>.env API credentials</span>
+            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if configured else 'ot-badge--err' }}">{{ t('common.ok') if configured else t('common.missing') }}</span>
+            <span>{{ t('tools.social-telegram.check_env') }}</span>
           </li>
           <li class="ot-check-item">
-            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if session_present else 'ot-badge--warn' }}">{{ 'OK' if session_present else 'MISSING' }}</span>
-            <span>Login session file</span>
+            <span class="ot-badge ot-badge--mono {{ 'ot-badge--ok' if session_present else 'ot-badge--warn' }}">{{ t('common.ok') if session_present else t('common.missing') }}</span>
+            <span>{{ t('tools.social-telegram.check_session') }}</span>
           </li>
         </ul>
       </div>
       {% endif %}
 
       <div class="ot-field {{ 'ot-inline-dep-note' if not ready else '' }}">
-        <label for="tg-url" class="ot-label">Group, channel, or message URL</label>
+        <label for="tg-url" class="ot-label">{{ t('tools.social-telegram.url_label') }}</label>
         <input type="url" class="ot-input ot-input--lg" id="tg-url" name="url"
                placeholder="https://t.me/channel_name" required>
-        <span class="ot-hint">Paste a public channel/group link or a direct link to a specific message.</span>
+        <span class="ot-hint">{{ t('tools.social-telegram.url_hint') }}</span>
       </div>
 
       <div class="ot-field">
-        <label for="tg-limit" class="ot-label">Message limit</label>
+        <label for="tg-limit" class="ot-label">{{ t('tools.social-telegram.limit_label') }}</label>
         <select class="ot-select ot-select--lg" id="tg-limit" name="limit">
-          <option value="10">Last 10 messages</option>
-          <option value="50" selected>Last 50 messages (recommended)</option>
-          <option value="100">Last 100 messages</option>
-          <option value="500">Last 500 messages (slow)</option>
+          <option value="10">{{ t('tools.social-telegram.limit_10') }}</option>
+          <option value="50" selected>{{ t('tools.social-telegram.limit_50') }}</option>
+          <option value="100">{{ t('tools.social-telegram.limit_100') }}</option>
+          <option value="500">{{ t('tools.social-telegram.limit_500') }}</option>
         </select>
-        <span class="ot-hint">Runs asynchronously in the background. Keep this tab open until progress reaches 100%.</span>
+        <span class="ot-hint">{{ t('tools.social-telegram.async_hint') }}</span>
       </div>
 
-      {{ action_bar(submit_label='Start download', submit_icon='send', reset_label='Clear form', disabled=(not ready)) }}
+      {{ action_bar(submit_label=t('tools.social-telegram.submit_label'), submit_icon='send', reset_label=t('common.clear_form'), disabled=(not ready)) }}
     </form>
 
-    {{ result_panel(title='Telegram archive', col_metric='Files') }}
+    {{ result_panel(title=t('tools.social-telegram.results_title'), col_metric=t('results.col_files')) }}
   </div>
 </div>
 {% endblock %}

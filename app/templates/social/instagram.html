@@ -3,17 +3,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Instagram Downloader{% endblock %}
+{% block title %}{{ t('tools.social-instagram.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Instagram Downloader',
-    summary='Download Instagram Reels, video posts, carousels, and Stories at original quality using local gallery-dl.',
+    title=t('tools.social-instagram.name'),
+    summary=t('tools.social-instagram.summary'),
     formats=['MP4', 'JPG', 'STORY'],
     icon_name='camera',
     requires='social_tools.gallery_dl,cookies.platforms.instagram.available',
-    requires_hint='Requires gallery-dl and Instagram cookies (cookies_instagram.txt or cookies.txt) in the project root.'
+    requires_hint=t('tools.social-instagram.requires_hint')
   ) }}
 
   <div class="ot-workspace ot-workspace--single">
@@ -22,33 +22,33 @@
           action="{{ url_for('social.instagram_process') }}"
           method="post"
           data-social-mode="sync">
-      <h2 class="ot-panel-title">Instagram URL</h2>
+      <h2 class="ot-panel-title">{{ t('tools.social-instagram.panel_title') }}</h2>
 
       <div class="ot-field">
-        <label for="ig-url" class="ot-label">Post, Reel, or Story URL</label>
+        <label for="ig-url" class="ot-label">{{ t('tools.social-instagram.url_label') }}</label>
         <input type="url" class="ot-input ot-input--lg" id="ig-url" name="url"
                placeholder="https://www.instagram.com/reel/..." required>
-        <span class="ot-hint">Supports public posts, carousels, Reels, and authenticated Story URLs.</span>
+        <span class="ot-hint">{{ t('tools.social-instagram.url_hint') }}</span>
       </div>
 
       <div class="ot-field">
-        <label for="ig-mode" class="ot-label">Download mode</label>
+        <label for="ig-mode" class="ot-label">{{ t('tools.social-instagram.mode_label') }}</label>
         <select class="ot-select ot-select--lg" id="ig-mode" name="mode">
-          <option value="all" selected>All media (feed / post / carousel)</option>
-          <option value="story_both">Story (video + thumbnail image)</option>
-          <option value="story_video">Story (video MP4 only)</option>
-          <option value="story_thumbnail">Story (thumbnail image only)</option>
+          <option value="all" selected>{{ t('tools.social-instagram.mode_all') }}</option>
+          <option value="story_both">{{ t('tools.social-instagram.mode_story_both') }}</option>
+          <option value="story_video">{{ t('tools.social-instagram.mode_story_video') }}</option>
+          <option value="story_thumbnail">{{ t('tools.social-instagram.mode_story_thumb') }}</option>
         </select>
 
         <div id="story-warning" class="ot-note-box ot-inline-dep-note ot-hidden" data-show-when-prefix="ig-mode=story">
-          Make sure the link is a direct Story URL (for example: <code class="ot-mono">instagram.com/stories/username/12345</code>).
+          {{ t('tools.social-instagram.story_warning') }}
         </div>
       </div>
 
-      {{ action_bar(submit_label='Download media', submit_icon='download', reset_label='Clear form', disabled=False) }}
+      {{ action_bar(submit_label=t('tools.social-instagram.submit_label'), submit_icon='download', reset_label=t('common.clear_form'), disabled=False) }}
     </form>
 
-    {{ result_panel(title='Downloaded media', col_metric='Format', show_preview_hint=True) }}
+    {{ result_panel(title=t('tools.social-instagram.results_title'), col_metric=t('results.col_format'), show_preview_hint=True) }}
   </div>
 </div>
 {% endblock %}

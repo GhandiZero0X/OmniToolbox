@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Extract Text &amp; Images{% endblock %}
+{% block title %}{{ t('tools.pdf-extract.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Extract Text & Images',
-    summary='Extract clean page-by-page text (.txt or .md) or original embedded images (deduplicated into a ZIP) from PDFs using PyMuPDF.',
+    title=t('tools.pdf-extract.name'),
+    summary=t('tools.pdf-extract.summary'),
     formats=['PDF', 'TXT', 'MD', 'ZIP'],
     icon_name='file-search'
   ) }}
@@ -32,53 +32,53 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='PDF documents'
+          title=t('tools.pdf-extract.dropzone_title'),
+          hint=t('tools.pdf-extract.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Extracted outputs', col_metric='Output') }}
+        {{ result_panel(title=t('tools.pdf-extract.results_title'), col_metric=t('results.col_output')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Extraction Mode</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-extract.panel_title') }}</h2>
 
           <div class="ot-field">
-            <span class="ot-label">What to extract</span>
-            <div class="ot-segmented" role="radiogroup" aria-label="Extraction mode">
+            <span class="ot-label">{{ t('tools.pdf-extract.what_to_extract') }}</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.pdf-extract.mode_aria') }}">
               <label class="ot-seg-option" for="ext-mode-text">
                 <input type="radio" id="ext-mode-text" name="mode" value="text" checked>
-                <span class="ot-seg-label">Text (.txt / .md)</span>
+                <span class="ot-seg-label">{{ t('tools.pdf-extract.mode_text') }}</span>
               </label>
               <label class="ot-seg-option" for="ext-mode-images">
                 <input type="radio" id="ext-mode-images" name="mode" value="images">
-                <span class="ot-seg-label">Embedded images</span>
+                <span class="ot-seg-label">{{ t('tools.pdf-extract.mode_images') }}</span>
               </label>
             </div>
           </div>
 
           <div class="ot-field" id="text-format-group" data-show-when="ext-mode-text=text">
-            <label for="text_format" class="ot-label">Text output format</label>
+            <label for="text_format" class="ot-label">{{ t('tools.pdf-extract.text_format') }}</label>
             <select class="ot-select" id="text_format" name="text_format">
-              <option value="txt" selected>Plain text (.txt with --- Page N --- markers)</option>
-              <option value="md">Markdown (.md with page headings)</option>
+              <option value="txt" selected>{{ t('tools.pdf-extract.opt_txt') }}</option>
+              <option value="md">{{ t('tools.pdf-extract.opt_md') }}</option>
             </select>
           </div>
 
           <div class="ot-field ot-hidden" id="image-filter-group" data-show-when="ext-mode-images=images">
             <label class="ot-check-row" for="min_size">
               <input type="checkbox" id="min_size" name="min_size" value="1" checked>
-              <span>Skip tiny icon artifacts (&lt; 32&times;32 px)</span>
+              <span>{{ t('tools.pdf-extract.skip_tiny') }}</span>
             </label>
-            <span class="ot-hint">Images are deduplicated by PDF <code class="ot-mono">xref</code> and packed into a ZIP per PDF.</span>
+            <span class="ot-hint">{{ t('tools.pdf-extract.image_filter_hint') }}</span>
           </div>
 
           <div class="ot-note-box">
             {{ icon('info', 15) }}
-            <span>Scanned image-only PDFs contain no selectable text layer. Use Embedded Images mode to extract raw page assets.</span>
+            <span>{{ t('tools.pdf-extract.note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Extract content', submit_icon='file-search', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-extract.submit_label'), submit_icon='file-search', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

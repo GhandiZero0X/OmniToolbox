@@ -3,17 +3,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}TikTok Downloader{% endblock %}
+{% block title %}{{ t('tools.social-tiktok.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='TikTok Downloader',
-    summary='Download watermark-free TikTok videos, photo slideshows, and stories via local gallery-dl.',
+    title=t('tools.social-tiktok.name'),
+    summary=t('tools.social-tiktok.summary'),
     formats=['MP4', 'JPG', 'STORY'],
     icon_name='clapperboard',
     requires='social_tools.gallery_dl',
-    requires_hint='Requires gallery-dl installed locally. Add cookies_tiktok.txt if private or age-gated posts fail.'
+    requires_hint=t('tools.social-tiktok.requires_hint')
   ) }}
 
   <div class="ot-workspace ot-workspace--single">
@@ -22,28 +22,28 @@
           action="{{ url_for('social.tiktok_process') }}"
           method="post"
           data-social-mode="sync">
-      <h2 class="ot-panel-title">TikTok URL</h2>
+      <h2 class="ot-panel-title">{{ t('tools.social-tiktok.panel_title') }}</h2>
 
       <div class="ot-field">
-        <label for="tiktok-url" class="ot-label">Video, slideshow, or Story URL</label>
+        <label for="tiktok-url" class="ot-label">{{ t('tools.social-tiktok.url_label') }}</label>
         <input type="url" class="ot-input ot-input--lg" id="tiktok-url" name="url"
                placeholder="https://www.tiktok.com/@username/video/..." required>
-        <span class="ot-hint">For Stories, paste the direct link (for example: <code class="ot-mono">tiktok.com/@user/story/...</code>).</span>
+        <span class="ot-hint">{{ t('tools.social-tiktok.url_hint') }}</span>
       </div>
 
       <div class="ot-field">
-        <label for="tiktok-mode" class="ot-label">Media filter</label>
+        <label for="tiktok-mode" class="ot-label">{{ t('tools.social-tiktok.mode_label') }}</label>
         <select class="ot-select ot-select--lg" id="tiktok-mode" name="mode">
-          <option value="all" selected>All (video &amp; photo)</option>
-          <option value="video">Video MP4 only</option>
-          <option value="photo">Photo / slideshow only</option>
+          <option value="all" selected>{{ t('tools.social-tiktok.mode_all') }}</option>
+          <option value="video">{{ t('tools.social-tiktok.mode_video') }}</option>
+          <option value="photo">{{ t('tools.social-tiktok.mode_photo') }}</option>
         </select>
       </div>
 
-      {{ action_bar(submit_label='Download media', submit_icon='download', reset_label='Clear form', disabled=False) }}
+      {{ action_bar(submit_label=t('tools.social-tiktok.submit_label'), submit_icon='download', reset_label=t('common.clear_form'), disabled=False) }}
     </form>
 
-    {{ result_panel(title='Downloaded media', col_metric='Format') }}
+    {{ result_panel(title=t('tools.social-tiktok.results_title'), col_metric=t('results.col_format')) }}
   </div>
 </div>
 {% endblock %}

@@ -5,16 +5,16 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Remove Text / Watermark{% endblock %}
+{% block title %}{{ t('tools.image-watermark.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Remove Text / Watermark',
-    summary='Batch-clean text overlays from a fixed region across multiple images using OpenCV Telea inpainting.',
+    title=t('tools.image-watermark.name'),
+    summary=t('tools.image-watermark.summary'),
     formats=['JPG', 'PNG', 'WebP', 'BMP', 'HEIC'],
     icon_name='eraser',
-    note='Use only on media you own or have permission to edit. Best results occur on simple text over relatively uniform backgrounds.'
+    note=t('tools.image-watermark.note')
   ) }}
 
   <form id="tool-form"
@@ -33,144 +33,144 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop images here or click to browse',
-          hint='JPG, PNG, WebP, BMP, HEIC'
+          title=t('tools.image-watermark.dropzone_title'),
+          hint=t('tools.image-watermark.dropzone_hint')
         ) }}
 
         <!-- Interactive ROI Region Canvas -->
-        <section class="ot-panel" aria-label="Target region selector">
+        <section class="ot-panel" aria-label="{{ t('tools.image-watermark.roi_aria') }}">
           <div class="ot-panel-title">
-            <span>Target Region (ROI)</span>
+            <span>{{ t('tools.image-watermark.roi_title') }}</span>
             <span id="roi-readout" class="ot-badge ot-badge--mono">3.0%, 93.0% → 46.0%, 99.0%</span>
           </div>
 
           <div id="roi-no-preview" class="ot-note-box ot-hidden" role="status">
             {{ icon('alert-triangle', 15) }}
-            <span>Browser preview is unavailable for HEIC files. Use a preset button or enter percentage coordinates below.</span>
+            <span>{{ t('tools.image-watermark.roi_no_preview') }}</span>
           </div>
 
           <p id="roi-hint" class="ot-hint ot-hidden">
-            Drag across the preview image to draw the mask rectangle. Coordinates from the first image apply to the entire batch.
+            {{ t('tools.image-watermark.roi_hint') }}
           </p>
 
           <div class="ot-roi-canvas-frame ot-checkerboard">
             <div id="roi-empty" class="ot-roi-empty">
-              Add an image above to preview and drag-select the target region, or configure presets/coordinates below.
+              {{ t('tools.image-watermark.roi_empty') }}
             </div>
             <div id="roi-stage" class="ot-roi-stage ot-hidden">
-              <img id="roi-image" class="ot-hidden" alt="First queued image preview">
+              <img id="roi-image" class="ot-hidden" alt="{{ t('tools.image-watermark.roi_img_alt') }}">
               <div id="roi-box" class="ot-roi-box ot-hidden"></div>
             </div>
           </div>
 
           <div class="ot-roi-toolbar">
-            <div class="ot-roi-presets" aria-label="Region presets">
-              <span class="ot-hint">Presets:</span>
-              <button type="button" class="ot-btn ot-btn--sm" data-roi="3,93,46,99">Bottom-left</button>
-              <button type="button" class="ot-btn ot-btn--sm" data-roi="25,93,75,99">Bottom-center</button>
-              <button type="button" class="ot-btn ot-btn--sm" data-roi="54,93,97,99">Bottom-right</button>
-              <button type="button" class="ot-btn ot-btn--sm" data-roi="3,1,46,7">Top-left</button>
-              <button type="button" class="ot-btn ot-btn--sm" data-roi="54,1,97,7">Top-right</button>
+            <div class="ot-roi-presets" aria-label="{{ t('tools.image-watermark.roi_presets_aria') }}">
+              <span class="ot-hint">{{ t('tools.image-watermark.presets_label') }}</span>
+              <button type="button" class="ot-btn ot-btn--sm" data-roi="3,93,46,99">{{ t('tools.image-watermark.preset_bl') }}</button>
+              <button type="button" class="ot-btn ot-btn--sm" data-roi="25,93,75,99">{{ t('tools.image-watermark.preset_bc') }}</button>
+              <button type="button" class="ot-btn ot-btn--sm" data-roi="54,93,97,99">{{ t('tools.image-watermark.preset_br') }}</button>
+              <button type="button" class="ot-btn ot-btn--sm" data-roi="3,1,46,7">{{ t('tools.image-watermark.preset_tl') }}</button>
+              <button type="button" class="ot-btn ot-btn--sm" data-roi="54,1,97,7">{{ t('tools.image-watermark.preset_tr') }}</button>
             </div>
             <div class="ot-roi-presets">
               <button type="button" id="roi-undo" class="ot-btn ot-btn--sm ot-btn--ghost" disabled>
                 {{ icon('rotate-ccw', 13) }}
-                <span>Undo</span>
+                <span>{{ t('tools.image-watermark.undo') }}</span>
               </button>
-              <button type="button" id="roi-reset" class="ot-btn ot-btn--sm">Reset ROI</button>
+              <button type="button" id="roi-reset" class="ot-btn ot-btn--sm">{{ t('tools.image-watermark.reset_roi') }}</button>
             </div>
           </div>
 
           <div class="ot-field-row ot-field-row--4">
             <div class="ot-field">
-              <label for="roi-left" class="ot-label">Left (%)</label>
+              <label for="roi-left" class="ot-label">{{ t('tools.image-watermark.left_pct') }}</label>
               <input type="number" class="ot-input ot-mono" id="roi-left" name="roi_left" min="0" max="100" step="0.5" value="3">
             </div>
             <div class="ot-field">
-              <label for="roi-top" class="ot-label">Top (%)</label>
+              <label for="roi-top" class="ot-label">{{ t('tools.image-watermark.top_pct') }}</label>
               <input type="number" class="ot-input ot-mono" id="roi-top" name="roi_top" min="0" max="100" step="0.5" value="93">
             </div>
             <div class="ot-field">
-              <label for="roi-right" class="ot-label">Right (%)</label>
+              <label for="roi-right" class="ot-label">{{ t('tools.image-watermark.right_pct') }}</label>
               <input type="number" class="ot-input ot-mono" id="roi-right" name="roi_right" min="0" max="100" step="0.5" value="46">
             </div>
             <div class="ot-field">
-              <label for="roi-bottom" class="ot-label">Bottom (%)</label>
+              <label for="roi-bottom" class="ot-label">{{ t('tools.image-watermark.bottom_pct') }}</label>
               <input type="number" class="ot-input ot-mono" id="roi-bottom" name="roi_bottom" min="0" max="100" step="0.5" value="99">
             </div>
           </div>
         </section>
 
-        {{ result_panel(title='Cleaned images', col_metric='Format', show_preview_hint=True) }}
+        {{ result_panel(title=t('tools.image-watermark.results_title'), col_metric=t('results.col_format'), show_preview_hint=True) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Inpainting Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-watermark.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="mode" class="ot-label">Text detection mode</label>
+            <label for="mode" class="ot-label">{{ t('tools.image-watermark.detection_mode') }}</label>
             <select class="ot-select" id="mode" name="mode">
-              <option value="white" selected>Light / white text</option>
-              <option value="dark">Dark / black text</option>
-              <option value="box">Entire box (all colors)</option>
+              <option value="white" selected>{{ t('tools.image-watermark.mode_white') }}</option>
+              <option value="dark">{{ t('tools.image-watermark.mode_dark') }}</option>
+              <option value="box">{{ t('tools.image-watermark.mode_box') }}</option>
             </select>
-            <span class="ot-hint">Use "Entire box" for colored logos or semi-transparent stamps.</span>
+            <span class="ot-hint">{{ t('tools.image-watermark.detection_mode_hint') }}</span>
           </div>
 
           <div class="ot-field">
-            <label for="output_format" class="ot-label">Output format</label>
+            <label for="output_format" class="ot-label">{{ t('tools.image-watermark.output_format') }}</label>
             <select class="ot-select" id="output_format" name="output_format">
-              <option value="original" selected>Keep original format</option>
-              <option value="png">PNG (lossless)</option>
+              <option value="original" selected>{{ t('tools.image-watermark.format_original') }}</option>
+              <option value="png">{{ t('tools.image-watermark.format_png') }}</option>
               <option value="jpg">JPG</option>
             </select>
-            <span class="ot-hint">HEIC inputs export as JPG when keeping original format.</span>
+            <span class="ot-hint">{{ t('tools.image-watermark.output_format_hint') }}</span>
           </div>
 
           <details class="ot-details">
             <summary class="ot-details-summary">
-              <span>Advanced inpainting</span>
+              <span>{{ t('tools.image-watermark.advanced_summary') }}</span>
               {{ icon('chevron-down', 14) }}
             </summary>
 
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="threshold" class="ot-label">Brightness threshold</label>
+                <label for="threshold" class="ot-label">{{ t('tools.image-watermark.threshold') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="threshold-value" for="threshold">235</output></span>
               </div>
               <input type="range" class="ot-range" id="threshold" name="threshold" min="150" max="250" step="1" value="235" data-output="threshold-value">
-              <span class="ot-hint">Lower if parts of the text are missed. Applies to light/dark modes.</span>
+              <span class="ot-hint">{{ t('tools.image-watermark.threshold_hint') }}</span>
             </div>
 
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="dilate" class="ot-label">Mask dilation</label>
+                <label for="dilate" class="ot-label">{{ t('tools.image-watermark.dilate') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="dilate-value" for="dilate">3</output> px</span>
               </div>
               <input type="range" class="ot-range" id="dilate" name="dilate" min="0" max="8" step="1" value="3" data-output="dilate-value">
-              <span class="ot-hint">Increase to catch faint character edges or anti-aliasing.</span>
+              <span class="ot-hint">{{ t('tools.image-watermark.dilate_hint') }}</span>
             </div>
 
             <div class="ot-field">
               <div class="ot-label-row">
-                <label for="radius" class="ot-label">Inpaint radius</label>
+                <label for="radius" class="ot-label">{{ t('tools.image-watermark.radius') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="radius-value" for="radius">5</output> px</span>
               </div>
               <input type="range" class="ot-range" id="radius" name="radius" min="1" max="15" step="1" value="5" data-output="radius-value">
-              <span class="ot-hint">Neighborhood radius sampled to fill masked pixels.</span>
+              <span class="ot-hint">{{ t('tools.image-watermark.radius_hint') }}</span>
             </div>
 
             <div class="ot-field" data-hide-when="output_format=png">
               <div class="ot-label-row">
-                <label for="quality" class="ot-label">JPG / WebP quality</label>
+                <label for="quality" class="ot-label">{{ t('tools.image-watermark.quality') }}</label>
                 <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">95</output>%</span>
               </div>
               <input type="range" class="ot-range" id="quality" name="quality" min="50" max="100" step="5" value="95" data-output="quality-value">
             </div>
           </details>
 
-          {{ action_bar(submit_label='Remove text', submit_icon='eraser', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.image-watermark.submit_label'), submit_icon='eraser', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

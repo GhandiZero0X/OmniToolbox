@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}PDF to Word{% endblock %}
+{% block title %}{{ t('tools.pdf-to-word.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='PDF to Word',
-    summary='Extract text-based PDF documents into editable .docx files using pdf2docx.',
+    title=t('tools.pdf-to-word.name'),
+    summary=t('tools.pdf-to-word.summary'),
     formats=['PDF', 'DOCX'],
     icon_name='file-text'
   ) }}
@@ -32,23 +32,23 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='Max ' ~ max_pages ~ ' pages per PDF'
+          title=t('tools.pdf-to-word.dropzone_title'),
+          hint=t('tools.pdf-to-word.dropzone_hint', max_pages=max_pages)
         ) }}
 
-        {{ result_panel(title='Converted Word files', col_metric='Format') }}
+        {{ result_panel(title=t('tools.pdf-to-word.results_title'), col_metric=t('results.col_format')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Conversion Info</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-to-word.panel_title') }}</h2>
 
           <div class="ot-note-box">
             {{ icon('info', 15) }}
-            <span>Best suited for text-based PDFs. Scanned image PDFs require OCR and may not convert into editable text accurately.</span>
+            <span>{{ t('tools.pdf-to-word.note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Convert to Word', submit_icon='file-text', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-to-word.submit_label'), submit_icon='file-text', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

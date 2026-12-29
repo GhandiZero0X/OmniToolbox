@@ -3,6 +3,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
 
   function getCsrfToken() {
     const meta = document.querySelector('meta[name="csrf-token"]');
@@ -41,7 +42,9 @@
       }
     }
     return {
-      message: status ? `Server returned an unexpected error (HTTP ${status}).` : "Network error. Check server connection.",
+      message: status
+        ? t("errors.unexpected_http", { status }, `Server returned an unexpected error (HTTP ${status}).`)
+        : t("errors.network_error", {}, "Network error. Check server connection."),
       code: "network_error",
     };
   }
@@ -103,7 +106,7 @@
           ok: false,
           status: 0,
           data: null,
-          error: "Could not reach the local server. Verify python run.py is running.",
+          error: t("errors.server_unreachable", {}, "Could not reach the local server. Verify python run.py is running."),
           code: "network_error",
         });
       });
@@ -127,13 +130,25 @@
       } catch (_err) {
         failures += 1;
         if (failures >= maxFailures) {
-          return { ok: false, status: 0, data: null, error: "Connection lost while polling job status.", code: "network_error" };
+          return {
+            ok: false,
+            status: 0,
+            data: null,
+            error: t("errors.poll_lost", {}, "Connection lost while polling job status."),
+            code: "network_error",
+          };
         }
         continue;
       }
 
       if (res.status === 404) {
-        return { ok: false, status: 404, data: res.data, error: res.error || "Job not found or expired.", code: "not_found" };
+        return {
+          ok: false,
+          status: 404,
+          data: res.data,
+          error: res.error || t("errors.poll_expired", {}, "Job not found or expired."),
+          code: "not_found",
+        };
       }
       if (!res.ok) {
         failures += 1;

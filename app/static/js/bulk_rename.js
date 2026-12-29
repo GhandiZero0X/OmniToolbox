@@ -4,6 +4,8 @@
 (() => {
   "use strict";
 
+  const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("tool-form");
   const previewPanel = document.getElementById("rename-preview-panel");
   const previewBody = document.getElementById("rename-preview-body");
@@ -85,7 +87,7 @@
         regex = new RegExp(findText, caseSens ? "g" : "gi");
       } catch (_err) {
         if (previewBadge) {
-          previewBadge.textContent = "Invalid regex";
+          previewBadge.textContent = t("tools.utils-bulk-rename.js.invalid_regex", {}, "Invalid regex");
           previewBadge.className = "ot-badge ot-badge--mono ot-badge--err";
         }
         return;
@@ -159,13 +161,13 @@
       const badge = document.createElement("span");
       if (collided) {
         badge.className = "ot-badge ot-badge--mono ot-badge--warn";
-        badge.textContent = "AUTO-DEDUP";
+        badge.textContent = t("tools.utils-bulk-rename.js.badge_dedup", {}, "AUTO-DEDUP");
       } else if (changed) {
         badge.className = "ot-badge ot-badge--mono ot-badge--accent";
-        badge.textContent = "RENAMED";
+        badge.textContent = t("tools.utils-bulk-rename.js.badge_renamed", {}, "RENAMED");
       } else {
         badge.className = "ot-badge ot-badge--mono";
-        badge.textContent = "SAME";
+        badge.textContent = t("tools.utils-bulk-rename.js.badge_same", {}, "SAME");
       }
       tdStatus.append(badge);
 
@@ -175,10 +177,11 @@
 
     if (previewBadge) {
       if (collisionCount > 0) {
-        previewBadge.textContent = `${changedCount} renamed · ${collisionCount} collision${collisionCount === 1 ? "" : "s"} resolved`;
+        const cKey = collisionCount === 1 ? "tools.utils-bulk-rename.js.collision_one" : "tools.utils-bulk-rename.js.collision_other";
+        previewBadge.textContent = t(cKey, { renamed: changedCount, collisions: collisionCount }, `${changedCount} renamed · ${collisionCount} collision${collisionCount === 1 ? "" : "s"} resolved`);
         previewBadge.className = "ot-badge ot-badge--mono ot-badge--warn";
       } else {
-        previewBadge.textContent = `${changedCount}/${queuedFiles.length} will rename`;
+        previewBadge.textContent = t("tools.utils-bulk-rename.js.will_rename", { renamed: changedCount, total: queuedFiles.length }, `${changedCount}/${queuedFiles.length} will rename`);
         previewBadge.className = "ot-badge ot-badge--mono ot-badge--ok";
       }
     }

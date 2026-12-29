@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}PDF to Image{% endblock %}
+{% block title %}{{ t('tools.pdf-to-image.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='PDF to Image',
-    summary='Render every page of uploaded PDF documents into JPG or lossless PNG images with selectable DPI resolution.',
+    title=t('tools.pdf-to-image.name'),
+    summary=t('tools.pdf-to-image.summary'),
     formats=['PDF', 'JPG', 'PNG'],
     icon_name='images'
   ) }}
@@ -32,20 +32,20 @@
           accept='.pdf,application/pdf',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PDF files here or click to browse',
-          hint='Max ' ~ max_pages ~ ' pages per PDF'
+          title=t('tools.pdf-to-image.dropzone_title'),
+          hint=t('tools.pdf-to-image.dropzone_hint', max_pages=max_pages)
         ) }}
 
-        {{ result_panel(title='Exported images', col_metric='Format', show_preview_hint=True) }}
+        {{ result_panel(title=t('tools.pdf-to-image.results_title'), col_metric=t('results.col_format'), show_preview_hint=True) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Render Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.pdf-to-image.panel_title') }}</h2>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="dpi" class="ot-label">Resolution</label>
+              <label for="dpi" class="ot-label">{{ t('tools.pdf-to-image.resolution') }}</label>
               <select class="ot-select ot-mono" id="dpi" name="dpi">
                 {% for key in dpi_choices %}
                 <option value="{{ key }}" {{ 'selected' if key == default_dpi }}>
@@ -55,18 +55,18 @@
               </select>
             </div>
             <div class="ot-field">
-              <label for="format" class="ot-label">Image format</label>
+              <label for="format" class="ot-label">{{ t('tools.pdf-to-image.image_format') }}</label>
               <select class="ot-select" id="format" name="format">
-                <option value="jpg" selected>JPG (smaller)</option>
-                <option value="png">PNG (lossless)</option>
+                <option value="jpg" selected>{{ t('tools.pdf-to-image.opt_jpg') }}</option>
+                <option value="png">{{ t('tools.pdf-to-image.opt_png') }}</option>
               </select>
             </div>
           </div>
-          <p class="ot-hint">150 DPI suits screens; 300 DPI suits print output.</p>
+          <p class="ot-hint">{{ t('tools.pdf-to-image.dpi_hint') }}</p>
 
           <div class="ot-field" id="quality-group" data-hide-when="format=png">
             <div class="ot-label-row">
-              <label for="quality" class="ot-label">JPG quality</label>
+              <label for="quality" class="ot-label">{{ t('tools.pdf-to-image.jpg_quality') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="quality-value" for="quality">90</output>%</span>
             </div>
             <input type="range" class="ot-range" id="quality" name="quality"
@@ -75,10 +75,10 @@
 
           <div class="ot-note-box">
             {{ icon('info', 15) }}
-            <span>Multi-page exports automatically include a bundled ZIP download link.</span>
+            <span>{{ t('tools.pdf-to-image.zip_note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Export images', submit_icon='images', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.pdf-to-image.submit_label'), submit_icon='images', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

@@ -3,6 +3,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
 
   const dataModeRadio = document.getElementById("df-mode-data");
   const b64ModeRadio = document.getElementById("df-mode-b64");
@@ -64,7 +65,11 @@
     const chars = str.length;
     const lines = str ? str.split(/\r\n|\r|\n/).length : 0;
     const bytes = new Blob([str]).size;
-    return `${chars.toLocaleString()} chars · ${lines.toLocaleString()} lines · ${bytes.toLocaleString()} B`;
+    return t(
+      "tools.utils-data-formatter.js.stats",
+      { chars: chars.toLocaleString(), lines: lines.toLocaleString(), bytes: bytes.toLocaleString() },
+      `${chars.toLocaleString()} chars · ${lines.toLocaleString()} lines · ${bytes.toLocaleString()} B`
+    );
   }
 
   function showAlert(el, msg) {
@@ -120,7 +125,7 @@
       inputArea.dispatchEvent(new Event("input"));
       if (outputStats) outputStats.textContent = countStats("");
       if (statusBadge) {
-        statusBadge.textContent = "Ready";
+        statusBadge.textContent = t("common.ready", {}, "Ready");
         statusBadge.className = "ot-badge ot-badge--mono";
       }
       if (downloadOutBtn) downloadOutBtn.disabled = true;
@@ -141,14 +146,14 @@
           inputArea.dispatchEvent(new Event("input"));
         } catch (_err) {}
       }
-      if (OmniUI.toast) OmniUI.toast.info(`Loaded "${f.name}".`);
+      if (OmniUI.toast) OmniUI.toast.info(t("tools.utils-data-formatter.js.loaded_file", { name: f.name }, `Loaded "${f.name}".`));
     });
   }
 
   async function runStructuredData() {
     hideAlert(dataAlert);
     if (!inputArea.value.trim() && !pendingDataFile) {
-      showAlert(dataAlert, "Paste input data or load a file first.");
+      showAlert(dataAlert, t("tools.utils-data-formatter.js.empty_input", {}, "Paste input data or load a file first."));
       return;
     }
 
@@ -168,22 +173,23 @@
     runBtn.disabled = false;
 
     if (!res.ok || !res.data) {
+      const invalidMsg = res.error || t("tools.utils-data-formatter.js.invalid_data", {}, "Invalid data input.");
       if (statusBadge) {
-        statusBadge.textContent = "INVALID";
+        statusBadge.textContent = t("tools.utils-data-formatter.js.invalid_badge", {}, "INVALID");
         statusBadge.className = "ot-badge ot-badge--mono ot-badge--err";
       }
-      showAlert(dataAlert, res.error || "Invalid data input.");
-      if (OmniUI.toast) OmniUI.toast.error(res.error || "Invalid data input.");
+      showAlert(dataAlert, invalidMsg);
+      if (OmniUI.toast) OmniUI.toast.error(invalidMsg);
       return;
     }
 
     lastOutputFormat = res.data.output_format || "txt";
     outputArea.value = res.data.output || "";
     outputStats.textContent = countStats(outputArea.value);
-    statusBadge.textContent = res.data.summary || "OK";
+    statusBadge.textContent = res.data.summary || t("common.ok", {}, "OK");
     statusBadge.className = "ot-badge ot-badge--mono ot-badge--ok";
     downloadOutBtn.disabled = false;
-    if (OmniUI.toast) OmniUI.toast.success(res.data.summary || "Formatted successfully.");
+    if (OmniUI.toast) OmniUI.toast.success(res.data.summary || t("tools.utils-data-formatter.js.formatted_ok", {}, "Formatted successfully."));
   }
 
   if (runBtn) runBtn.addEventListener("click", runStructuredData);
@@ -193,9 +199,9 @@
       if (!outputArea.value) return;
       try {
         await navigator.clipboard.writeText(outputArea.value);
-        if (OmniUI.toast) OmniUI.toast.success("Output copied to clipboard.");
+        if (OmniUI.toast) OmniUI.toast.success(t("tools.utils-data-formatter.js.output_copied", {}, "Output copied to clipboard."));
       } catch (_err) {
-        if (OmniUI.toast) OmniUI.toast.error("Copy failed. Select the text and copy manually.");
+        if (OmniUI.toast) OmniUI.toast.error(t("common.copy_failed_manual", {}, "Copy failed. Select the text and copy manually."));
       }
     });
   }
@@ -246,7 +252,7 @@
       hideAlert(encAlert);
       const file = encInput.files && encInput.files[0];
       if (!file) {
-        showAlert(encAlert, "Select an image file first.");
+        showAlert(encAlert, t("tools.utils-data-formatter.js.select_image_first", {}, "Select an image file first."));
         return;
       }
       encBtn.disabled = true;
@@ -257,15 +263,19 @@
       encBtn.disabled = false;
 
       if (!res.ok || !res.data) {
-        showAlert(encAlert, res.error || "Failed to encode image.");
+        showAlert(encAlert, res.error || t("tools.utils-data-formatter.js.encode_failed", {}, "Failed to encode image."));
         return;
       }
       lastEncodeData = res.data;
       syncEncodeOutput();
       if (encMeta) {
-        encMeta.textContent = `${res.data.mime} · ${res.data.dimensions} · ${res.data.bytes.toLocaleString()} B raw`;
+        encMeta.textContent = t(
+          "tools.utils-data-formatter.js.enc_meta",
+          { mime: res.data.mime, dims: res.data.dimensions, bytes: res.data.bytes.toLocaleString() },
+          `${res.data.mime} · ${res.data.dimensions} · ${res.data.bytes.toLocaleString()} B raw`
+        );
       }
-      if (OmniUI.toast) OmniUI.toast.success("Image encoded to Base64.");
+      if (OmniUI.toast) OmniUI.toast.success(t("tools.utils-data-formatter.js.encoded_toast", {}, "Image encoded to Base64."));
     });
   }
 
@@ -274,9 +284,9 @@
       if (!encOut.value) return;
       try {
         await navigator.clipboard.writeText(encOut.value);
-        if (OmniUI.toast) OmniUI.toast.success("Copied Base64 output.");
+        if (OmniUI.toast) OmniUI.toast.success(t("tools.utils-data-formatter.js.b64_copied", {}, "Copied Base64 output."));
       } catch (_err) {
-        if (OmniUI.toast) OmniUI.toast.error("Copy failed.");
+        if (OmniUI.toast) OmniUI.toast.error(t("common.copy_failed", {}, "Copy failed."));
       }
     });
   }
@@ -287,7 +297,7 @@
       hideAlert(decAlert);
       decDownload.classList.add("ot-hidden");
       if (!decInput.value.trim()) {
-        showAlert(decAlert, "Paste a Base64 string or Data URI first.");
+        showAlert(decAlert, t("tools.utils-data-formatter.js.paste_b64_first", {}, "Paste a Base64 string or Data URI first."));
         return;
       }
       decBtn.disabled = true;
@@ -298,7 +308,7 @@
       decBtn.disabled = false;
 
       if (!res.ok || !res.data) {
-        showAlert(decAlert, res.error || "Failed to decode Base64.");
+        showAlert(decAlert, res.error || t("tools.utils-data-formatter.js.decode_failed", {}, "Failed to decode Base64."));
         return;
       }
       if (res.data.preview_url) {
@@ -307,12 +317,16 @@
         decEmpty.classList.add("ot-hidden");
       }
       if (decMeta) {
-        decMeta.textContent = `${res.data.mime} · ${res.data.dimensions} · ${res.data.bytes.toLocaleString()} B`;
+        decMeta.textContent = t(
+          "tools.utils-data-formatter.js.dec_meta",
+          { mime: res.data.mime, dims: res.data.dimensions, bytes: res.data.bytes.toLocaleString() },
+          `${res.data.mime} · ${res.data.dimensions} · ${res.data.bytes.toLocaleString()} B`
+        );
       }
       decDownload.href = res.data.url;
       decDownload.classList.remove("ot-hidden");
       window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: res.data.job_id } }));
-      if (OmniUI.toast) OmniUI.toast.success("Base64 decoded to image.");
+      if (OmniUI.toast) OmniUI.toast.success(t("tools.utils-data-formatter.js.decoded_toast", {}, "Base64 decoded to image."));
     });
   }
 

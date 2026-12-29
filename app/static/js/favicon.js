@@ -3,6 +3,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
   const form = document.getElementById("tool-form");
   const canvases = Array.from(document.querySelectorAll("[data-favicon-size]"));
   const snippetBox = document.getElementById("favicon-snippet");
@@ -112,9 +113,9 @@
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(snippetBox.textContent || "");
-        if (OmniUI.toast) OmniUI.toast.success("HTML snippet copied to clipboard.");
+        if (OmniUI.toast) OmniUI.toast.success(t("tools.image-favicon.snippet_copied", {}, "HTML snippet copied to clipboard."));
       } catch (_err) {
-        if (OmniUI.toast) OmniUI.toast.error("Could not copy automatically. Select and copy manually.");
+        if (OmniUI.toast) OmniUI.toast.error(t("common.copy_failed_manual", {}, "Could not copy automatically. Select and copy manually."));
       }
     });
   }

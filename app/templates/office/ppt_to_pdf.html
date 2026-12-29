@@ -5,17 +5,17 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}PowerPoint to PDF{% endblock %}
+{% block title %}{{ t('tools.office-ppt-to-pdf.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='PowerPoint to PDF',
-    summary='Convert .ppt and .pptx slide decks to PDF using isolated local Microsoft PowerPoint COM automation.',
+    title=t('tools.office-ppt-to-pdf.name'),
+    summary=t('tools.office-ppt-to-pdf.summary'),
     formats=['PPTX', 'PPT', 'PDF'],
     icon_name='presentation',
     requires='ms_office.powerpoint',
-    requires_hint=setup_hint,
+    requires_hint=t('tools.office-ppt-to-pdf.requires_hint'),
     initially_missing=(not ready)
   ) }}
 
@@ -35,23 +35,23 @@
           accept='.ppt,.pptx',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop PowerPoint files here or click to browse',
-          hint='.ppt, .pptx presentations'
+          title=t('tools.office-ppt-to-pdf.dropzone_title'),
+          hint=t('tools.office-ppt-to-pdf.dropzone_hint')
         ) }}
 
-        {{ result_panel(title='Converted PDFs', col_metric='Format') }}
+        {{ result_panel(title=t('tools.office-ppt-to-pdf.results_title'), col_metric=t('results.col_format')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Conversion Info</h2>
+          <h2 class="ot-panel-title">{{ t('tools.office-ppt-to-pdf.panel_title') }}</h2>
 
           <div class="ot-note-box">
             {{ icon('info', 15) }}
-            <span>Presentations open read-only without visible windows and execute serially with automatic timeout cleanup.</span>
+            <span>{{ t('tools.office-ppt-to-pdf.note') }}</span>
           </div>
 
-          {{ action_bar(submit_label='Convert to PDF', submit_icon='file-text', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.office-ppt-to-pdf.submit_label'), submit_icon='file-text', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

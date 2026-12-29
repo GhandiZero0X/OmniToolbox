@@ -8,6 +8,7 @@
   "use strict";
 
   const OmniUI = (window.OmniUI = window.OmniUI || {});
+  const t = (key, vars, fb) => (OmniUI.t ? OmniUI.t(key, vars, fb) : (fb || key));
 
   const dropzone = document.getElementById("sign-dropzone");
   const pdfInput = document.getElementById("sign-pdf-input");
@@ -151,7 +152,7 @@
     if (!pages.length) return;
     currentPage = Math.max(0, Math.min(pages.length - 1, index));
     pageImg.src = pages[currentPage].preview_url;
-    if (pageIndicator) pageIndicator.textContent = `Page ${currentPage + 1} / ${pages.length}`;
+    if (pageIndicator) pageIndicator.textContent = t("tools.pdf-sign.js.page_indicator", { current: currentPage + 1, total: pages.length }, `Page ${currentPage + 1} / ${pages.length}`);
     if (prevBtn) prevBtn.disabled = currentPage === 0;
     if (nextBtn) nextBtn.disabled = currentPage === pages.length - 1;
     syncOverlayBox();
@@ -162,7 +163,7 @@
     if (busy || !fileList || !fileList.length) return;
     const file = fileList[0];
     if (!file.name.toLowerCase().endsWith(".pdf")) {
-      showError("Please choose a valid .pdf file.");
+      showError(t("tools.pdf-sign.js.invalid_pdf", {}, "Please choose a valid .pdf file."));
       return;
     }
 
@@ -174,7 +175,7 @@
     uploadProgressWrap.classList.remove("ot-hidden");
     uploadProgressBar.style.width = "0%";
     uploadProgressBar.classList.remove("is-indeterminate");
-    uploadStatusText.textContent = "Uploading PDF...";
+    uploadStatusText.textContent = t("tools.pdf-sign.js.uploading_pdf", {}, "Uploading PDF...");
     uploadPercentText.textContent = "0%";
 
     const fd = new FormData();
@@ -185,7 +186,7 @@
         if (pct >= 100) {
           uploadProgressBar.style.width = "100%";
           uploadProgressBar.classList.add("is-indeterminate");
-          uploadStatusText.textContent = "Rendering PDF pages...";
+          uploadStatusText.textContent = t("tools.pdf-sign.js.rendering_pages", {}, "Rendering PDF pages...");
           uploadPercentText.textContent = "";
         } else {
           uploadProgressBar.style.width = `${pct}%`;
@@ -198,7 +199,7 @@
     uploadProgressWrap.classList.add("ot-hidden");
 
     if (!res.ok || !res.data || !Array.isArray(res.data.pages) || !res.data.pages.length) {
-      showError(res.error || "Failed to load PDF pages.");
+      showError(res.error || t("tools.pdf-sign.js.load_failed", {}, "Failed to load PDF pages."));
       updateApplyEnabled();
       return;
     }
@@ -209,7 +210,10 @@
     editorSection.classList.remove("ot-hidden");
     showPage(0);
     syncOverlayImage();
-    if (OmniUI.toast) OmniUI.toast.success(`Loaded ${pages.length} page${pages.length === 1 ? "" : "s"}. Position your signature and apply.`);
+    if (OmniUI.toast) {
+      const lKey = pages.length === 1 ? "tools.pdf-sign.js.loaded_one" : "tools.pdf-sign.js.loaded_other";
+      OmniUI.toast.success(t(lKey, { count: pages.length }, `Loaded ${pages.length} page${pages.length === 1 ? "" : "s"}. Position your signature and apply.`));
+    }
   }
 
   dropzone.addEventListener("click", () => { if (!busy) pdfInput.click(); });
@@ -388,7 +392,7 @@
         uploadedStampUrl = URL.createObjectURL(uploadedStampFile);
         if (stampMeta) stampMeta.textContent = `${uploadedStampFile.name} (${formatBytes(uploadedStampFile.size)})`;
       } else if (stampMeta) {
-        stampMeta.textContent = "No PNG/WebP stamp selected.";
+        stampMeta.textContent = t("tools.pdf-sign.no_stamp", {}, "No PNG/WebP stamp selected.");
       }
       syncOverlayImage();
     });
@@ -415,19 +419,19 @@
     let stampFilename = "signature.png";
     if (activeSource() === "upload") {
       if (!uploadedStampFile) {
-        showError("Upload a PNG or WebP stamp image first.");
+        showError(t("tools.pdf-sign.js.upload_stamp_first", {}, "Upload a PNG or WebP stamp image first."));
         return;
       }
       stampBlob = uploadedStampFile;
       stampFilename = uploadedStampFile.name;
     } else {
       if (!padHasInk) {
-        showError("Draw your signature on the pad first.");
+        showError(t("tools.pdf-sign.js.draw_first", {}, "Draw your signature on the pad first."));
         return;
       }
       stampBlob = await canvasToBlob();
       if (!stampBlob) {
-        showError("Could not capture signature image.");
+        showError(t("tools.pdf-sign.js.capture_failed", {}, "Could not capture signature image."));
         return;
       }
     }
@@ -435,7 +439,7 @@
     busy = true;
     applyBtn.disabled = true;
     const origText = applyBtn.textContent;
-    applyBtn.textContent = "Applying...";
+    applyBtn.textContent = t("tools.pdf-sign.js.applying", {}, "Applying...");
 
     const fd = new FormData();
     fd.append("stamp_file", stampBlob, stampFilename);
@@ -453,7 +457,7 @@
     updateApplyEnabled();
 
     if (!res.ok || !res.data || !res.data.download_url) {
-      showError(res.error || "Failed to apply signature.");
+      showError(res.error || t("tools.pdf-sign.js.apply_failed", {}, "Failed to apply signature."));
       return;
     }
 
@@ -461,11 +465,12 @@
     downloadLink.classList.remove("ot-hidden");
     if (downloadMeta) {
       const n = res.data.pages_signed || 1;
-      downloadMeta.textContent = `Signed ${n} page${n === 1 ? "" : "s"} · ${formatBytes(res.data.final_size)}`;
+      const sKey = n === 1 ? "tools.pdf-sign.js.signed_one" : "tools.pdf-sign.js.signed_other";
+      downloadMeta.textContent = t(sKey, { count: n, size: formatBytes(res.data.final_size) }, `Signed ${n} page${n === 1 ? "" : "s"} · ${formatBytes(res.data.final_size)}`);
       downloadMeta.classList.remove("ot-hidden");
     }
     window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: jobId } }));
-    if (OmniUI.toast) OmniUI.toast.success("PDF signed successfully.");
+    if (OmniUI.toast) OmniUI.toast.success(t("tools.pdf-sign.js.signed_toast", {}, "PDF signed successfully."));
   });
 
   window.addEventListener("beforeunload", () => {

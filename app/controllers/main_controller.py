@@ -1,11 +1,31 @@
 import shutil
 from pathlib import Path
 
-from flask import Blueprint, abort, current_app, jsonify, render_template, request, send_from_directory, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    jsonify,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
 
 from ..extensions import limiter
 from ..services.system_status_service import get_system_status
 from ..utils.file_utils import JOB_META_FILENAME, is_valid_job_id, list_recent_jobs
+from ..utils.i18n import (
+    LANGUAGE_COOKIE_MAX_AGE,
+    LANGUAGE_COOKIE_NAME,
+    SUPPORTED_LANGUAGES,
+    get_locale,
+    is_safe_redirect_url,
+    t,
+)
 from ..utils.tool_registry import build_chain_catalog
 from .helpers import PREVIEW_EXTENSIONS, ZIP_NAME, error_response
 
@@ -31,6 +51,47 @@ def index():
     return render_template("index.html")
 
 
+def _attach_lang_cookie(response, lang: str):
+    response.set_cookie(
+        LANGUAGE_COOKIE_NAME,
+        lang,
+        max_age=LANGUAGE_COOKIE_MAX_AGE,
+        samesite="Lax",
+        path="/",
+    )
+    return response
+
+
+@bp.post("/api/set-language")
+@limiter.limit("60 per minute")
+def set_language_api():
+    """Update active UI language in session + persistent ot_lang cookie (CSRF-protected)."""
+    payload = request.get_json(silent=True)
+    raw = payload.get("lang") if isinstance(payload, dict) else request.form.get("lang")
+    lang = str(raw or "").strip().lower()
+    if lang not in SUPPORTED_LANGUAGES:
+        return error_response(t("errors.invalid_language"), 400, "invalid_language")
+
+    session["lang"] = lang
+    resp = make_response(jsonify(status="ok", lang=lang, label=SUPPORTED_LANGUAGES[lang]))
+    return _attach_lang_cookie(resp, lang)
+
+
+@bp.get("/set-lang/<lang>")
+@limiter.limit("60 per minute")
+def set_lang_redirect(lang: str):
+    """Switch active UI language and redirect safely to a relative same-origin path."""
+    code = str(lang or "").strip().lower()
+    if code not in SUPPORTED_LANGUAGES:
+        return error_response(t("errors.invalid_language"), 400, "invalid_language")
+
+    session["lang"] = code
+    next_url = request.args.get("next")
+    target = next_url.strip() if is_safe_redirect_url(next_url) else url_for("main.index")
+    resp = make_response(redirect(target))
+    return _attach_lang_cookie(resp, code)
+
+
 @bp.get("/api/system-status")
 @limiter.limit("60 per minute")
 def system_status():
@@ -43,7 +104,7 @@ def system_status():
 @limiter.exempt
 def tools_chain_map():
     """Katalog alat yang mendukung input file untuk fitur Tool Chaining (Send to Tool)."""
-    return jsonify(status="ok", tools=build_chain_catalog())
+    return jsonify(status="ok", tools=build_chain_catalog(lang=get_locale()))
 
 
 @bp.get("/api/recent-jobs")

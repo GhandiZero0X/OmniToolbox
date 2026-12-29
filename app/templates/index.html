@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
-{% block title %}Overview{% endblock %}
+{% block title %}{{ t('dashboard.overview_title') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
@@ -8,24 +8,24 @@
   <!-- Compact Directory Header -->
   <div class="ot-dir-header">
     <div>
-      <h1 class="ot-dir-title">Tools</h1>
+      <h1 class="ot-dir-title">{{ t('dashboard.tools_heading') }}</h1>
       <p class="ot-dir-meta">
-        Local media, document, archive, and social utilities &middot;
-        <span id="ot-dir-count" class="ot-mono">{{ tool_catalog|length }} tools</span>
+        {{ t('dashboard.tools_subtitle') }} &middot;
+        <span id="ot-dir-count" class="ot-mono">{{ t('dashboard.tool_count_other', count=tool_catalog|length) }}</span>
       </p>
     </div>
 
     <div class="ot-dir-search-wrap">
       <span class="ot-dir-search-icon">{{ icon('search', 14) }}</span>
       <input id="ot-dir-search" class="ot-input ot-dir-search" type="search"
-             placeholder="Filter by tool or format (/)" aria-label="Filter tools">
+             placeholder="{{ t('dashboard.filter_placeholder') }}" aria-label="{{ t('dashboard.filter_aria') }}">
     </div>
   </div>
 
   <!-- Category Tabs -->
-  <div class="ot-tabs" role="tablist" aria-label="Tool suites">
+  <div class="ot-tabs" role="tablist" aria-label="{{ t('dashboard.tabs_aria') }}">
     <button type="button" class="ot-tab is-active" role="tab" aria-selected="true" data-suite-tab="all">
-      <span>All</span>
+      <span>{{ t('dashboard.tab_all') }}</span>
       <span class="ot-tab-count">{{ tool_catalog|length }}</span>
     </button>
     {% for suite in tool_suites if not suite.endpoint %}
@@ -63,7 +63,7 @@
   </div>
 
   <div id="ot-dir-empty" class="ot-dir-empty ot-hidden">
-    No tools match your filter. Press <kbd class="ot-kbd">Ctrl K</kbd> to search across all formats.
+    {{ t('dashboard.empty_before_kbd') }} <kbd class="ot-kbd">Ctrl K</kbd> {{ t('dashboard.empty_after_kbd') }}
   </div>
 
   <!-- Collapsible Local Environment Status Panel (Live GET /api/system-status) -->
@@ -71,21 +71,21 @@
     <summary class="ot-env-summary">
       <span class="ot-env-summary-left">
         {{ icon('cpu', 15) }}
-        <span>Local Environment Status</span>
-        <span id="ot-env-summary-badge" class="ot-badge ot-badge--mono">Checking...</span>
+        <span>{{ t('status.panel_title') }}</span>
+        <span id="ot-env-summary-badge" class="ot-badge ot-badge--mono">{{ t('status.checking') }}</span>
       </span>
       <div class="ot-env-summary-right">
         <span id="ot-env-meta" class="ot-hint ot-mono"></span>
         <button id="ot-env-refresh" type="button" class="ot-btn ot-btn--sm">
           {{ icon('refresh-cw', 13) }}
-          <span>Refresh</span>
+          <span>{{ t('status.refresh') }}</span>
         </button>
       </div>
     </summary>
     <div class="ot-env-body">
       <div id="ot-env-grid" class="ot-env-grid">
         <div class="ot-env-card">
-          <div class="ot-env-card-top"><span>Probing local engines...</span></div>
+          <div class="ot-env-card-top"><span>{{ t('status.probing') }}</span></div>
           <div class="ot-env-card-detail">GET /api/system-status</div>
         </div>
       </div>

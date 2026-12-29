@@ -4,13 +4,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Bulk File Renamer{% endblock %}
+{% block title %}{{ t('tools.utils-bulk-rename.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Bulk File Renamer',
-    summary='Batch-rename files or folders with live preview, prefix/suffix, regex find & replace, case transforms, and zero-padded numbering into a clean ZIP.',
+    title=t('tools.utils-bulk-rename.name'),
+    summary=t('tools.utils-bulk-rename.summary'),
     formats=['ZIP', 'REGEX', 'BATCH'],
     icon_name='file-cog'
   ) }}
@@ -32,25 +32,25 @@
           accept='*',
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop files or folders here to rename',
-          hint='Any file type',
+          title=t('tools.utils-bulk-rename.dropzone_title'),
+          hint=t('tools.utils-bulk-rename.dropzone_hint'),
           allow_folder=True,
           reorder=True
         ) }}
 
         <section id="rename-preview-panel" class="ot-panel ot-hidden" aria-live="polite">
           <div class="ot-panel-title">
-            <span>Live Rename Preview</span>
-            <span id="rename-preview-badge" class="ot-badge ot-badge--mono">0 files</span>
+            <span>{{ t('tools.utils-bulk-rename.preview_title') }}</span>
+            <span id="rename-preview-badge" class="ot-badge ot-badge--mono">{{ t('tools.utils-bulk-rename.files_count', count=0) }}</span>
           </div>
           <div class="ot-rename-table-wrap">
             <table class="ot-result-table">
               <thead>
                 <tr>
-                  <th>Original Name</th>
+                  <th>{{ t('tools.utils-bulk-rename.col_original') }}</th>
                   <th></th>
-                  <th>New Name</th>
-                  <th class="ot-col-right">Status</th>
+                  <th>{{ t('tools.utils-bulk-rename.col_new') }}</th>
+                  <th class="ot-col-right">{{ t('tools.utils-bulk-rename.col_status') }}</th>
                 </tr>
               </thead>
               <tbody id="rename-preview-body"></tbody>
@@ -58,31 +58,31 @@
           </div>
         </section>
 
-        {{ result_panel(title='Renamed archive', col_metric='Count') }}
+        {{ result_panel(title=t('tools.utils-bulk-rename.results_title'), col_metric=t('results.col_count')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Rename Rules</h2>
+          <h2 class="ot-panel-title">{{ t('tools.utils-bulk-rename.panel_title') }}</h2>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="prefix" class="ot-label">Prefix</label>
+              <label for="prefix" class="ot-label">{{ t('tools.utils-bulk-rename.prefix') }}</label>
               <input type="text" class="ot-input ot-mono" id="prefix" name="prefix" maxlength="60" placeholder="img_">
             </div>
             <div class="ot-field">
-              <label for="suffix" class="ot-label">Suffix</label>
+              <label for="suffix" class="ot-label">{{ t('tools.utils-bulk-rename.suffix') }}</label>
               <input type="text" class="ot-input ot-mono" id="suffix" name="suffix" maxlength="60" placeholder="_v2">
             </div>
           </div>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="find_text" class="ot-label">Find</label>
+              <label for="find_text" class="ot-label">{{ t('tools.utils-bulk-rename.find') }}</label>
               <input type="text" class="ot-input ot-mono" id="find_text" name="find_text" maxlength="200" placeholder="old">
             </div>
             <div class="ot-field">
-              <label for="replace_text" class="ot-label">Replace with</label>
+              <label for="replace_text" class="ot-label">{{ t('tools.utils-bulk-rename.replace_with') }}</label>
               <input type="text" class="ot-input ot-mono" id="replace_text" name="replace_text" maxlength="100" placeholder="new">
             </div>
           </div>
@@ -90,19 +90,19 @@
           <div class="ot-field-row">
             <label class="ot-check-row" for="use_regex">
               <input type="checkbox" id="use_regex" name="use_regex" value="1">
-              <span>Use regex</span>
+              <span>{{ t('tools.utils-bulk-rename.use_regex') }}</span>
             </label>
             <label class="ot-check-row" for="case_sensitive">
               <input type="checkbox" id="case_sensitive" name="case_sensitive" value="1">
-              <span>Case sensitive</span>
+              <span>{{ t('tools.utils-bulk-rename.case_sensitive') }}</span>
             </label>
           </div>
 
           <div class="ot-field-row">
             <div class="ot-field">
-              <label for="case_mode" class="ot-label">Name case</label>
+              <label for="case_mode" class="ot-label">{{ t('tools.utils-bulk-rename.name_case') }}</label>
               <select class="ot-select" id="case_mode" name="case_mode">
-                <option value="keep" selected>Keep original</option>
+                <option value="keep" selected>{{ t('tools.utils-bulk-rename.case_keep') }}</option>
                 <option value="lower">lowercase</option>
                 <option value="upper">UPPERCASE</option>
                 <option value="title">Title Case</option>
@@ -111,9 +111,9 @@
               </select>
             </div>
             <div class="ot-field">
-              <label for="extension_mode" class="ot-label">Extension case</label>
+              <label for="extension_mode" class="ot-label">{{ t('tools.utils-bulk-rename.ext_case') }}</label>
               <select class="ot-select" id="extension_mode" name="extension_mode">
-                <option value="keep" selected>Keep</option>
+                <option value="keep" selected>{{ t('tools.utils-bulk-rename.ext_keep') }}</option>
                 <option value="lower">.lower</option>
                 <option value="upper">.UPPER</option>
               </select>
@@ -121,42 +121,42 @@
           </div>
 
           <div class="ot-field">
-            <label for="numbering" class="ot-label">Sequential numbering</label>
+            <label for="numbering" class="ot-label">{{ t('tools.utils-bulk-rename.numbering') }}</label>
             <select class="ot-select" id="numbering" name="numbering">
-              <option value="none" selected>None</option>
-              <option value="prefix">Prefix (001_name)</option>
-              <option value="suffix">Suffix (name_001)</option>
+              <option value="none" selected>{{ t('tools.utils-bulk-rename.num_none') }}</option>
+              <option value="prefix">{{ t('tools.utils-bulk-rename.num_prefix') }}</option>
+              <option value="suffix">{{ t('tools.utils-bulk-rename.num_suffix') }}</option>
             </select>
           </div>
 
           <div class="ot-field-row ot-hidden" data-hide-when="numbering=none">
             <div class="ot-field">
-              <label for="start_num" class="ot-label">Start #</label>
+              <label for="start_num" class="ot-label">{{ t('tools.utils-bulk-rename.start_num') }}</label>
               <input type="number" class="ot-input ot-mono" id="start_num" name="start_num" min="0" max="999999" value="1">
             </div>
             <div class="ot-field">
-              <label for="pad_width" class="ot-label">Digits</label>
+              <label for="pad_width" class="ot-label">{{ t('tools.utils-bulk-rename.digits') }}</label>
               <input type="number" class="ot-input ot-mono" id="pad_width" name="pad_width" min="1" max="5" value="3">
             </div>
           </div>
 
           <div class="ot-field ot-hidden" data-hide-when="numbering=none">
-            <label for="separator" class="ot-label">Separator</label>
+            <label for="separator" class="ot-label">{{ t('tools.utils-bulk-rename.separator') }}</label>
             <select class="ot-select ot-mono" id="separator" name="separator">
-              <option value="_" selected>Underscore (_)</option>
-              <option value="-">Hyphen (-)</option>
-              <option value="space">Space ( )</option>
+              <option value="_" selected>{{ t('tools.utils-bulk-rename.sep_underscore') }}</option>
+              <option value="-">{{ t('tools.utils-bulk-rename.sep_hyphen') }}</option>
+              <option value="space">{{ t('tools.utils-bulk-rename.sep_space') }}</option>
             </select>
           </div>
 
           <div class="ot-field">
             <label class="ot-check-row" for="preserve_folders">
               <input type="checkbox" id="preserve_folders" name="preserve_folders" value="1" checked>
-              <span>Preserve safe subfolder paths</span>
+              <span>{{ t('tools.utils-bulk-rename.preserve_folders') }}</span>
             </label>
           </div>
 
-          {{ action_bar(submit_label='Rename & Download ZIP', submit_icon='file-cog', reset_label='Clear queue') }}
+          {{ action_bar(submit_label=t('tools.utils-bulk-rename.submit_label'), submit_icon='file-cog', reset_label=t('common.clear_queue')) }}
         </div>
       </aside>
     </div>

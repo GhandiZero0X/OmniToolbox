@@ -14,6 +14,7 @@ from .controllers.helpers import error_response
 from .extensions import limiter
 from .services.job_service import JobManager
 from .utils.file_utils import cleanup_old_jobs
+from .utils.i18n import LANGUAGE_SHORT_CODES, SUPPORTED_LANGUAGES, get_client_translations, get_locale, t
 from .utils.tool_registry import build_nav_context
 
 logger = logging.getLogger("omnitoolbox")
@@ -174,13 +175,22 @@ def create_app(config_class=Config) -> Flask:
     if not app.config.get("TESTING"):
         _start_cleanup_daemon(app, [gpu_manager, io_manager, ai_manager])
 
+    app.jinja_env.globals["t"] = t
+
     @app.context_processor
     def inject_globals():
+        lang = get_locale()
         ctx = {
             "csrf_token": _get_csrf_token,
             "csp_nonce": _get_csp_nonce,
+            "t": t,
+            "current_lang": lang,
+            "current_lang_short": LANGUAGE_SHORT_CODES.get(lang, lang.upper()),
+            "supported_languages": SUPPORTED_LANGUAGES,
+            "language_short_codes": LANGUAGE_SHORT_CODES,
+            "client_translations": get_client_translations(lang),
         }
-        ctx.update(build_nav_context(request.endpoint))
+        ctx.update(build_nav_context(request.endpoint, lang=lang))
         return ctx
 
     @app.after_request
@@ -202,7 +212,7 @@ def create_app(config_class=Config) -> Flask:
         expected = session.get("_csrf_token")
         if not expected or not sent or not hmac.compare_digest(str(sent), str(expected)):
             return error_response(
-                "Token keamanan (CSRF) tidak valid atau sesi kedaluwarsa. Muat ulang halaman lalu coba lagi.",
+                t("errors.csrf"),
                 403,
                 code="csrf_error",
             )
@@ -211,45 +221,45 @@ def create_app(config_class=Config) -> Flask:
     @app.errorhandler(400)
     def bad_request(error):
         if _wants_json():
-            return error_response("Permintaan tidak valid.", 400, "bad_request")
+            return error_response(t("errors.bad_request"), 400, "bad_request")
         return error
 
     @app.errorhandler(403)
     def forbidden(error):
         if _wants_json():
-            return error_response("Akses ditolak.", 403, "forbidden")
+            return error_response(t("errors.forbidden"), 403, "forbidden")
         return error
 
     @app.errorhandler(404)
     def not_found(error):
         if _wants_json():
-            return error_response("Sumber daya tidak ditemukan.", 404, "not_found")
+            return error_response(t("errors.not_found"), 404, "not_found")
         return error
 
     @app.errorhandler(405)
     def method_not_allowed(error):
         if _wants_json():
-            return error_response("Metode HTTP tidak diizinkan.", 405, "method_not_allowed")
+            return error_response(t("errors.method_not_allowed"), 405, "method_not_allowed")
         return error
 
     @app.errorhandler(413)
     def too_large(error):
         mb = app.config["MAX_UPLOAD_MB"]
         if _wants_json():
-            return error_response(f"Total ukuran upload melebihi batas {mb} MB.", 413, "payload_too_large")
+            return error_response(t("errors.payload_too_large", mb=mb), 413, "payload_too_large")
         return error
 
     @app.errorhandler(429)
     def too_many_requests(error):
         if _wants_json():
-            return error_response("Terlalu banyak permintaan. Coba lagi sebentar lagi.", 429, "rate_limited")
+            return error_response(t("errors.rate_limited"), 429, "rate_limited")
         return error
 
     @app.errorhandler(500)
     def internal_error(error):
         logger.exception("Unhandled server error: %s", error)
         if _wants_json():
-            return error_response("Terjadi kesalahan internal di server.", 500, "internal_error")
+            return error_response(t("errors.internal_error"), 500, "internal_error")
         return error
 
     return app

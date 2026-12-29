@@ -5,13 +5,13 @@
 {% from "components/action_bar.html" import action_bar %}
 {% from "components/result_panel.html" import result_panel %}
 
-{% block title %}Favicon &amp; App Icon Pack{% endblock %}
+{% block title %}{{ t('tools.image-favicon.name') }}{% endblock %}
 
 {% block content %}
 <div class="ot-page">
   {{ tool_header(
-    title='Favicon & App Icon Pack',
-    summary='Generate a complete production icon pack (multi-res ICO, PNGs, apple-touch-icon, Android Chrome icons, site.webmanifest, and HTML tags) in one ZIP.',
+    title=t('tools.image-favicon.name'),
+    summary=t('tools.image-favicon.summary'),
     formats=['ICO', 'PNG', 'MANIFEST', 'ZIP'],
     icon_name='app-window'
   ) }}
@@ -32,31 +32,31 @@
           accept=accept,
           max_files=max_files,
           max_mb=max_mb,
-          title='Drop a square logo or image here',
-          hint='512×512 or larger recommended · PNG, SVG rasterized, JPG, WebP',
+          title=t('tools.image-favicon.dropzone_title'),
+          hint=t('tools.image-favicon.dropzone_hint'),
           multiple=False
         ) }}
 
-        <section class="ot-panel" aria-label="Favicon size previews">
+        <section class="ot-panel" aria-label="{{ t('tools.image-favicon.preview_aria') }}">
           <div class="ot-panel-title">
-            <span>Multi-Size Preview</span>
+            <span>{{ t('tools.image-favicon.preview_title') }}</span>
             <span class="ot-badge ot-badge--mono">16 · 32 · 64 px</span>
           </div>
 
           <div class="ot-favicon-grid ot-checkerboard">
             <div class="ot-favicon-slot">
-              <canvas class="ot-favicon-canvas" width="16" height="16" data-favicon-size="16" aria-label="16px icon preview"></canvas>
+              <canvas class="ot-favicon-canvas" width="16" height="16" data-favicon-size="16" aria-label="{{ t('tools.image-favicon.preview_alt_px', size=16) }}"></canvas>
               <span class="ot-badge ot-badge--mono">16px</span>
             </div>
             <div class="ot-favicon-slot">
-              <canvas class="ot-favicon-canvas" width="32" height="32" data-favicon-size="32" aria-label="32px icon preview"></canvas>
+              <canvas class="ot-favicon-canvas" width="32" height="32" data-favicon-size="32" aria-label="{{ t('tools.image-favicon.preview_alt_px', size=32) }}"></canvas>
               <span class="ot-badge ot-badge--mono">32px</span>
             </div>
             <div class="ot-favicon-slot">
-              <canvas class="ot-favicon-canvas" width="64" height="64" data-favicon-size="64" aria-label="64px icon preview"></canvas>
+              <canvas class="ot-favicon-canvas" width="64" height="64" data-favicon-size="64" aria-label="{{ t('tools.image-favicon.preview_alt_px', size=64) }}"></canvas>
               <span class="ot-badge ot-badge--mono">64px</span>
             </div>
-            <div class="ot-favicon-tab-bar" aria-label="Browser tab simulation">
+            <div class="ot-favicon-tab-bar" aria-label="{{ t('tools.image-favicon.tab_sim_aria') }}">
               <canvas class="ot-favicon-canvas" width="16" height="16" data-favicon-size="16" aria-hidden="true"></canvas>
               <span id="fav-tab-title">OmniToolbox App</span>
             </div>
@@ -64,77 +64,77 @@
 
           <div class="ot-code-wrap">
             <div class="ot-code-head">
-              <span>HTML &lt;head&gt; snippet</span>
+              <span>{{ t('tools.image-favicon.snippet_title') }}</span>
               <button type="button" id="copy-snippet-btn" class="ot-btn ot-btn--sm">
                 {{ icon('copy', 13) }}
-                <span>Copy HTML</span>
+                <span>{{ t('tools.image-favicon.copy_html') }}</span>
               </button>
             </div>
             <pre id="favicon-snippet" class="ot-code-pre"></pre>
           </div>
         </section>
 
-        {{ result_panel(title='Generated icon pack', col_metric='Contents') }}
+        {{ result_panel(title=t('tools.image-favicon.results_title'), col_metric=t('results.col_contents')) }}
       </div>
 
       <aside class="ot-workspace-side">
         <div class="ot-panel">
-          <h2 class="ot-panel-title">Icon Settings</h2>
+          <h2 class="ot-panel-title">{{ t('tools.image-favicon.panel_title') }}</h2>
 
           <div class="ot-field">
-            <label for="fit_mode" class="ot-label">Square fit mode</label>
+            <label for="fit_mode" class="ot-label">{{ t('tools.image-favicon.fit_mode') }}</label>
             <select class="ot-select" id="fit_mode" name="fit_mode">
-              <option value="cover" selected>Cover (center square crop)</option>
-              <option value="contain">Contain (square pad)</option>
+              <option value="cover" selected>{{ t('tools.image-favicon.fit_cover') }}</option>
+              <option value="contain">{{ t('tools.image-favicon.fit_contain') }}</option>
             </select>
           </div>
 
           <div class="ot-field">
-            <span class="ot-label">Background</span>
-            <div class="ot-segmented" role="radiogroup" aria-label="Icon background mode">
+            <span class="ot-label">{{ t('tools.image-favicon.background') }}</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="{{ t('tools.image-favicon.bg_aria') }}">
               <label class="ot-seg-option" for="fav-bg-transparent">
                 <input type="radio" id="fav-bg-transparent" name="bg_mode" value="transparent" checked>
-                <span class="ot-seg-label">Transparent</span>
+                <span class="ot-seg-label">{{ t('tools.image-favicon.transparent') }}</span>
               </label>
               <label class="ot-seg-option" for="fav-bg-color-opt">
                 <input type="radio" id="fav-bg-color-opt" name="bg_mode" value="color">
-                <span class="ot-seg-label">Solid color</span>
+                <span class="ot-seg-label">{{ t('tools.image-favicon.solid_color') }}</span>
               </label>
             </div>
           </div>
 
           <div class="ot-field ot-hidden" data-show-when="fav-bg-color-opt=color">
             <div class="ot-label-row">
-              <label for="bg_color" class="ot-label">Background color</label>
+              <label for="bg_color" class="ot-label">{{ t('tools.image-favicon.bg_color') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="fav-bg-hex" for="bg_color">#FFFFFF</output></span>
             </div>
             <div class="ot-color-row">
               <input type="color" class="ot-color-input" id="bg_color" name="bg_color" value="#ffffff"
-                     data-output="fav-bg-hex" aria-label="Icon background color">
+                     data-output="fav-bg-hex" aria-label="{{ t('tools.image-favicon.bg_color_aria') }}">
             </div>
           </div>
 
           <div class="ot-field">
-            <label for="app_name" class="ot-label">App name (site.webmanifest)</label>
+            <label for="app_name" class="ot-label">{{ t('tools.image-favicon.app_name') }}</label>
             <input type="text" class="ot-input" id="app_name" name="app_name" value="OmniToolbox App" maxlength="60">
           </div>
 
           <div class="ot-field">
             <div class="ot-label-row">
-              <label for="theme_color" class="ot-label">Theme color</label>
+              <label for="theme_color" class="ot-label">{{ t('tools.image-favicon.theme_color') }}</label>
               <span class="ot-badge ot-badge--mono"><output id="theme-hex" for="theme_color">#2563EB</output></span>
             </div>
             <div class="ot-color-row">
               <input type="color" class="ot-color-input" id="theme_color" name="theme_color" value="#2563eb"
-                     data-output="theme-hex" aria-label="Manifest theme color">
+                     data-output="theme-hex" aria-label="{{ t('tools.image-favicon.theme_color_aria') }}">
             </div>
           </div>
 
           <div class="ot-note-box">
-            Includes <code class="ot-mono">favicon.ico</code> (16/32/48), PNGs, <code class="ot-mono">apple-touch-icon.png</code> (180), <code class="ot-mono">android-chrome</code> (192/512), <code class="ot-mono">site.webmanifest</code>, and <code class="ot-mono">favicon-snippet.html</code>.
+            {{ t('tools.image-favicon.includes_note') }}
           </div>
 
-          {{ action_bar(submit_label='Generate icon pack', submit_icon='app-window', reset_label='Clear image') }}
+          {{ action_bar(submit_label=t('tools.image-favicon.submit_label'), submit_icon='app-window', reset_label=t('tools.image-favicon.reset_label')) }}
         </div>
       </aside>
     </div>
