@@ -4,6 +4,7 @@
   <p><strong>Localhost-first, private, all-in-one utility workspace for images, video, audio, PDFs, archives, social downloads, dev utilities, and optional local AI.</strong></p>
 
   <p>
+    <a href="https://github.com/GhandiZero0X/OmniToolbox/actions/workflows/ci.yml"><img src="https://github.com/GhandiZero0X/OmniToolbox/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
     <img src="https://img.shields.io/badge/Flask-3.0-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask 3" />
     <img src="https://img.shields.io/badge/UI-Vanilla%20JS%20Design%20System-2563eb?style=flat-square" alt="Vanilla JS Design System" />

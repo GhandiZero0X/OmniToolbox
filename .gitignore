@@ -44,4 +44,4 @@ session/
 *.session*
 
 # ==== Audit report =====
-AUDIT_REPORT.md
+AUDIT_REPORT*.md
