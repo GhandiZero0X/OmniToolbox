@@ -7,7 +7,13 @@ from ..extensions import limiter
 from ..services import image_service, upscale_service, watermark_service, bg_service
 from ..services.job_service import Job
 from ..utils.file_utils import merge_results, save_uploaded_files
-from .helpers import build_job_payload, build_job_response, get_upload_files, new_job_dirs
+from .helpers import (
+    build_job_payload,
+    build_job_response,
+    error_response,
+    get_upload_files,
+    new_job_dirs,
+)
 
 bp = Blueprint("image", __name__, url_prefix="/image")
 
@@ -36,7 +42,7 @@ def compress_process():
 
     files, error = get_upload_files()
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     quality = image_service.clamp_quality(request.form.get("quality"))
     output_choice = request.form.get("output_format", "original")
@@ -46,7 +52,10 @@ def compress_process():
     job_id, upload_dir, output_dir = new_job_dirs()
 
     try:
-        entries = save_uploaded_files(files, upload_dir, image_service.SUPPORTED_INPUT)
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
         valid_entries = [e for e in entries if e["path"] is not None]
         processed = image_service.compress_images(
             valid_entries, output_dir, quality, output_choice, cfg["IMAGE_WORKERS"]
@@ -75,18 +84,21 @@ def convert_process():
 
     files, error = get_upload_files()
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     target = request.form.get("target_format", "jpg")
     if target not in image_service.CONVERT_FORMATS:
-        return jsonify(error="Format tujuan tidak valid."), 400
+        return error_response("Format tujuan tidak valid.", 400)
 
     quality = image_service.clamp_quality(request.form.get("quality"), default=95)
 
     job_id, upload_dir, output_dir = new_job_dirs()
 
     try:
-        entries = save_uploaded_files(files, upload_dir, image_service.SUPPORTED_INPUT)
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
         valid_entries = [e for e in entries if e["path"] is not None]
         processed = image_service.convert_images(
             valid_entries, output_dir, target, quality, cfg["IMAGE_WORKERS"]
@@ -124,7 +136,7 @@ def watermark_process():
 
     files, error = get_upload_files()
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     # Area teks dalam persen (kiri, atas, kanan, bawah)
     left = _form_number("roi_left", 3, 0, 100) / 100
@@ -132,7 +144,7 @@ def watermark_process():
     right = _form_number("roi_right", 46, 0, 100) / 100
     bottom = _form_number("roi_bottom", 99, 0, 100) / 100
     if right <= left or bottom <= top:
-        return jsonify(error="Area teks tidak valid. Pastikan kanan > kiri dan bawah > atas."), 400
+        return error_response("Area teks tidak valid. Pastikan kanan > kiri dan bawah > atas.", 400)
 
     mode = request.form.get("mode", "white")
     output_choice = request.form.get("output_format", "original")
@@ -149,7 +161,10 @@ def watermark_process():
     job_id, upload_dir, output_dir = new_job_dirs()
 
     try:
-        entries = save_uploaded_files(files, upload_dir, watermark_service.SUPPORTED_INPUT)
+        entries = save_uploaded_files(
+            files, upload_dir, watermark_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
         valid_entries = [e for e in entries if e["path"] is not None]
         processed = watermark_service.remove_watermarks(
             valid_entries, output_dir, options, cfg["IMAGE_WORKERS"]
@@ -190,15 +205,15 @@ def upscale_process():
     runner = upscale_service.get_runner(cfg)
     models = [name for name, _label in upscale_service.available_models(runner)]
     if runner is None or not models:
-        return jsonify(error=upscale_service.SETUP_HINT), 503
+        return error_response(upscale_service.SETUP_HINT, 503, "dependency_missing")
 
     files, error = get_upload_files(cfg["UPSCALE_MAX_FILES"])
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     manager = current_app.extensions["job_manager"]
     if not manager.has_room(len(files)):
-        return jsonify(error="Antrean upscale sedang penuh. Coba lagi beberapa menit lagi."), 503
+        return error_response("Antrean upscale sedang penuh. Coba lagi beberapa menit lagi.", 503, "queue_full")
 
     model = request.form.get("model", upscale_service.DEFAULT_MODEL)
     if model not in models:
@@ -220,7 +235,10 @@ def upscale_process():
 
     job_id, upload_dir, output_dir = new_job_dirs()
     try:
-        entries = save_uploaded_files(files, upload_dir, upscale_service.SUPPORTED_INPUT)
+        entries = save_uploaded_files(
+            files, upload_dir, upscale_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
     except Exception:
         shutil.rmtree(upload_dir, ignore_errors=True)
         raise
@@ -257,7 +275,7 @@ def upscale_status(job_id):
 
     job = current_app.extensions["job_manager"].get(job_id) if is_valid_job_id(job_id) else None
     if job is None:
-        return jsonify(error="Proses tidak ditemukan atau sudah kedaluwarsa."), 404
+        return error_response("Proses tidak ditemukan atau sudah kedaluwarsa.", 404, "not_found")
 
     if job.state != "done":
         return jsonify(state="running", done=job.done, total=job.total)
@@ -286,7 +304,7 @@ def remove_bg_process():
 
     files, error = get_upload_files()
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     bg_choice = request.form.get("bg_choice", "transparent")
     bg_color = request.form.get("bg_color", "#ffffff")
@@ -298,13 +316,18 @@ def remove_bg_process():
     quality = image_service.clamp_quality(request.form.get("quality"), default=95)
 
     job_id, upload_dir, output_dir = new_job_dirs()
+    max_input_px = int(cfg["BG_MAX_INPUT_MP"] * 1_000_000)
 
     try:
-        entries = save_uploaded_files(files, upload_dir, image_service.SUPPORTED_INPUT)
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
         valid_entries = [e for e in entries if e["path"] is not None]
         
         processed = bg_service.remove_backgrounds(
-            valid_entries, output_dir, bg_choice, bg_color, quality, max_workers=1
+            valid_entries, output_dir, bg_choice, bg_color, quality,
+            max_workers=1, max_input_px=max_input_px,
         )
     finally:
         shutil.rmtree(upload_dir, ignore_errors=True)

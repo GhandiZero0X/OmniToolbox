@@ -93,18 +93,30 @@
       
       const data = await res.json();
       
-      if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+      if (!res.ok) throw new Error(data.message || data.error || "Terjadi kesalahan.");
 
       data.results.forEach(item => {
+        resultsBody.replaceChildren();
         if (item.status === "success") {
-            resultsBody.innerHTML = `
-              <i class="bi bi-file-earmark-zip display-4 text-success mb-3 d-block"></i>
-              <h4>${item.name}</h4>
-              <p class="text-body-secondary">Berisi ${item.badge} dan file CSV data.</p>
-              <a href="${item.url}" class="btn btn-success btn-lg px-5"><i class="bi bi-download me-2"></i>Unduh ZIP</a>
-            `;
+            const icon = document.createElement("i");
+            icon.className = "bi bi-file-earmark-zip display-4 text-success mb-3 d-block";
+            const title = document.createElement("h4");
+            title.textContent = item.name;
+            const desc = document.createElement("p");
+            desc.className = "text-body-secondary";
+            desc.textContent = `Berisi ${item.badge} dan file CSV data.`;
+            const link = document.createElement("a");
+            link.href = item.url;
+            link.className = "btn btn-success btn-lg px-5";
+            const dlIcon = document.createElement("i");
+            dlIcon.className = "bi bi-download me-2";
+            link.append(dlIcon, document.createTextNode("Unduh ZIP"));
+            resultsBody.append(icon, title, desc, link);
         } else {
-            resultsBody.innerHTML = `<p class="text-danger">${item.error}</p>`;
+            const errP = document.createElement("p");
+            errP.className = "text-danger";
+            errP.textContent = item.error || "Gagal scraping.";
+            resultsBody.append(errP);
         }
       });
 

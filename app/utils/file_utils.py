@@ -109,9 +109,31 @@ def merge_results(entries: list, processed: list) -> list:
     return results
 
 
-def cleanup_old_jobs(folders, max_age_minutes: int) -> None:
-    """Hapus sub-folder job yang lebih lama dari batas retensi."""
+def _latest_mtime(job_dir: Path) -> float:
+    """Ambil waktu modifikasi terbaru di dalam folder job (aman untuk Windows)."""
+    latest = 0.0
+    try:
+        latest = job_dir.stat().st_mtime
+    except OSError:
+        return 0.0
+
+    for entry in job_dir.rglob("*"):
+        try:
+            mt = entry.stat().st_mtime
+            if mt > latest:
+                latest = mt
+        except OSError:
+            continue
+    return latest
+
+
+def cleanup_old_jobs(folders, max_age_minutes: int, active_job_ids: set | None = None) -> None:
+    """
+    Hapus sub-folder job yang lebih lama dari batas retensi.
+    Folder milik job yang masih running/antre di active_job_ids dilewati.
+    """
     cutoff = time.time() - max_age_minutes * 60
+    active = active_job_ids or set()
     for folder in folders:
         folder = Path(folder)
         if not folder.exists():
@@ -119,8 +141,10 @@ def cleanup_old_jobs(folders, max_age_minutes: int) -> None:
         for job_dir in folder.iterdir():
             if not job_dir.is_dir():
                 continue
+            if job_dir.name in active:
+                continue
             try:
-                if job_dir.stat().st_mtime < cutoff:
+                if _latest_mtime(job_dir) < cutoff:
                     shutil.rmtree(job_dir, ignore_errors=True)
             except OSError:
                 pass

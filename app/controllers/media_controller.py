@@ -1,11 +1,11 @@
 import shutil
 
-from flask import Blueprint, current_app, jsonify, render_template, request
+from flask import Blueprint, current_app, render_template, request
 
 from ..extensions import limiter
 from ..services import video_service
 from ..utils.file_utils import merge_results, save_uploaded_files
-from .helpers import build_job_response, get_upload_files, new_job_dirs
+from .helpers import build_job_response, error_response, get_upload_files, new_job_dirs
 
 bp = Blueprint("media", __name__, url_prefix="/media")
 
@@ -39,15 +39,15 @@ def convert_process():
 
     ffmpeg = video_service.find_ffmpeg(cfg["FFMPEG_PATH"])
     if not ffmpeg:
-        return jsonify(error=video_service.FFMPEG_SETUP_HINT), 503
+        return error_response(video_service.FFMPEG_SETUP_HINT, 503, "dependency_missing")
 
     files, error = get_upload_files(MEDIA_MAX_FILES)
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     target = request.form.get("target", "mp4")
     if target not in video_service.ALL_OUTPUT_FORMATS:
-        return jsonify(error="Format tujuan tidak valid."), 400
+        return error_response("Format tujuan tidak valid.", 400)
 
     preset = request.form.get("preset", video_service.DEFAULT_PRESET)
     if preset not in video_service.VIDEO_PRESETS:
@@ -101,11 +101,11 @@ def compress_process():
 
     ffmpeg = video_service.find_ffmpeg(cfg["FFMPEG_PATH"])
     if not ffmpeg:
-        return jsonify(error=video_service.FFMPEG_SETUP_HINT), 503
+        return error_response(video_service.FFMPEG_SETUP_HINT, 503, "dependency_missing")
 
     files, error = get_upload_files(MEDIA_MAX_FILES)
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     preset = request.form.get("preset", video_service.DEFAULT_COMPRESS_PRESET)
     if preset not in video_service.COMPRESS_PRESETS:

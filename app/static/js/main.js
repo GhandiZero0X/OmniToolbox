@@ -2,6 +2,26 @@
   "use strict";
 
   /* =========================================================
+   * CSRF token helper (berlaku untuk XHR & fetch() same-origin)
+   * ======================================================= */
+  const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
+  if (csrfToken && window.fetch) {
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      const opts = init ? { ...init } : {};
+      const method = (opts.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+      if (!["GET", "HEAD", "OPTIONS", "TRACE"].includes(method)) {
+        const headers = new Headers(opts.headers || (input instanceof Request ? input.headers : undefined));
+        if (!headers.has("X-CSRFToken")) headers.set("X-CSRFToken", csrfToken);
+        opts.headers = headers;
+      }
+      return nativeFetch(input, opts);
+    };
+  }
+
+  /* =========================================================
    * Tema terang / gelap
    * ======================================================= */
   const themeToggle = document.getElementById("theme-toggle");
@@ -467,6 +487,7 @@
 
     const xhr = new XMLHttpRequest();
     xhr.open("POST", form.getAttribute("action"));
+    if (csrfToken) xhr.setRequestHeader("X-CSRFToken", csrfToken);
     xhr.responseType = "json";
 
     xhr.upload.addEventListener("progress", (e) => {
@@ -498,7 +519,7 @@
         files = [];
         renderFileList();
       } else {
-        showAlert((data && data.error) || "Terjadi kesalahan di server (kode " + xhr.status + ").");
+        showAlert((data && (data.message || data.error)) || "Terjadi kesalahan di server (kode " + xhr.status + ").");
       }
     });
 

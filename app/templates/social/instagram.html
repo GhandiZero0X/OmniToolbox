@@ -99,9 +99,8 @@
         
         const data = await res.json();
         
-        if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+        if (!res.ok) throw new Error(data.message || data.error || "Terjadi kesalahan.");
 
-        // Render Hasil
         // Render Hasil
         data.results.forEach(item => {
             const tr = document.createElement("tr");
@@ -122,23 +121,34 @@
             tdAction.className = "text-end";
 
             if (item.status === "success") {
-            // Jika SUKSES
-            if (item.preview_url) {
-                const img = document.createElement("img");
-                img.src = item.thumb_url || item.preview_url;
-                img.className = "result-thumb";
-                tdPreview.append(img);
+                if (item.preview_url) {
+                    const img = document.createElement("img");
+                    img.src = item.thumb_url || item.preview_url;
+                    img.className = "result-thumb";
+                    tdPreview.append(img);
+                } else {
+                    const icon = document.createElement("i");
+                    icon.className = "bi bi-file-earmark-play fs-3 text-secondary";
+                    tdPreview.append(icon);
+                }
+                tdName.textContent = item.name;
+                tdSize.textContent = item.new_size_h;
+                const link = document.createElement("a");
+                link.href = item.url;
+                link.className = "btn btn-sm btn-primary";
+                const dlIcon = document.createElement("i");
+                dlIcon.className = "bi bi-download me-1";
+                link.append(dlIcon, document.createTextNode("Unduh"));
+                tdAction.append(link);
             } else {
-                tdPreview.innerHTML = '<i class="bi bi-file-earmark-play fs-3 text-secondary"></i>';
-            }
-            tdName.textContent = item.name;
-            tdSize.textContent = item.new_size_h;
-            tdAction.innerHTML = `<a href="${item.url}" class="btn btn-sm btn-primary"><i class="bi bi-download"></i> Unduh</a>`;
-            } else {
-            // Jika GAGAL
-            tdPreview.innerHTML = '<i class="bi bi-x-circle fs-3 text-danger"></i>';
-            tdName.innerHTML = `<span class="text-danger">${item.error}</span>`;
-            tdName.colSpan = 2; // Gabungkan kolom nama dan ukuran
+                const icon = document.createElement("i");
+                icon.className = "bi bi-x-circle fs-3 text-danger";
+                tdPreview.append(icon);
+                const errSpan = document.createElement("span");
+                errSpan.className = "text-danger";
+                errSpan.textContent = item.error || "Gagal mengunduh.";
+                tdName.append(errSpan);
+                tdName.colSpan = 2;
             }
 
             tr.append(tdPreview, tdName, tdSize, tdAction);

@@ -97,16 +97,18 @@
       
       const data = await res.json();
       
-      if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+      if (!res.ok) throw new Error(data.message || data.error || "Terjadi kesalahan.");
 
       data.results.forEach(item => {
         const tr = document.createElement("tr");
         
         const tdPreview = document.createElement("td");
         tdPreview.style.width = "80px";
-        tdPreview.innerHTML = item.badge === "MP3" 
-            ? '<i class="bi bi-music-note-beamed fs-3 text-success"></i>' 
-            : '<i class="bi bi-play-btn fs-3 text-danger"></i>';
+        const previewIcon = document.createElement("i");
+        previewIcon.className = item.badge === "MP3"
+            ? "bi bi-music-note-beamed fs-3 text-success"
+            : "bi bi-play-btn fs-3 text-danger";
+        tdPreview.append(previewIcon);
         
         const tdName = document.createElement("td");
         tdName.textContent = item.name;
@@ -119,9 +121,18 @@
         tdAction.className = "text-end";
         
         if (item.status === "success") {
-            tdAction.innerHTML = `<a href="${item.url}" class="btn btn-sm btn-primary"><i class="bi bi-download"></i> Unduh</a>`;
+            const link = document.createElement("a");
+            link.href = item.url;
+            link.className = "btn btn-sm btn-primary";
+            const dlIcon = document.createElement("i");
+            dlIcon.className = "bi bi-download me-1";
+            link.append(dlIcon, document.createTextNode("Unduh"));
+            tdAction.append(link);
         } else {
-            tdName.innerHTML = `<span class="text-danger">${item.error}</span>`;
+            const errSpan = document.createElement("span");
+            errSpan.className = "text-danger";
+            errSpan.textContent = item.error || "Gagal mengunduh.";
+            tdName.replaceChildren(errSpan);
             tdName.colSpan = 2;
         }
 

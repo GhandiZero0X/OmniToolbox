@@ -1,11 +1,10 @@
 """
 Antrean pekerjaan sederhana di dalam proses (in-process) untuk tugas yang lama,
-seperti upscale. Request upload langsung selesai (HTTP 202), lalu browser
-memantau progres lewat endpoint status.
+seperti upscale dan unduhan Telegram. Request upload/mulai langsung selesai
+(HTTP 202), lalu browser memantau progres lewat endpoint status.
 
 Catatan: status job disimpan di memori. Cocok untuk satu proses server
-(python run.py atau gunicorn dengan 1 worker). Untuk banyak worker/server,
-ganti dengan Celery + Redis.
+(python run.py atau gunicorn dengan 1 worker).
 """
 import threading
 import time
@@ -15,19 +14,31 @@ from ..utils.file_utils import merge_results
 
 
 class Job:
-    def __init__(self, job_id: str, entries: list, output_dir, total: int):
+    def __init__(
+        self,
+        job_id: str,
+        entries: list | None,
+        output_dir,
+        total: int,
+        auto_progress: bool = True,
+    ):
         self.id = job_id
-        self.entries = entries          # semua file upload (termasuk yang ditolak)
+        self.entries = entries          # list file upload (None untuk job non-upload seperti Telegram)
         self.output_dir = output_dir
-        self.total = total              # jumlah tugas yang benar-benar diproses
+        self.total = total              # jumlah item/langkah yang ditampilkan ke UI
         self.done = 0
-        self.processed = [None] * total
+        self.auto_progress = auto_progress
+        self.tasks_total = 0            # jumlah callable tugas yang benar-benar disubmit
+        self.tasks_done = 0
+        self.processed = []
         self.state = "running"          # running | done
         self.created = time.time()
         self.finished = None
 
     def final_results(self) -> list:
-        """Hasil akhir sesuai urutan upload, file yang ditolak ikut dicantumkan."""
+        """Hasil akhir sesuai urutan upload, atau list hasil langsung bila entries=None."""
+        if self.entries is None:
+            return [r for r in self.processed if r is not None]
         return merge_results(self.entries, self.processed)
 
 
@@ -42,7 +53,6 @@ class JobManager:
         self._lock = threading.Lock()
         self.pending = 0                # tugas yang belum selesai (semua job)
 
-    # ---------------------------------------------------------
     def has_room(self, count: int) -> bool:
         with self._lock:
             return self.pending + count <= self.max_queue
@@ -51,12 +61,28 @@ class JobManager:
         with self._lock:
             return self._jobs.get(job_id)
 
+    def active_job_ids(self) -> set[str]:
+        """Kembalikan ID job yang masih running/antre agar tidak ikut terhapus cleanup."""
+        with self._lock:
+            return {job_id for job_id, job in self._jobs.items() if job.state != "done"}
+
+    def update_progress(self, job: Job, done: int | None = None, total: int | None = None) -> None:
+        """Update progres job secara thread-safe (dipakai oleh job 1-task seperti Telegram)."""
+        with self._lock:
+            if total is not None:
+                job.total = max(0, int(total))
+            if done is not None:
+                job.done = max(0, int(done))
+
     def submit(self, job: Job, tasks: list, on_finish=None) -> None:
         """
         tasks: list of (nama_file, fungsi_tanpa_argumen -> dict hasil).
         on_finish dipanggil sekali setelah semua tugas job ini selesai.
         """
         with self._lock:
+            job.tasks_total = len(tasks)
+            job.tasks_done = 0
+            job.processed = [None] * len(tasks)
             self._jobs[job.id] = job
             self.pending += len(tasks)
 
@@ -70,15 +96,17 @@ class JobManager:
     def _run_task(self, job: Job, index: int, name: str, func, on_finish) -> None:
         try:
             result = func()
-        except Exception as exc:  # noqa: BLE001 - satu tugas gagal tidak boleh mematikan antrean
-            result = {"name": name, "status": "failed", "error": f"Terjadi kesalahan: {exc}"}
+        except Exception:  # noqa: BLE001 - satu tugas gagal tidak boleh mematikan antrean
+            result = {"name": name, "status": "failed", "error": "Terjadi kesalahan saat memproses tugas."}
 
         is_last = False
         with self._lock:
             job.processed[index] = result
-            job.done += 1
-            self.pending -= 1
-            is_last = job.done >= job.total
+            job.tasks_done += 1
+            if job.auto_progress:
+                job.done += 1
+            self.pending = max(0, self.pending - 1)
+            is_last = job.tasks_done >= job.tasks_total
 
         if is_last:
             self._finish(job, on_finish)
@@ -103,3 +131,6 @@ class JobManager:
             ]
             for job_id in expired:
                 del self._jobs[job_id]
+
+    def shutdown(self) -> None:
+        self._executor.shutdown(wait=False, cancel_futures=False)

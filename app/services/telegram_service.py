@@ -1,66 +1,111 @@
 import asyncio
+import logging
 import os
-import re
 import shutil
 import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
-from telethon import TelegramClient
-from telethon.errors import FloodWaitError
-from telethon.tl.types import (
-    DocumentAttributeAudio,
-    DocumentAttributeVideo,
-    DocumentAttributeSticker,
-    DocumentAttributeAnimated,
-)
+logger = logging.getLogger("omnitoolbox.telegram")
 
-# Mencari lokasi file session
+try:
+    from telethon import TelegramClient
+    from telethon.errors import FloodWaitError
+    from telethon.tl.types import (
+        DocumentAttributeAnimated,
+        DocumentAttributeAudio,
+        DocumentAttributeSticker,
+        DocumentAttributeVideo,
+    )
+    _TELETHON_AVAILABLE = True
+except ImportError:
+    TelegramClient = None
+    FloodWaitError = Exception
+    DocumentAttributeAnimated = None
+    DocumentAttributeAudio = None
+    DocumentAttributeSticker = None
+    DocumentAttributeVideo = None
+    _TELETHON_AVAILABLE = False
+
+# Lokasi file sesi Telethon
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SESSION_FILE = BASE_DIR / "session" / "telegram_session"
 
+
+def is_telethon_available() -> bool:
+    return _TELETHON_AVAILABLE
+
+
+def has_telegram_session() -> bool:
+    return SESSION_FILE.with_suffix(".session").is_file()
+
+
 def get_media_category(message):
-    if message.photo: return "photos"
+    if message.photo:
+        return "photos"
     document = message.document
-    if not document: return None
+    if not document:
+        return None
     mime = (message.file.mime_type or "").lower()
     attrs = document.attributes
-    if any(isinstance(a, DocumentAttributeSticker) for a in attrs): return "stickers"
-    if any(isinstance(a, DocumentAttributeAudio) for a in attrs): return "audio"
-    if any(isinstance(a, DocumentAttributeVideo) for a in attrs): return "videos"
-    if any(isinstance(a, DocumentAttributeAnimated) for a in attrs): return "videos"
-    if mime.startswith("video/") or mime == "image/gif": return "videos"
-    if mime.startswith("audio/"): return "audio"
-    if mime.startswith("image/"): return "photos"
+    if any(isinstance(a, DocumentAttributeSticker) for a in attrs):
+        return "stickers"
+    if any(isinstance(a, DocumentAttributeAudio) for a in attrs):
+        return "audio"
+    if any(isinstance(a, DocumentAttributeVideo) for a in attrs):
+        return "videos"
+    if any(isinstance(a, DocumentAttributeAnimated) for a in attrs):
+        return "videos"
+    if mime.startswith("video/") or mime == "image/gif":
+        return "videos"
+    if mime.startswith("audio/"):
+        return "audio"
+    if mime.startswith("image/"):
+        return "photos"
     return "documents"
 
-async def download_telegram_async(url: str, output_dir: Path, api_id: str, api_hash: str, limit: int, job=None):
+
+async def download_telegram_async(
+    url: str,
+    output_dir: Path,
+    api_id: str,
+    api_hash: str,
+    limit: int,
+    progress_cb=None,
+) -> int:
+    if not _TELETHON_AVAILABLE:
+        raise RuntimeError("Library telethon belum terpasang.")
+
+    SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
     client = TelegramClient(str(SESSION_FILE), int(api_id), api_hash)
-    await client.start()
-    
-    # Ekstrak nama channel/grup dari URL
-    parsed = urlparse(url)
-    path_parts = [p for p in parsed.path.split("/") if p]
-    if not path_parts:
-        raise ValueError("URL Telegram tidak valid.")
-    
-    target = path_parts[0]
-    
+
+    await client.connect()
     try:
+        # Jangan pernah panggil client.start() di worker thread karena akan hang menunggu input stdin!
+        if not await client.is_user_authorized():
+            raise RuntimeError("Sesi Telegram belum aktif. Login sekali lewat script setup untuk membuat file sesi.")
+
+        parsed = urlparse(url)
+        path_parts = [p for p in parsed.path.split("/") if p]
+        if not path_parts:
+            raise ValueError("URL Telegram tidak valid.")
+
+        target = path_parts[0]
         entity = await client.get_entity(target)
-        
-        # Cek jika URL mengarah ke pesan spesifik (misal t.me/channel/123)
+
         message_id = None
         if len(path_parts) >= 2 and path_parts[1].isdigit():
             message_id = int(path_parts[1])
 
         temp_dir = output_dir / "telegram_media"
         temp_dir.mkdir(parents=True, exist_ok=True)
-        
+
         files_downloaded = 0
-        
+        processed_count = 0
+
         if message_id:
-            # Download 1 pesan spesifik
+            if progress_cb:
+                progress_cb(0, 1)
             message = await client.get_messages(entity, ids=message_id)
             if message and message.media:
                 cat = get_media_category(message)
@@ -69,52 +114,65 @@ async def download_telegram_async(url: str, output_dir: Path, api_id: str, api_h
                     out_path = temp_dir / f"{message.id}_{cat}{ext}"
                     await client.download_media(message, file=str(out_path))
                     files_downloaded += 1
-                    if job: job.done += 1
+            processed_count = 1
+            if progress_cb:
+                progress_cb(processed_count, 1)
         else:
-            # Download riwayat grup (dibatasi)
+            if progress_cb:
+                progress_cb(0, limit)
             async for message in client.iter_messages(entity, limit=limit):
-                if not message.media: continue
-                cat = get_media_category(message)
-                if not cat: continue
-                
-                ext = message.file.ext or ".bin"
-                out_path = temp_dir / f"{message.id}_{cat}{ext}"
-                
-                if not out_path.exists():
-                    try:
-                        await client.download_media(message, file=str(out_path))
-                        files_downloaded += 1
-                    except FloodWaitError as e:
-                        await asyncio.sleep(e.seconds + 1)
-                
-                if job: job.done += 1
-                await asyncio.sleep(0.2) # Jeda agar tidak diblokir
-                
+                processed_count += 1
+                if message.media:
+                    cat = get_media_category(message)
+                    if cat:
+                        ext = message.file.ext or ".bin"
+                        out_path = temp_dir / f"{message.id}_{cat}{ext}"
+                        if not out_path.exists():
+                            try:
+                                await client.download_media(message, file=str(out_path))
+                                files_downloaded += 1
+                            except FloodWaitError as e:
+                                await asyncio.sleep(min(e.seconds + 1, 60))
+                if progress_cb:
+                    progress_cb(processed_count, max(limit, processed_count))
+                await asyncio.sleep(0.2)
     finally:
         await client.disconnect()
 
-    # Bungkus ke ZIP
+    temp_dir = output_dir / "telegram_media"
     zip_path = output_dir / "telegram_download.zip"
-    if files_downloaded > 0:
-        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    if files_downloaded > 0 and temp_dir.exists():
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for root, _, files in os.walk(temp_dir):
                 for file in files:
                     file_path = Path(root) / file
                     arcname = file_path.relative_to(temp_dir)
-                    zf.write(file_path, arcname=arcname)
-                    
+                    zf.write(file_path, arcname=str(arcname))
+
     shutil.rmtree(temp_dir, ignore_errors=True)
     return files_downloaded
 
-def process_telegram_download(url: str, output_dir: Path, api_id: str, api_hash: str, limit: int, job=None) -> dict:
-    """Fungsi sinkron yang akan dipanggil oleh ThreadPoolExecutor."""
+
+def process_telegram_download(
+    url: str,
+    output_dir: Path,
+    api_id: str,
+    api_hash: str,
+    limit: int,
+    progress_cb=None,
+) -> dict:
+    """Fungsi sinkron yang dipanggil oleh ThreadPoolExecutor (io_job_manager)."""
     try:
-        # Jalankan loop async di dalam thread
-        downloaded = asyncio.run(download_telegram_async(url, output_dir, api_id, api_hash, limit, job))
-        
+        downloaded = asyncio.run(
+            download_telegram_async(url, output_dir, api_id, api_hash, limit, progress_cb=progress_cb)
+        )
         if downloaded == 0:
-            return {"name": "Telegram", "status": "failed", "error": "Tidak ada media yang ditemukan atau akun private."}
-            
+            return {
+                "name": "Telegram",
+                "status": "failed",
+                "error": "Tidak ada media yang ditemukan atau channel bersifat private.",
+            }
+
         zip_path = output_dir / "telegram_download.zip"
         return {
             "name": "telegram_download.zip",
@@ -126,5 +184,9 @@ def process_telegram_download(url: str, output_dir: Path, api_id: str, api_hash:
             "kept_original": False,
             "badge": f"{downloaded} file",
         }
-    except Exception as exc:
-        return {"name": "Telegram", "status": "failed", "error": f"Error: {str(exc)}"}
+    except (ValueError, RuntimeError) as exc:
+        logger.warning("Telegram download gagal: %s", exc)
+        return {"name": "Telegram", "status": "failed", "error": str(exc)}
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Error tidak terduga pada Telegram download: %s", exc)
+        return {"name": "Telegram", "status": "failed", "error": "Gagal mengunduh media dari Telegram."}

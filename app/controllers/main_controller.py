@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from flask import Blueprint, abort, current_app, render_template, send_from_directory
+from flask import Blueprint, abort, current_app, jsonify, render_template, request, send_from_directory
 
 from ..extensions import limiter
+from ..services.system_status_service import get_system_status
 from ..utils.file_utils import is_valid_job_id
 from .helpers import PREVIEW_EXTENSIONS
 
@@ -21,6 +22,14 @@ def _job_directory(job_id: str) -> Path:
 @bp.get("/")
 def index():
     return render_template("index.html")
+
+
+@bp.get("/api/system-status")
+@limiter.limit("60 per minute")
+def system_status():
+    """Cek kesiapan dependensi lokal (di-cache TTL, ?refresh=1 untuk paksa cek ulang)."""
+    refresh = request.args.get("refresh", "").lower() in ("1", "true", "yes")
+    return jsonify(get_system_status(current_app.config, force_refresh=refresh))
 
 
 @bp.get("/download/<job_id>/<path:filename>")

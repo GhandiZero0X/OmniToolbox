@@ -6,7 +6,7 @@ from werkzeug.utils import secure_filename
 from ..extensions import limiter
 from ..services import image_service, pdf_service
 from ..utils.file_utils import merge_results, save_uploaded_files, is_valid_job_id
-from .helpers import build_job_response, get_upload_files, new_job_dirs
+from .helpers import build_job_response, error_response, get_upload_files, new_job_dirs
 
 bp = Blueprint("pdf", __name__, url_prefix="/pdf")
 
@@ -29,14 +29,16 @@ def compress_process():
 
     gs_path = pdf_service.find_ghostscript(cfg["GHOSTSCRIPT_PATH"])
     if not gs_path:
-        return jsonify(
-            error="Ghostscript tidak ditemukan di server. Install Ghostscript, "
-                  "lalu atur GHOSTSCRIPT_PATH di file .env."
-        ), 500
+        return error_response(
+            "Ghostscript tidak ditemukan di server. Install Ghostscript, "
+            "lalu atur GHOSTSCRIPT_PATH di file .env.",
+            503,
+            code="dependency_missing",
+        )
 
     files, error = get_upload_files()
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     preset = request.form.get("preset", pdf_service.DEFAULT_PRESET)
     if preset not in pdf_service.PRESETS:
@@ -89,7 +91,7 @@ def images_to_pdf_process():
 
     files, error = get_upload_files(cfg["MAX_FILES_MERGE"])
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     page_size = request.form.get("page_size", "image")
     if page_size not in pdf_service.PAGE_SIZES:
@@ -106,7 +108,10 @@ def images_to_pdf_process():
     output_path = output_dir / f"{pdf_name}.pdf"
 
     try:
-        entries = save_uploaded_files(files, upload_dir, image_service.SUPPORTED_INPUT)
+        entries = save_uploaded_files(
+            files, upload_dir, image_service.SUPPORTED_INPUT,
+            validator=image_service.is_image_file,
+        )
         valid_entries = [e for e in entries if e["path"] is not None]
         outcome = pdf_service.images_to_pdf(
             valid_entries, output_path, upload_dir / "_work",
@@ -117,7 +122,7 @@ def images_to_pdf_process():
         shutil.rmtree(upload_dir, ignore_errors=True)
 
     if outcome["error"]:
-        return jsonify(error=outcome["error"]), 500
+        return error_response(outcome["error"], 500)
 
     results = []
     if outcome["pages"]:
@@ -161,9 +166,9 @@ def merge_process():
 
     files, error = get_upload_files(cfg["MAX_FILES_MERGE"])
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
     if len(files) < 2:
-        return jsonify(error="Butuh minimal 2 file PDF untuk digabung."), 400
+        return error_response("Butuh minimal 2 file PDF untuk digabung.", 400)
 
     pdf_name = _clean_pdf_name(request.form.get("pdf_name"))
     job_id, upload_dir, output_dir = new_job_dirs()
@@ -181,7 +186,7 @@ def merge_process():
         shutil.rmtree(upload_dir, ignore_errors=True)
 
     if outcome["error"]:
-        return jsonify(error=outcome["error"]), 500
+        return error_response(outcome["error"], 400, "merge_failed")
 
     results = []
     if outcome["used"]:
@@ -230,7 +235,7 @@ def pdf_to_image_process():
 
     files, error = get_upload_files()
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     dpi_choice = request.form.get("dpi", pdf_service.DEFAULT_RENDER_DPI)
     if dpi_choice not in pdf_service.PDF_RENDER_DPI:
@@ -292,11 +297,11 @@ def word_to_pdf_process():
     cfg = current_app.config
 
     if not pdf_service.is_word_via_com_available():
-        return jsonify(error=pdf_service.WORD_SETUP_HINT), 503
+        return error_response(pdf_service.WORD_SETUP_HINT, 503, "dependency_missing")
 
     files, error = get_upload_files(WORD_MAX_FILES)
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     job_id, upload_dir, output_dir = new_job_dirs()
 
@@ -341,7 +346,7 @@ def pdf_to_word_process():
 
     files, error = get_upload_files(PDF_TO_WORD_MAX_FILES)
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     job_id, upload_dir, output_dir = new_job_dirs()
 
@@ -382,7 +387,7 @@ def split_page():
 def split_process():
     files, error = get_upload_files(SPLIT_MAX_FILES)
     if error:
-        return jsonify(error=error), 400
+        return error_response(error, 400)
 
     mode = request.form.get("mode", "every_page")
     if mode not in ("every_page", "range"):
@@ -425,36 +430,49 @@ def organize_page():
 @bp.post("/organize/upload")
 @limiter.limit("10 per minute")
 def organize_upload():
-    """Terima BANYAK file PDF sekaligus."""
-    files, error = get_upload_files(max_files=10) # Maksimal 10 PDF
-    if error: return jsonify(error=error), 400
+    """Terima BANYAK file PDF sekaligus dengan validasi magic bytes & batas halaman."""
+    cfg = current_app.config
+    files, error = get_upload_files(max_files=10)
+    if error:
+        return error_response(error, 400)
 
     job_id, upload_dir, output_dir = new_job_dirs()
-    upload_dir.mkdir(parents=True, exist_ok=True) 
     pdf_paths = []
 
     try:
-        for i, file in enumerate(files):
-            # Simpan dengan nama berurutan agar aman
-            pdf_path = upload_dir / f"source_{i}.pdf"
-            file.save(pdf_path)
-            if not pdf_service.is_pdf_file(pdf_path):
-                raise ValueError(f"File '{file.filename}' bukan PDF valid.")
-            pdf_paths.append(pdf_path)
-            
+        entries = save_uploaded_files(
+            files, upload_dir, {".pdf"}, validator=pdf_service.is_pdf_file
+        )
+        rejected = [e for e in entries if e["path"] is None]
+        if rejected:
+            raise ValueError(f"File '{rejected[0]['original_name']}' bukan PDF valid.")
+
+        for i, entry in enumerate(entries):
+            dest = upload_dir / f"source_{i}.pdf"
+            if entry["path"].resolve() != dest.resolve():
+                shutil.move(str(entry["path"]), str(dest))
+            pdf_paths.append(dest)
+
         thumbs_dir = output_dir / "thumbs"
-        thumbnails = pdf_service.extract_pdf_thumbnails(pdf_paths, thumbs_dir)
-        
+        thumbnails = pdf_service.extract_pdf_thumbnails(
+            pdf_paths, thumbs_dir, max_pages=cfg["PDF_RENDER_MAX_PAGES"]
+        )
+
         # Pindahkan source PDF ke output_dir agar bisa dibaca saat save
         for i, p in enumerate(pdf_paths):
             shutil.move(str(p), str(output_dir / f"source_{i}.pdf"))
-            
-    except Exception as exc:
+
+    except ValueError as exc:
         shutil.rmtree(upload_dir, ignore_errors=True)
         shutil.rmtree(output_dir, ignore_errors=True)
-        return jsonify(error=str(exc)), 500
+        return error_response(str(exc), 400)
+    except Exception:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        shutil.rmtree(output_dir, ignore_errors=True)
+        return error_response("Gagal memproses file PDF.", 500)
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
 
-    # Kembalikan URL thumbnail
     thumb_urls = [
         {
             "file_id": t["file_id"],
@@ -476,29 +494,44 @@ def organize_upload():
 def organize_save(job_id):
     """Simpan PDF gabungan dari beberapa file."""
     if not is_valid_job_id(job_id):
-        return jsonify(error="Job ID tidak valid."), 400
+        return error_response("Job ID tidak valid.", 400)
 
     output_dir = Path(current_app.config["OUTPUT_FOLDER"]) / job_id
-    
-    # Ambil semua file source_X.pdf yang ada di folder job
+
     source_files = sorted(output_dir.glob("source_*.pdf"), key=lambda p: int(p.stem.split("_")[1]))
     if not source_files:
-        return jsonify(error="File asli tidak ditemukan atau sesi kedaluwarsa."), 404
+        return error_response("File asli tidak ditemukan atau sesi kedaluwarsa.", 404)
 
-    data = request.get_json()
-    if not data or "operations" not in data:
-        return jsonify(error="Data tidak valid."), 400
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("operations"), list) or not data["operations"]:
+        return error_response("Data operasi tidak valid.", 400)
+
+    sanitized_ops = []
+    for op in data["operations"]:
+        if not isinstance(op, dict):
+            return error_response("Format operasi halaman tidak valid.", 400)
+        file_id = op.get("file_id")
+        page_index = op.get("page_index")
+        rotation = op.get("rotation", 0)
+        if not isinstance(file_id, int) or isinstance(file_id, bool) or not (0 <= file_id < len(source_files)):
+            return error_response("Index file tidak valid.", 400)
+        if not isinstance(page_index, int) or isinstance(page_index, bool) or page_index < 0:
+            return error_response("Index halaman tidak valid.", 400)
+        if not isinstance(rotation, int) or isinstance(rotation, bool) or rotation not in (0, 90, 180, 270):
+            return error_response("Nilai rotasi harus 0, 90, 180, atau 270.", 400)
+        sanitized_ops.append({"file_id": file_id, "page_index": page_index, "rotation": rotation})
 
     final_path = output_dir / "organized.pdf"
-    
+
     try:
-        pdf_service.save_organized_pdf(source_files, final_path, data["operations"])
-    except Exception as exc:
-        return jsonify(error=str(exc)), 500
+        pdf_service.save_organized_pdf(source_files, final_path, sanitized_ops)
+    except ValueError as exc:
+        return error_response(str(exc), 400)
+    except Exception:
+        return error_response("Gagal menyimpan PDF gabungan.", 500)
 
     download_url = url_for("main.download", job_id=job_id, filename="organized.pdf")
-    
-    # Bersihkan file sementara
+
     for p in source_files:
         p.unlink(missing_ok=True)
     shutil.rmtree(output_dir / "thumbs", ignore_errors=True)
@@ -524,10 +557,11 @@ def lock_unlock_process():
     password = request.form.get("password", "").strip()
     
     if not password:
-        return jsonify(error="Password tidak boleh kosong."), 400
+        return error_response("Password tidak boleh kosong.", 400)
 
     files, error = get_upload_files(10)
-    if error: return jsonify(error=error), 400
+    if error:
+        return error_response(error, 400)
 
     job_id, upload_dir, output_dir = new_job_dirs()
 
@@ -561,10 +595,12 @@ def watermark_page():
 @limiter.limit("10 per minute")
 def watermark_process():
     text = request.form.get("text", "RAHASIA").strip()
-    if not text: text = "RAHASIA"
+    if not text:
+        text = "RAHASIA"
 
     files, error = get_upload_files(10)
-    if error: return jsonify(error=error), 400
+    if error:
+        return error_response(error, 400)
 
     job_id, upload_dir, output_dir = new_job_dirs()
 

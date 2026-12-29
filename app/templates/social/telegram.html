@@ -91,7 +91,7 @@
       const res = await fetch("/social/telegram/process", { method: "POST", body: formData });
       const data = await res.json();
       
-      if (!res.ok) throw new Error(data.error || "Terjadi kesalahan.");
+      if (!res.ok) throw new Error(data.message || data.error || "Terjadi kesalahan.");
       
       // Mulai Polling
       pollStatus(data.status_url);
@@ -119,12 +119,18 @@
           resCard.classList.remove("d-none");
           
           const item = data.results[0];
-          if (item.status === "success") {
-             document.getElementById("results-summary").textContent = `Berhasil mengunduh ${item.badge}`;
-             document.getElementById("download-btn").href = item.url;
+          const summaryEl = document.getElementById("results-summary");
+          const downloadBtn = document.getElementById("download-btn");
+          if (item && item.status === "success") {
+             summaryEl.textContent = `Berhasil mengunduh ${item.badge}`;
+             downloadBtn.href = item.url;
+             downloadBtn.classList.remove("d-none");
           } else {
-             document.getElementById("results-summary").innerHTML = `<span class="text-danger">${item.error}</span>`;
-             document.getElementById("download-btn").classList.add("d-none");
+             const errSpan = document.createElement("span");
+             errSpan.className = "text-danger";
+             errSpan.textContent = (item && item.error) || "Gagal mengunduh dari Telegram.";
+             summaryEl.replaceChildren(errSpan);
+             downloadBtn.classList.add("d-none");
           }
           return;
         }

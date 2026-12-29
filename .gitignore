@@ -37,5 +37,7 @@ tools/
 .DS_Store
 Thumbs.db
 
-# ===== Browser cookies =====
-cookies.txt
+# ===== Browser cookies & Telegram session =====
+cookies*.txt
+session/
+*.session*

@@ -5,6 +5,8 @@ from pathlib import Path
 import pillow_heif
 from PIL import Image, ImageOps
 
+from ..utils.validators import is_image_file  # noqa: F401 - re-exported
+
 # Aktifkan dukungan baca/tulis HEIC
 pillow_heif.register_heif_opener()
 

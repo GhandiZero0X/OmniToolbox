@@ -57,19 +57,25 @@ class Config:
     UPSCALE_GPU_ID = os.getenv("UPSCALE_GPU_ID", "")
     UPSCALE_MAX_FILES = _env_int("UPSCALE_MAX_FILES", 10)
     # Batas ukuran gambar (megapiksel) agar proses tidak berjam-jam / kehabisan memori
-    UPSCALE_MAX_INPUT_MP = _env_float("UPSCALE_MAX_INPUT_MP", 4.0)
-    UPSCALE_MAX_OUTPUT_MP = _env_float("UPSCALE_MAX_OUTPUT_MP", 64.0)
+    UPSCALE_MAX_INPUT_MP = _env_float("UPSCALE_MAX_INPUT_MP", 30.0)
+    UPSCALE_MAX_OUTPUT_MP = _env_float("UPSCALE_MAX_OUTPUT_MP", 200.0)
     # Jumlah gambar maksimal yang boleh menunggu di antrean (semua pengguna)
     UPSCALE_MAX_QUEUE = _env_int("UPSCALE_MAX_QUEUE", 30)
     UPSCALE_TIMEOUT_SECONDS = _env_int("UPSCALE_TIMEOUT_SECONDS", 900)
 
+    # ----- Background Remover (rembg) -----
+    BG_MAX_INPUT_MP = _env_float("BG_MAX_INPUT_MP", 25.0)
+
+    # ----- Arsip (ekstraksi aman) -----
+    ARCHIVE_MAX_EXTRACT_MB = _env_int("ARCHIVE_MAX_EXTRACT_MB", 500)
+    ARCHIVE_MAX_EXTRACT_FILES = _env_int("ARCHIVE_MAX_EXTRACT_FILES", 2000)
+
     # PDF -> Gambar: batas jumlah halaman per PDF (mencegah abuse & memory blow-up)
     PDF_RENDER_MAX_PAGES = _env_int("PDF_RENDER_MAX_PAGES", 100)
     
-    # ----- Word <-> PDF (docx2pdf + pdf2docx) -----
-    # Kosongkan agar dicari otomatis di PATH / instalasi default
-    # LIBREOFFICE_PATH = os.getenv("LIBREOFFICE_PATH", "")
+    # ----- Office COM (Word / Excel / PowerPoint -> PDF) -----
     WORD_TIMEOUT_SECONDS = _env_int("WORD_TIMEOUT_SECONDS", 120)
+    OFFICE_TIMEOUT_SECONDS = _env_int("OFFICE_TIMEOUT_SECONDS", 120)
     # Batas halaman PDF -> Word (pdf2docx sangat lambat untuk PDF besar)
     PDF_TO_WORD_MAX_PAGES = _env_int("PDF_TO_WORD_MAX_PAGES", 50)
 
@@ -86,3 +92,7 @@ class Config:
     TELEGRAM_API_ID = os.getenv("TELEGRAM_API_ID", "")
     TELEGRAM_API_HASH = os.getenv("TELEGRAM_API_HASH", "")
     TELEGRAM_MAX_MESSAGES = _env_int("TELEGRAM_MAX_MESSAGES", 50) # Batasi untuk web
+
+    # ----- Keamanan & status sistem -----
+    CSRF_ENABLED = True
+    SYSTEM_STATUS_CACHE_SECONDS = _env_int("SYSTEM_STATUS_CACHE_SECONDS", 30)

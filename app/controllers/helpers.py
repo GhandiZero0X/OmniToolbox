@@ -8,6 +8,34 @@ from ..utils.file_utils import human_size, new_job_id
 ZIP_NAME = "OmniToolbox_hasil.zip"
 PREVIEW_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
+_DEFAULT_ERROR_CODES = {
+    400: "bad_request",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    413: "payload_too_large",
+    429: "rate_limited",
+    500: "internal_error",
+    502: "upstream_error",
+    503: "service_unavailable",
+    504: "timeout",
+}
+
+
+def error_response(message: str, status_code: int = 400, code: str | None = None):
+    """
+    Format error JSON terstandar:
+      {"status": "error", "code": "...", "message": "...", "error": "..."}
+    Field 'error' dipertahankan sebagai alias kompatibilitas untuk template lama.
+    """
+    resolved_code = code or _DEFAULT_ERROR_CODES.get(status_code, "error")
+    return jsonify({
+        "status": "error",
+        "code": resolved_code,
+        "message": message,
+        "error": message,
+    }), status_code
+
 
 def new_job_dirs():
     """Buat job baru: (job_id, folder upload sementara, folder output)."""

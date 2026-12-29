@@ -1,5 +1,3 @@
-import sys
-import uuid
 import glob
 import os
 import shutil
@@ -10,7 +8,9 @@ from pathlib import Path
 import img2pdf
 from PIL import Image, ImageOps
 
+from ..utils.validators import is_pdf_file, is_word_file  # noqa: F401 - re-exported
 from . import image_service  # juga mengaktifkan dukungan HEIC
+from . import office_service
 
 # preset Ghostscript -> kualitas
 PRESETS = {
@@ -48,15 +48,6 @@ def find_ghostscript(configured: str = ""):
     return None
 
 
-def is_pdf_file(path) -> bool:
-    """Cek signature '%PDF-' di awal file."""
-    try:
-        with open(path, "rb") as fh:
-            return b"%PDF-" in fh.read(1024)
-    except OSError:
-        return False
-
-
 def compress_pdf(path, output_dir, original_name: str, preset: str, gs_path: str, timeout: int = 300) -> dict:
     """Kompres satu PDF dengan Ghostscript. Tidak melempar error, hasilnya berupa dict."""
     path, output_dir = Path(path), Path(output_dir)
@@ -78,9 +69,13 @@ def compress_pdf(path, output_dir, original_name: str, preset: str, gs_path: str
         str(path),
     ]
 
+    kwargs = {}
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
     try:
         original_size = path.stat().st_size
-        completed = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        completed = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **kwargs)
 
         if completed.returncode != 0 or not out_path.exists():
             out_path.unlink(missing_ok=True)
@@ -409,34 +404,20 @@ def render_pdfs(entries, output_dir, dpi: int, fmt: str, quality: int,
 WORD_INPUT_EXTENSIONS = {".docx"}   # .doc lama tidak didukung docx2pdf
 
 WORD_SETUP_HINT = (
-    "Microsoft Word tidak terdeteksi. Fitur ini membutuhkan Microsoft Word terinstall & teraktivasi. "
-    "Jika Word sudah ada, pastikan `pip install docx2pdf` sudah berhasil."
+    "Microsoft Word tidak terdeteksi. Fitur ini membutuhkan Microsoft Word terinstall & teraktivasi "
+    "serta paket pywin32 pada Windows."
 )
 
 
 def is_word_via_com_available() -> bool:
-    """Cek apakah Microsoft Word bisa dipakai via COM (Windows + docx2pdf)."""
+    """Cek apakah Microsoft Word terpasang & bisa dipakai via COM (Windows)."""
     if os.name != "nt":
         return False
-    try:
-        import win32com.client  # noqa: F401
-        from docx2pdf import convert  # noqa: F401
-        return True
-    except ImportError:
-        return False
-
-
-def is_word_file(path) -> bool:
-    """Cek signature .docx (ZIP archive dengan header PK)."""
-    try:
-        with open(path, "rb") as fh:
-            return fh.read(4) == b"PK\x03\x04"
-    except OSError:
-        return False
+    return office_service.check_office_apps()["word"]
 
 
 def word_to_pdf(path, output_dir, original_name: str, timeout: int = 120) -> dict:
-    """Konversi satu .docx ke PDF via Microsoft Word. Tidak melempar error."""
+    """Konversi satu .docx ke PDF via Microsoft Word (subprocess terisolasi + timeout)."""
     path, output_dir = Path(path), Path(output_dir)
     result = {"name": original_name, "status": "failed", "error": None}
 
@@ -444,48 +425,22 @@ def word_to_pdf(path, output_dir, original_name: str, timeout: int = 120) -> dic
         result["error"] = "Hanya file .docx yang didukung. Simpan .doc lama sebagai .docx dulu."
         return result
 
-    # COM harus diinisialisasi di thread yang sama dengan Word
-    com_initialized = False
-    try:
-        import pythoncom
-        pythoncom.CoInitialize()
-        com_initialized = True
-    except Exception:  # noqa: BLE001 - beberapa versi docx2pdf init sendiri
-        pass
+    original_size = path.stat().st_size
+    expected_out = output_dir / f"{path.stem}.pdf"
+    ok, err = office_service.run_office_com("word", path, expected_out, timeout=timeout)
+    if not ok:
+        result["error"] = err
+        return result
 
-    try:
-        from docx2pdf import convert
-
-        original_size = path.stat().st_size
-        expected_out = output_dir / f"{path.stem}.pdf"
-        expected_out.unlink(missing_ok=True)  # hindari konflik dengan hasil lama
-
-        convert(str(path.resolve()), str(expected_out.resolve()))
-
-        if not expected_out.exists() or expected_out.stat().st_size == 0:
-            expected_out.unlink(missing_ok=True)
-            result["error"] = "Word tidak menghasilkan file PDF."
-            return result
-
-        result.update({
-            "status": "success",
-            "output": expected_out.name,
-            "original_size": original_size,
-            "new_size": expected_out.stat().st_size,
-            "saved_percent": 0,
-            "kept_original": False,
-            "badge": "PDF",
-        })
-    except Exception as exc:  # noqa: BLE001
-        result["error"] = f"Gagal mengonversi Word: {exc}"
-    finally:
-        if com_initialized:
-            try:
-                import pythoncom
-                pythoncom.CoUninitialize()
-            except Exception:  # noqa: BLE001
-                pass
-
+    result.update({
+        "status": "success",
+        "output": expected_out.name,
+        "original_size": original_size,
+        "new_size": expected_out.stat().st_size,
+        "saved_percent": 0,
+        "kept_original": False,
+        "badge": "PDF",
+    })
     return result
 
 
@@ -705,7 +660,7 @@ def split_pdfs(entries, output_dir, mode: str, page_range_str: str) -> list:
 # ORGANIZE PDF (RENDER THUMBNAILS & SIMPAN PERUBAHAN)
 # =========================================================
 
-def extract_pdf_thumbnails(pdf_paths: list, output_dir) -> list:
+def extract_pdf_thumbnails(pdf_paths: list, output_dir, max_pages: int = 100) -> list:
     """
     Render halaman dari BEBERAPA PDF menjadi gambar PNG.
     Mengembalikan list of dict: [{"file_id": 0, "filename": "pdf0_0.png"}, ...]
@@ -713,31 +668,38 @@ def extract_pdf_thumbnails(pdf_paths: list, output_dir) -> list:
     import fitz
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    
+
     thumbnails = []
+    total_pages = 0
     for file_id, pdf_path in enumerate(pdf_paths):
         try:
-            doc = fitz.open(str(pdf_path))
-            for page_idx in range(len(doc)):
-                page = doc.load_page(page_idx)
-                # Render resolusi lebih tinggi (400px) agar bagus saat di-zoom
-                zoom = 400 / page.rect.width if page.rect.width > 0 else 1
-                mat = fitz.Matrix(zoom, zoom)
-                pix = page.get_pixmap(matrix=mat, alpha=False)
-                
-                filename = f"pdf{file_id}_p{page_idx}.png"
-                img_path = output_dir / filename
-                pix.save(str(img_path))
-                
-                thumbnails.append({
-                    "file_id": file_id,
-                    "page_index": page_idx,
-                    "filename": filename
-                })
-            doc.close()
+            with fitz.open(str(pdf_path)) as doc:
+                total_pages += len(doc)
+                if total_pages > max_pages:
+                    raise ValueError(
+                        f"Total halaman melebihi batas maksimal {max_pages} halaman."
+                    )
+                for page_idx in range(len(doc)):
+                    page = doc.load_page(page_idx)
+                    # Render resolusi lebih tinggi (400px) agar bagus saat di-zoom
+                    zoom = 400 / page.rect.width if page.rect.width > 0 else 1
+                    mat = fitz.Matrix(zoom, zoom)
+                    pix = page.get_pixmap(matrix=mat, alpha=False)
+
+                    filename = f"pdf{file_id}_p{page_idx}.png"
+                    img_path = output_dir / filename
+                    pix.save(str(img_path))
+
+                    thumbnails.append({
+                        "file_id": file_id,
+                        "page_index": page_idx,
+                        "filename": filename
+                    })
+        except ValueError:
+            raise
         except Exception as exc:
             raise ValueError(f"Gagal membaca PDF {file_id + 1}: {exc}")
-            
+
     return thumbnails
 
 def save_organized_pdf(pdf_paths: list, output_path, operations: list):
@@ -746,28 +708,29 @@ def save_organized_pdf(pdf_paths: list, output_path, operations: list):
     operations = [{"file_id": 0, "page_index": 2, "rotation": 90}, ...]
     """
     from pypdf import PdfReader, PdfWriter
-    
+
     output_path = Path(output_path)
     readers = [PdfReader(str(p)) for p in pdf_paths]
     writer = PdfWriter()
-    
+
     try:
         for op in operations:
             file_id = op["file_id"]
             page_idx = op["page_index"]
             rot = op.get("rotation", 0)
-            
+            if rot not in (0, 90, 180, 270):
+                raise ValueError("Nilai rotasi harus 0, 90, 180, atau 270.")
+
             if 0 <= file_id < len(readers):
                 reader = readers[file_id]
                 if 0 <= page_idx < len(reader.pages):
-                    page = reader.pages[page_idx]
+                    writer.add_page(reader.pages[page_idx])
                     if rot > 0:
-                        page.rotate(rot)
-                    writer.add_page(page)
-                
+                        writer.pages[-1].rotate(rot)
+
         if len(writer.pages) == 0:
             raise ValueError("PDF tidak boleh kosong. Sisakan minimal 1 halaman.")
-            
+
         with open(output_path, "wb") as fh:
             writer.write(fh)
     except Exception as exc:
@@ -843,28 +806,26 @@ def watermark_pdf(path, output_dir, original_name: str, text: str) -> dict:
     out_path = output_dir / f"{path.stem}_watermark.pdf"
 
     try:
-        doc = pymupdf.open(str(path))
-        
-        # Hitung lebar teks agar bisa diletakkan tepat di tengah
-        font = pymupdf.Font("helv")
-        text_width = font.text_length(text, fontsize=60)
+        with pymupdf.open(str(path)) as doc:
+            # Hitung lebar teks agar bisa diletakkan tepat di tengah
+            font = pymupdf.Font("helv")
+            text_width = font.text_length(text, fontsize=60)
 
-        for page in doc:
-            rect = page.rect
-            pivot = pymupdf.Point(rect.width / 2, rect.height / 2)
-            
-            # Gunakan morph (pivot, matrix) untuk rotasi 45 derajat
-            page.insert_text(
-                (pivot.x - text_width / 2, pivot.y + 20), # 20 adalah offset vertikal agar center
-                text,
-                fontsize=60,
-                color=(0.8, 0.2, 0.2), 
-                fill_opacity=0.3,
-                morph=(pivot, pymupdf.Matrix(1, 1).prerotate(45)) # <-- ROTASI 45 DERAJAT
-            )
-            
-        doc.save(str(out_path))
-        doc.close()
+            for page in doc:
+                rect = page.rect
+                pivot = pymupdf.Point(rect.width / 2, rect.height / 2)
+
+                # Gunakan morph (pivot, matrix) untuk rotasi 45 derajat
+                page.insert_text(
+                    (pivot.x - text_width / 2, pivot.y + 20), # 20 adalah offset vertikal agar center
+                    text,
+                    fontsize=60,
+                    color=(0.8, 0.2, 0.2),
+                    fill_opacity=0.3,
+                    morph=(pivot, pymupdf.Matrix(1, 1).prerotate(45)) # <-- ROTASI 45 DERAJAT
+                )
+
+            doc.save(str(out_path))
 
         result.update({
             "status": "success", "output": out_path.name,
