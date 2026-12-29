@@ -5,7 +5,7 @@ from werkzeug.utils import secure_filename
 
 from ..extensions import limiter
 from ..services import image_service, pdf_service, pdf_tools_service
-from ..utils.file_utils import merge_results, save_uploaded_files, is_valid_job_id
+from ..utils.file_utils import merge_results, save_uploaded_files, is_valid_job_id, write_job_meta
 from .helpers import build_job_response, error_response, get_upload_files, new_job_dirs
 
 bp = Blueprint("pdf", __name__, url_prefix="/pdf")
@@ -536,10 +536,19 @@ def organize_save(job_id):
         p.unlink(missing_ok=True)
     shutil.rmtree(output_dir / "thumbs", ignore_errors=True)
 
+    final_size = final_path.stat().st_size
+    write_job_meta(
+        output_dir=output_dir,
+        job_id=job_id,
+        tool_name="Organize PDF",
+        tool_endpoint="pdf.organize_page",
+        files=[{"name": "organized.pdf", "filename": "organized.pdf", "size": final_size, "download_url": download_url}],
+    )
+
     return jsonify({
         "success": True,
         "download_url": download_url,
-        "final_size": final_path.stat().st_size
+        "final_size": final_size
     })
 
 # =========================================================
@@ -730,9 +739,18 @@ def sign_apply(job_id):
     finally:
         shutil.rmtree(tmp_stamp_dir, ignore_errors=True)
 
+    download_url = url_for("main.download", job_id=job_id, filename="signed.pdf")
+    write_job_meta(
+        output_dir=output_dir,
+        job_id=job_id,
+        tool_name="Sign / Stamp PDF",
+        tool_endpoint="pdf.sign_page",
+        files=[{"name": "signed.pdf", "filename": "signed.pdf", "size": outcome["final_size"], "download_url": download_url}],
+    )
+
     return jsonify(
         success=True,
-        download_url=url_for("main.download", job_id=job_id, filename="signed.pdf"),
+        download_url=download_url,
         final_size=outcome["final_size"],
         pages_signed=outcome["pages_signed"],
     )

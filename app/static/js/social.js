@@ -153,11 +153,20 @@
         tr.append(metricCell);
 
         const actionCell = el("td", "ot-col-right");
+        const actionsWrap = el("div", "ot-result-actions");
+
+        if (OmniUI.chain) {
+          const parsed = OmniUI.chain.extractJobAndFile(item.url);
+          const sendBtn = parsed ? OmniUI.chain.createSendToButton(parsed.jobId, parsed.filename) : null;
+          if (sendBtn) actionsWrap.append(sendBtn);
+        }
+
         const link = el("a", "ot-btn ot-btn--sm");
         link.href = item.url;
         if (OmniUI.icon) link.append(OmniUI.icon("download", 13));
         link.append(document.createTextNode("Download"));
-        actionCell.append(link);
+        actionsWrap.append(link);
+        actionCell.append(actionsWrap);
         tr.append(actionCell);
       } else {
         // Unified 5-col table: 1 name cell + 4-col error cell (fixes legacy 5-col misalignment bug)
@@ -188,6 +197,7 @@
     }
 
     resultsCard.classList.remove("ot-hidden");
+    window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: data.job_id } }));
 
     if (OmniUI.toast && s) {
       if (s.success && !s.failed) {

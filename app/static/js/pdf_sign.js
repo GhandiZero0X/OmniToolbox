@@ -464,6 +464,7 @@
       downloadMeta.textContent = `Signed ${n} page${n === 1 ? "" : "s"} · ${formatBytes(res.data.final_size)}`;
       downloadMeta.classList.remove("ot-hidden");
     }
+    window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: jobId } }));
     if (OmniUI.toast) OmniUI.toast.success("PDF signed successfully.");
   });
 
@@ -472,4 +473,8 @@
   });
 
   syncOverlayBox();
+
+  if (OmniUI.chain) {
+    OmniUI.chain.consumePending((file) => handlePdfUpload([file]));
+  }
 })();

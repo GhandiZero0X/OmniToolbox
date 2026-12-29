@@ -3,7 +3,8 @@ from pathlib import Path
 from flask import current_app, jsonify, request, url_for
 
 from ..services.archive_service import make_zip
-from ..utils.file_utils import human_size, new_job_id
+from ..utils.file_utils import human_size, new_job_id, write_job_meta
+from ..utils.tool_registry import resolve_tool_for_endpoint
 
 ZIP_NAME = "OmniToolbox_hasil.zip"
 PREVIEW_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -92,6 +93,27 @@ def build_job_payload(job_id: str, results: list, output_dir, show_savings: bool
     total_original = sum(item["original_size"] for item in success)
     total_new = sum(item["new_size"] for item in success)
     saved_percent = (1 - total_new / total_original) * 100 if total_original else 0
+
+    if success:
+        tool_info = resolve_tool_for_endpoint(request.endpoint if request else None)
+        meta_files = [
+            {
+                "name": item.get("name") or item["output"],
+                "filename": item["output"],
+                "size": item["new_size"],
+                "download_url": item["url"],
+            }
+            for item in success
+            if item.get("output")
+        ]
+        write_job_meta(
+            output_dir=output_dir,
+            job_id=job_id,
+            tool_name=tool_info["name"] if tool_info else "OmniToolbox",
+            tool_endpoint=tool_info["endpoint"] if tool_info else "",
+            files=meta_files,
+            zip_url=zip_url,
+        )
 
     return {
         "job_id": job_id,

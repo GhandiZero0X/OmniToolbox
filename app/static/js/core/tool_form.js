@@ -405,6 +405,14 @@
         tr.append(metricCell);
 
         const actionCell = el("td", "ot-col-right");
+        const actionsWrap = el("div", "ot-result-actions");
+
+        if (OmniUI.chain) {
+          const parsed = OmniUI.chain.extractJobAndFile(item.url);
+          const sendBtn = parsed ? OmniUI.chain.createSendToButton(parsed.jobId, parsed.filename) : null;
+          if (sendBtn) actionsWrap.append(sendBtn);
+        }
+
         const link = el("a", "ot-btn ot-btn--sm");
         link.href = item.url;
         if (OmniUI.icon) {
@@ -412,7 +420,8 @@
         } else {
           link.textContent = "Download";
         }
-        actionCell.append(link);
+        actionsWrap.append(link);
+        actionCell.append(actionsWrap);
         tr.append(actionCell);
       } else {
         const errorCell = el("td", "ot-result-err", item.error || "Failed to process");
@@ -444,6 +453,7 @@
     }
 
     toggleHidden(resultsCard, false);
+    window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: data.job_id } }));
     if (OmniUI.toast && s) {
       if (s.success && !s.failed) OmniUI.toast.success(`Processed ${s.success} file${s.success === 1 ? "" : "s"} successfully.`);
       else if (s.success && s.failed) OmniUI.toast.warning(`${s.success} succeeded, ${s.failed} failed.`);
@@ -511,4 +521,8 @@
   });
 
   renderFileList();
+
+  if (OmniUI.chain) {
+    OmniUI.chain.consumePending((file) => addFiles([file]));
+  }
 })();

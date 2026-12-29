@@ -129,6 +129,13 @@
             <span id="ot-status-text" class="ot-status-pill-text ot-mono">Checking...</span>
           </a>
 
+          <button id="ot-history-toggle" class="ot-history-trigger" type="button"
+                  aria-label="Open recent jobs history" aria-expanded="false" aria-controls="ot-history-drawer" title="Recent jobs">
+            {{ icon('history', 14) }}
+            <span class="ot-history-trigger-label">History</span>
+            <span id="ot-history-count" class="ot-badge ot-badge--mono ot-hidden">0</span>
+          </button>
+
           <button id="theme-toggle" class="ot-icon-btn" type="button" aria-label="Switch theme">
             {{ icon('moon', 15) }}
           </button>
@@ -158,18 +165,46 @@
     </div>
   </div>
 
+  <!-- Recent Jobs Slide-Over Drawer -->
+  <div id="ot-history-backdrop" class="ot-drawer-backdrop ot-hidden" aria-hidden="true"></div>
+  <aside id="ot-history-drawer" class="ot-drawer ot-hidden" role="dialog" aria-modal="true" aria-label="Recent jobs">
+    <div class="ot-drawer-head">
+      <div class="ot-drawer-title-wrap">
+        {{ icon('history', 15) }}
+        <h2 class="ot-drawer-title">Recent Jobs</h2>
+      </div>
+      <div class="ot-drawer-actions">
+        <button id="ot-history-refresh" type="button" class="ot-icon-btn ot-icon-btn--ghost" aria-label="Refresh history" title="Refresh">
+          {{ icon('refresh-cw', 14) }}
+        </button>
+        <button id="ot-history-close" type="button" class="ot-icon-btn ot-icon-btn--ghost" aria-label="Close recent jobs" title="Close (Esc)">
+          {{ icon('x', 15) }}
+        </button>
+      </div>
+    </div>
+    <div class="ot-drawer-body">
+      <div id="ot-history-list" class="ot-history-list"></div>
+      <div id="ot-history-empty" class="ot-history-empty ot-hidden">
+        No active local outputs yet. Processed files stay downloadable here until their retention window expires.
+      </div>
+    </div>
+  </aside>
+
   <!-- Toast Notification Stack -->
   <div id="ot-toast-stack" class="ot-toast-stack" aria-live="polite"></div>
 
-  <!-- Embedded Tool Search Index for Ctrl+K -->
+  <!-- Embedded Tool Search Index & Chaining Catalog -->
   <script id="ot-tool-index" type="application/json">{{ tool_search_index | tojson }}</script>
+  <script id="ot-chain-map" type="application/json">{{ tool_chain_map | tojson }}</script>
 
   <!-- Shared Core Vanilla JS Modules -->
   <script src="{{ url_for('static', filename='js/core/icons.js') }}"></script>
   <script src="{{ url_for('static', filename='js/core/toast.js') }}"></script>
   <script src="{{ url_for('static', filename='js/core/http.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/core/chain.js') }}"></script>
   <script src="{{ url_for('static', filename='js/core/shell.js') }}"></script>
   <script src="{{ url_for('static', filename='js/core/tool_form.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/core/presets.js') }}"></script>
 
   {% block scripts %}{% endblock %}
 </body>

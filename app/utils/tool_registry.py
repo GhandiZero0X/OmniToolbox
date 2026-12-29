@@ -457,8 +457,98 @@ TOOLS = [
     },
 ]
 
+_IMG_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"]
+_IMG_BMP_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".heic", ".heif"]
+_IMG_UPSCALE_EXTS = [".jpg", ".jpeg", ".png", ".webp", ".bmp"]
+_VID_EXTS = [".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm", ".3gp"]
+_AUD_EXTS = [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac"]
+_PDF_EXTS = [".pdf"]
+_ARCHIVE_EXTS = [".zip", ".7z", ".rar"]
+
+_ACCEPTS_BY_ENDPOINT = {
+    "image.convert_page": _IMG_EXTS,
+    "image.compress_page": _IMG_EXTS,
+    "image.upscale_page": _IMG_UPSCALE_EXTS,
+    "image.remove_bg_page": _IMG_EXTS,
+    "image.watermark_page": _IMG_BMP_EXTS,
+    "image.resize_page": _IMG_EXTS,
+    "image.exif_page": _IMG_EXTS,
+    "image.watermark_add_page": _IMG_EXTS,
+    "image.favicon_page": _IMG_EXTS,
+    "media.convert_page": _VID_EXTS,
+    "media.compress_page": _VID_EXTS,
+    "media.trim_page": _VID_EXTS,
+    "media.to_gif_page": _VID_EXTS,
+    "media.audio_convert_page": _AUD_EXTS,
+    "media.audio_track_page": _VID_EXTS,
+    "pdf.compress_page": _PDF_EXTS,
+    "pdf.merge_page": _PDF_EXTS,
+    "pdf.split_page": _PDF_EXTS,
+    "pdf.organize_page": _PDF_EXTS,
+    "pdf.images_to_pdf_page": _IMG_EXTS,
+    "pdf.pdf_to_image_page": _PDF_EXTS,
+    "pdf.word_to_pdf_page": [".docx"],
+    "pdf.pdf_to_word_page": _PDF_EXTS,
+    "office.excel_page": [".xls", ".xlsx"],
+    "office.ppt_page": [".ppt", ".pptx"],
+    "office.pdf_to_ppt_page": _PDF_EXTS,
+    "pdf.lock_unlock_page": _PDF_EXTS,
+    "pdf.watermark_page": _PDF_EXTS,
+    "pdf.sign_page": _PDF_EXTS,
+    "pdf.page_numbers_page": _PDF_EXTS,
+    "pdf.extract_page": _PDF_EXTS,
+    "zip.folder_page": ["*"],
+    "zip.extract_page": _ARCHIVE_EXTS,
+}
+
+for _tool in TOOLS:
+    _tool["accepts_ext"] = list(_ACCEPTS_BY_ENDPOINT.get(_tool["endpoint"], []))
+
 _TOOL_BY_ENDPOINT = {tool["endpoint"]: tool for tool in TOOLS}
 _SUITE_BY_ID = {suite["id"]: suite for suite in SUITES}
+
+# Pemetaan endpoint *_process / *_status -> endpoint *_page untuk .job_meta.json
+_PROCESS_ENDPOINT_MAP = {
+    "image.upscale_status": "image.upscale_page",
+    "social.telegram_status": "social.telegram_page",
+    "pdf.organize_save": "pdf.organize_page",
+    "pdf.sign_apply": "pdf.sign_page",
+}
+
+
+def resolve_tool_for_endpoint(endpoint: str | None) -> dict | None:
+    """Cari metadata alat dari endpoint page, process, atau status."""
+    if not endpoint:
+        return None
+    if endpoint in _TOOL_BY_ENDPOINT:
+        return _TOOL_BY_ENDPOINT[endpoint]
+    if endpoint in _PROCESS_ENDPOINT_MAP:
+        return _TOOL_BY_ENDPOINT.get(_PROCESS_ENDPOINT_MAP[endpoint])
+    if endpoint.endswith("_process"):
+        candidate = endpoint[:-len("_process")] + "_page"
+        if candidate in _TOOL_BY_ENDPOINT:
+            return _TOOL_BY_ENDPOINT[candidate]
+    return None
+
+
+def build_chain_catalog() -> list[dict]:
+    """Katalog ringkas alat yang menerima input file (untuk dropdown 'Send to...')."""
+    catalog = []
+    for tool in TOOLS:
+        accepts = tool.get("accepts_ext") or []
+        if not accepts:
+            continue
+        suite_label = _SUITE_BY_ID[tool["suite"]]["label"]
+        catalog.append({
+            "id": tool["id"],
+            "endpoint": tool["endpoint"],
+            "name": tool["name"],
+            "suite": suite_label,
+            "icon": tool["icon"],
+            "url": url_for(tool["endpoint"]),
+            "accepts_ext": accepts,
+        })
+    return catalog
 
 
 def build_nav_context(active_endpoint: str | None) -> dict:
@@ -507,4 +597,5 @@ def build_nav_context(active_endpoint: str | None) -> dict:
         "current_tool": current_tool,
         "current_suite": current_suite,
         "tool_search_index": search_index,
+        "tool_chain_map": build_chain_catalog(),
     }

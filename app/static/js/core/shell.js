@@ -216,8 +216,202 @@
     } else if (e.key === "Escape") {
       closeCmdk();
       closeDrawer();
+      closeHistoryDrawer();
     }
   });
+
+  /* =========================================================
+   * 3b. Recent Jobs Slide-Over Drawer (GET / DELETE /api/recent-jobs)
+   * ======================================================= */
+  const historyToggle = document.getElementById("ot-history-toggle");
+  const historyCount = document.getElementById("ot-history-count");
+  const historyDrawer = document.getElementById("ot-history-drawer");
+  const historyBackdrop = document.getElementById("ot-history-backdrop");
+  const historyClose = document.getElementById("ot-history-close");
+  const historyRefreshBtn = document.getElementById("ot-history-refresh");
+  const historyList = document.getElementById("ot-history-list");
+  const historyEmpty = document.getElementById("ot-history-empty");
+
+  function closeHistoryDrawer() {
+    if (!historyDrawer) return;
+    historyDrawer.classList.add("ot-hidden");
+    if (historyBackdrop) historyBackdrop.classList.add("ot-hidden");
+    if (historyToggle) historyToggle.setAttribute("aria-expanded", "false");
+  }
+
+  function openHistoryDrawer() {
+    if (!historyDrawer) return;
+    historyDrawer.classList.remove("ot-hidden");
+    if (historyBackdrop) historyBackdrop.classList.remove("ot-hidden");
+    if (historyToggle) historyToggle.setAttribute("aria-expanded", "true");
+    loadRecentJobs();
+  }
+
+  function formatRelativeTime(createdAtSec) {
+    const diff = Math.max(0, Math.floor(Date.now() / 1000 - Number(createdAtSec || 0)));
+    if (diff < 60) return "Just now";
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    return `${Math.floor(diff / 3600)}h ago`;
+  }
+
+  function formatCountdown(seconds) {
+    const secs = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (secs < 60) return `${secs}s left`;
+    const mins = Math.ceil(secs / 60);
+    if (mins < 60) return `${mins}m left`;
+    const hrs = Math.floor(mins / 60);
+    const rem = mins % 60;
+    return rem ? `${hrs}h ${rem}m left` : `${hrs}h left`;
+  }
+
+  function renderHistoryJobs(jobs) {
+    if (historyCount) {
+      historyCount.textContent = String(jobs.length);
+      historyCount.classList.toggle("ot-hidden", jobs.length === 0);
+    }
+    if (!historyList || !historyEmpty) return;
+    historyList.replaceChildren();
+
+    if (!jobs.length) {
+      historyEmpty.classList.remove("ot-hidden");
+      return;
+    }
+    historyEmpty.classList.add("ot-hidden");
+
+    jobs.forEach((job) => {
+      const card = document.createElement("article");
+      card.className = "ot-history-card";
+
+      const head = document.createElement("div");
+      head.className = "ot-history-card-head";
+
+      const titleWrap = document.createElement("div");
+      titleWrap.className = "ot-history-card-title-wrap";
+      const title = document.createElement("div");
+      title.className = "ot-history-card-title";
+      title.textContent = job.tool_name || "Recent Job";
+      const meta = document.createElement("div");
+      meta.className = "ot-history-card-meta";
+      meta.textContent = formatRelativeTime(job.created_at);
+      titleWrap.append(title, meta);
+
+      const headRight = document.createElement("div");
+      headRight.className = "ot-history-card-right";
+      const ttlBadge = document.createElement("span");
+      ttlBadge.className = "ot-badge ot-badge--mono " + (job.expires_in_seconds < 600 ? "ot-badge--warn" : "");
+      ttlBadge.textContent = formatCountdown(job.expires_in_seconds);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "ot-icon-btn ot-icon-btn--ghost ot-btn--danger";
+      delBtn.setAttribute("aria-label", `Delete ${job.tool_name || "job"}`);
+      delBtn.title = "Delete job files";
+      if (OmniUI.icon) delBtn.append(OmniUI.icon("trash-2", 13));
+      delBtn.addEventListener("click", async () => {
+        delBtn.disabled = true;
+        const delRes = await OmniUI.http.fetchJson(`/api/recent-jobs/${job.job_id}`, { method: "DELETE" });
+        if (delRes.ok) {
+          if (OmniUI.toast) OmniUI.toast.info("Deleted job outputs.");
+          loadRecentJobs();
+        } else {
+          delBtn.disabled = false;
+          if (OmniUI.toast) OmniUI.toast.error(delRes.error || "Could not delete job.");
+        }
+      });
+
+      headRight.append(ttlBadge, delBtn);
+      head.append(titleWrap, headRight);
+      card.append(head);
+
+      const fileUl = document.createElement("ul");
+      fileUl.className = "ot-history-files";
+      (job.files || []).forEach((f) => {
+        const li = document.createElement("li");
+        li.className = "ot-history-file";
+
+        const fInfo = document.createElement("div");
+        fInfo.className = "ot-history-file-info";
+        const fName = document.createElement("div");
+        fName.className = "ot-history-file-name";
+        fName.textContent = f.name || f.filename;
+        fName.title = f.name || f.filename;
+        const fSize = document.createElement("div");
+        fSize.className = "ot-history-file-size ot-mono";
+        fSize.textContent = f.size_h || "";
+        fInfo.append(fName, fSize);
+
+        const fActions = document.createElement("div");
+        fActions.className = "ot-history-file-actions";
+
+        if (OmniUI.chain) {
+          const sendBtn = OmniUI.chain.createSendToButton(job.job_id, f.filename);
+          if (sendBtn) fActions.append(sendBtn);
+        }
+
+        const dl = document.createElement("a");
+        dl.className = "ot-btn ot-btn--sm";
+        dl.href = f.download_url;
+        if (OmniUI.icon) dl.append(OmniUI.icon("download", 12));
+        dl.append(document.createTextNode("Download"));
+        fActions.append(dl);
+
+        li.append(fInfo, fActions);
+        fileUl.append(li);
+      });
+      card.append(fileUl);
+
+      if (job.zip_url) {
+        const foot = document.createElement("div");
+        foot.className = "ot-history-card-foot";
+        const zipA = document.createElement("a");
+        zipA.className = "ot-btn ot-btn--sm ot-btn--primary ot-btn--full";
+        zipA.href = job.zip_url;
+        if (OmniUI.icon) zipA.append(OmniUI.icon("download", 13));
+        zipA.append(document.createTextNode("Download all (ZIP)"));
+        foot.append(zipA);
+        card.append(foot);
+      }
+
+      historyList.append(card);
+    });
+  }
+
+  async function loadRecentJobs() {
+    if (!OmniUI.http) return null;
+    const res = await OmniUI.http.fetchJson("/api/recent-jobs");
+    if (res.ok && res.data && Array.isArray(res.data.jobs)) {
+      renderHistoryJobs(res.data.jobs);
+      return res.data.jobs;
+    }
+    return null;
+  }
+
+  if (historyToggle) {
+    historyToggle.addEventListener("click", () => {
+      if (historyDrawer && !historyDrawer.classList.contains("ot-hidden")) closeHistoryDrawer();
+      else openHistoryDrawer();
+    });
+  }
+  if (historyClose) historyClose.addEventListener("click", closeHistoryDrawer);
+  if (historyBackdrop) historyBackdrop.addEventListener("click", closeHistoryDrawer);
+  if (historyRefreshBtn) {
+    historyRefreshBtn.addEventListener("click", async () => {
+      historyRefreshBtn.disabled = true;
+      await loadRecentJobs();
+      historyRefreshBtn.disabled = false;
+    });
+  }
+
+  window.addEventListener("omni:jobCompleted", () => {
+    loadRecentJobs();
+  });
+
+  OmniUI.history = {
+    refresh: loadRecentJobs,
+    open: openHistoryDrawer,
+    close: closeHistoryDrawer,
+  };
+  loadRecentJobs();
 
   /* =========================================================
    * 4. Live Local Engine Status (GET /api/system-status)

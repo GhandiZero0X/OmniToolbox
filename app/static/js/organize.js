@@ -348,8 +348,13 @@
         downloadReady.href = res.data.download_url;
         downloadReady.classList.remove("ot-hidden");
       }
+      window.dispatchEvent(new CustomEvent("omni:jobCompleted", { detail: { job_id: currentJobId } }));
       if (OmniUI.toast) OmniUI.toast.success("Organized PDF ready for download.");
       window.location.href = res.data.download_url;
     });
+  }
+
+  if (OmniUI.chain) {
+    OmniUI.chain.consumePending((file) => uploadFiles([file]));
   }
 })();
