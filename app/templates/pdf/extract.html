@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/tool_header.html" import tool_header %}
+{% from "components/dropzone.html" import dropzone %}
+{% from "components/action_bar.html" import action_bar %}
+{% from "components/result_panel.html" import result_panel %}
+
+{% block title %}Extract Text &amp; Images{% endblock %}
+
+{% block content %}
+<div class="ot-page">
+  {{ tool_header(
+    title='Extract Text & Images',
+    summary='Extract clean page-by-page text (.txt or .md) or original embedded images (deduplicated into a ZIP) from PDFs using PyMuPDF.',
+    formats=['PDF', 'TXT', 'MD', 'ZIP'],
+    icon_name='file-search'
+  ) }}
+
+  <form id="tool-form"
+        data-ui="ot"
+        action="{{ url_for('pdf.extract_process') }}"
+        method="post"
+        enctype="multipart/form-data"
+        data-accept=".pdf"
+        data-max-files="{{ max_files }}"
+        data-max-mb="{{ max_mb }}"
+        novalidate>
+
+    <div class="ot-workspace">
+      <div class="ot-workspace-main">
+        {{ dropzone(
+          accept='.pdf,application/pdf',
+          max_files=max_files,
+          max_mb=max_mb,
+          title='Drop PDF files here or click to browse',
+          hint='PDF documents'
+        ) }}
+
+        {{ result_panel(title='Extracted outputs', col_metric='Output') }}
+      </div>
+
+      <aside class="ot-workspace-side">
+        <div class="ot-panel">
+          <h2 class="ot-panel-title">Extraction Mode</h2>
+
+          <div class="ot-field">
+            <span class="ot-label">What to extract</span>
+            <div class="ot-segmented" role="radiogroup" aria-label="Extraction mode">
+              <label class="ot-seg-option" for="ext-mode-text">
+                <input type="radio" id="ext-mode-text" name="mode" value="text" checked>
+                <span class="ot-seg-label">Text (.txt / .md)</span>
+              </label>
+              <label class="ot-seg-option" for="ext-mode-images">
+                <input type="radio" id="ext-mode-images" name="mode" value="images">
+                <span class="ot-seg-label">Embedded images</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="ot-field" id="text-format-group" data-show-when="ext-mode-text=text">
+            <label for="text_format" class="ot-label">Text output format</label>
+            <select class="ot-select" id="text_format" name="text_format">
+              <option value="txt" selected>Plain text (.txt with --- Page N --- markers)</option>
+              <option value="md">Markdown (.md with page headings)</option>
+            </select>
+          </div>
+
+          <div class="ot-field ot-hidden" id="image-filter-group" data-show-when="ext-mode-images=images">
+            <label class="ot-check-row" for="min_size">
+              <input type="checkbox" id="min_size" name="min_size" value="1" checked>
+              <span>Skip tiny icon artifacts (&lt; 32&times;32 px)</span>
+            </label>
+            <span class="ot-hint">Images are deduplicated by PDF <code class="ot-mono">xref</code> and packed into a ZIP per PDF.</span>
+          </div>
+
+          <div class="ot-note-box">
+            {{ icon('info', 15) }}
+            <span>Scanned image-only PDFs contain no selectable text layer. Use Embedded Images mode to extract raw page assets.</span>
+          </div>
+
+          {{ action_bar(submit_label='Extract content', submit_icon='file-search', reset_label='Clear queue') }}
+        </div>
+      </aside>
+    </div>
+  </form>
+</div>
+{% endblock %}

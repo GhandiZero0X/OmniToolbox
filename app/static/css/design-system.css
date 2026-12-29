@@ -2309,3 +2309,180 @@ html.ot-sidebar-collapsed .ot-content-wrap {
   overflow-x: auto;
   white-space: pre;
 }
+
+/* ============================================================================
+ * PDF Suite Extensions: Visual PDF Sign / Stamp & Page Number Preview
+ * ========================================================================== */
+.ot-sign-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.ot-sign-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ot-sign-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-subtle);
+  overflow: auto;
+}
+
+.ot-sign-stage {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  user-select: none;
+  touch-action: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background-color: #ffffff;
+}
+
+.ot-sign-page-img {
+  display: block;
+  max-width: 100%;
+  max-height: 680px;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.ot-sign-overlay {
+  position: absolute;
+  border: 1.5px dashed var(--accent);
+  background-color: rgba(37, 99, 235, 0.08);
+  cursor: move;
+  box-sizing: border-box;
+  touch-action: none;
+}
+
+.ot-sign-overlay-img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+}
+
+.ot-sign-overlay-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  text-align: center;
+  padding: 4px;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.ot-sign-resize-handle {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background-color: var(--accent);
+  border: 2px solid var(--bg-surface);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.ot-sign-pad-wrap {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.ot-sign-pad {
+  display: block;
+  width: 100%;
+  height: 120px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.ot-sign-pad-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+}
+
+.ot-swatch-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ot-ink-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ot-ink-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ot-ink-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.ot-ink-swatch--black {
+  background-color: #111827;
+}
+
+.ot-ink-swatch--blue {
+  background-color: #1d4ed8;
+}
+
+.ot-pn-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+}

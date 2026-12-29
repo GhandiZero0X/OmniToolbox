@@ -4,7 +4,7 @@ from flask import Blueprint, current_app, jsonify, render_template, request, url
 from werkzeug.utils import secure_filename
 
 from ..extensions import limiter
-from ..services import image_service, pdf_service
+from ..services import image_service, pdf_service, pdf_tools_service
 from ..utils.file_utils import merge_results, save_uploaded_files, is_valid_job_id
 from .helpers import build_job_response, error_response, get_upload_files, new_job_dirs
 
@@ -608,6 +608,250 @@ def watermark_process():
         entries = save_uploaded_files(files, upload_dir, {".pdf"}, validator=pdf_service.is_pdf_file)
         valid_entries = [e for e in entries if e["path"] is not None]
         processed = [pdf_service.watermark_pdf(e["path"], output_dir, e["original_name"], text) for e in valid_entries]
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    results = merge_results(entries, processed)
+    return build_job_response(job_id, results, output_dir, show_savings=False)
+
+
+# =========================================================
+# 1. VISUAL PDF SIGN / STAMP
+# =========================================================
+
+@bp.get("/sign")
+def sign_page():
+    return render_template(
+        "pdf/sign.html",
+        max_mb=current_app.config["MAX_UPLOAD_MB"],
+        max_pages=current_app.config["PDF_RENDER_MAX_PAGES"],
+    )
+
+
+@bp.post("/sign/upload")
+@limiter.limit("10 per minute")
+def sign_upload():
+    cfg = current_app.config
+    files, error = get_upload_files(max_files=1)
+    if error:
+        return error_response(error, 400)
+
+    job_id, upload_dir, output_dir = new_job_dirs()
+    try:
+        entries = save_uploaded_files(
+            files, upload_dir, {".pdf"}, validator=pdf_service.is_pdf_file
+        )
+        if not entries or entries[0]["path"] is None:
+            msg = entries[0]["error"] if entries else "File bukan PDF valid."
+            raise ValueError(msg)
+
+        source_pdf = output_dir / "source.pdf"
+        shutil.move(str(entries[0]["path"]), str(source_pdf))
+
+        pages_meta = pdf_tools_service.render_sign_previews(
+            source_pdf, output_dir / "pages", max_pages=cfg["PDF_RENDER_MAX_PAGES"]
+        )
+    except ValueError as exc:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        shutil.rmtree(output_dir, ignore_errors=True)
+        return error_response(str(exc), 400)
+    except Exception:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        shutil.rmtree(output_dir, ignore_errors=True)
+        return error_response("Gagal merender halaman PDF.", 500)
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    pages = [
+        {
+            "index": p["index"],
+            "width": p["width"],
+            "height": p["height"],
+            "preview_url": url_for("main.preview", job_id=job_id, filename=f"pages/{p['filename']}"),
+        }
+        for p in pages_meta
+    ]
+    return jsonify(job_id=job_id, page_count=len(pages), pages=pages)
+
+
+@bp.post("/sign/apply/<job_id>")
+@limiter.limit("20 per minute")
+def sign_apply(job_id):
+    if not is_valid_job_id(job_id):
+        return error_response("Job ID tidak valid.", 400)
+
+    output_dir = Path(current_app.config["OUTPUT_FOLDER"]) / job_id
+    source_pdf = output_dir / "source.pdf"
+    if not source_pdf.is_file():
+        return error_response("Sesi PDF tidak ditemukan atau sudah kedaluwarsa.", 404, "not_found")
+
+    stamp_file = request.files.get("stamp_file")
+    if not stamp_file or not stamp_file.filename:
+        return error_response("Pilih atau gambar tanda tangan/stempel terlebih dahulu.", 400)
+
+    try:
+        x = float(request.form.get("x", ""))
+        y = float(request.form.get("y", ""))
+        width = float(request.form.get("width", ""))
+        height = float(request.form.get("height", ""))
+        opacity = int(request.form.get("opacity", 100))
+        page_index = int(request.form.get("page_index", 0))
+    except (TypeError, ValueError):
+        return error_response("Parameter koordinat, halaman, atau opacity tidak valid.", 400, "invalid_coordinates")
+
+    apply_all = request.form.get("apply_all_pages", "").lower() in ("1", "true", "on", "yes")
+
+    tmp_stamp_dir = Path(current_app.config["UPLOAD_FOLDER"]) / f"sign_{job_id}"
+    try:
+        entries = save_uploaded_files(
+            [stamp_file], tmp_stamp_dir, {".png", ".webp"}, validator=image_service.is_image_file
+        )
+        if not entries or entries[0]["path"] is None:
+            msg = entries[0]["error"] if entries else "File tanda tangan harus PNG atau WebP yang valid."
+            return error_response(msg, 400, "invalid_image")
+
+        signed_pdf = output_dir / "signed.pdf"
+        outcome = pdf_tools_service.apply_pdf_signature(
+            source_pdf=source_pdf,
+            output_pdf=signed_pdf,
+            stamp_path=entries[0]["path"],
+            page_index=page_index,
+            apply_all_pages=apply_all,
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            opacity=opacity,
+        )
+    except ValueError as exc:
+        return error_response(str(exc), 400, "invalid_coordinates")
+    except Exception:
+        return error_response("Gagal menerapkan tanda tangan ke PDF.", 500)
+    finally:
+        shutil.rmtree(tmp_stamp_dir, ignore_errors=True)
+
+    return jsonify(
+        success=True,
+        download_url=url_for("main.download", job_id=job_id, filename="signed.pdf"),
+        final_size=outcome["final_size"],
+        pages_signed=outcome["pages_signed"],
+    )
+
+
+# =========================================================
+# 2. ADD PAGE NUMBERS / HEADER-FOOTER
+# =========================================================
+
+@bp.get("/page-numbers")
+def page_numbers_page():
+    return render_template(
+        "pdf/page_numbers.html",
+        max_files=current_app.config["MAX_FILES_PER_REQUEST"],
+        max_mb=current_app.config["MAX_UPLOAD_MB"],
+        colors=pdf_tools_service.PAGE_NUMBER_COLORS,
+    )
+
+
+@bp.post("/page-numbers/process")
+@limiter.limit("10 per minute")
+def page_numbers_process():
+    cfg = current_app.config
+    files, error = get_upload_files(cfg["MAX_FILES_PER_REQUEST"])
+    if error:
+        return error_response(error, 400)
+
+    position = request.form.get("position", "bottom-center")
+    if position not in pdf_tools_service.PAGE_NUMBER_POSITIONS:
+        return error_response("Posisi penomoran halaman tidak valid.", 400)
+
+    format_preset = request.form.get("format_preset", "slash")
+    if format_preset == "custom":
+        raw_template = request.form.get("custom_format", "")
+    elif format_preset in pdf_tools_service.PAGE_NUMBER_PRESETS:
+        raw_template = pdf_tools_service.PAGE_NUMBER_PRESETS[format_preset]
+    else:
+        raw_template = format_preset
+
+    template, tpl_err = pdf_tools_service.validate_number_template(raw_template)
+    if tpl_err:
+        return error_response(tpl_err, 400, "invalid_template")
+
+    try:
+        start_number = int(request.form.get("start_number", 1))
+        font_size = float(request.form.get("font_size", 10))
+        margin_pt = float(request.form.get("margin_pt", 28))
+    except (TypeError, ValueError):
+        return error_response("Parameter angka mulai/ukuran font/margin tidak valid.", 400)
+
+    color = request.form.get("color", "#111827")
+    if color.lower() not in pdf_tools_service.PAGE_NUMBER_COLORS:
+        color = "#111827"
+
+    opts = pdf_tools_service.PageNumberOptions(
+        position=position,
+        template=template,
+        start_number=max(1, min(99999, start_number)),
+        skip_first_page=request.form.get("skip_first_page") in ("1", "true", "on", "yes"),
+        font_size=max(8.0, min(24.0, font_size)),
+        margin_pt=max(12.0, min(72.0, margin_pt)),
+        color=color,
+        header_text=request.form.get("header_text", ""),
+        footer_text=request.form.get("footer_text", ""),
+    )
+
+    job_id, upload_dir, output_dir = new_job_dirs()
+    try:
+        entries = save_uploaded_files(files, upload_dir, {".pdf"}, validator=pdf_service.is_pdf_file)
+        valid_entries = [e for e in entries if e["path"] is not None]
+        processed = pdf_tools_service.add_page_numbers_many(
+            valid_entries, output_dir, opts, max_workers=cfg["PDF_WORKERS"]
+        )
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+    results = merge_results(entries, processed)
+    return build_job_response(job_id, results, output_dir, show_savings=False)
+
+
+# =========================================================
+# 3. EXTRACT TEXT & EMBEDDED IMAGES
+# =========================================================
+
+@bp.get("/extract")
+def extract_page():
+    return render_template(
+        "pdf/extract.html",
+        max_files=current_app.config["MAX_FILES_PER_REQUEST"],
+        max_mb=current_app.config["MAX_UPLOAD_MB"],
+    )
+
+
+@bp.post("/extract/process")
+@limiter.limit("10 per minute")
+def extract_process():
+    cfg = current_app.config
+    files, error = get_upload_files(cfg["MAX_FILES_PER_REQUEST"])
+    if error:
+        return error_response(error, 400)
+
+    mode = request.form.get("mode", "text")
+    if mode not in pdf_tools_service.EXTRACT_MODES:
+        return error_response("Mode ekstraksi tidak valid.", 400)
+
+    text_format = request.form.get("text_format", "txt")
+    if text_format not in pdf_tools_service.EXTRACT_TEXT_FORMATS:
+        text_format = "txt"
+
+    skip_tiny = request.form.get("min_size") in ("1", "true", "on", "yes")
+
+    job_id, upload_dir, output_dir = new_job_dirs()
+    try:
+        entries = save_uploaded_files(files, upload_dir, {".pdf"}, validator=pdf_service.is_pdf_file)
+        valid_entries = [e for e in entries if e["path"] is not None]
+        processed = pdf_tools_service.extract_pdfs(
+            valid_entries, output_dir, mode, text_format=text_format,
+            skip_tiny=skip_tiny, max_workers=cfg["PDF_WORKERS"],
+        )
     finally:
         shutil.rmtree(upload_dir, ignore_errors=True)
 

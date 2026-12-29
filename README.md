@@ -12,18 +12,26 @@
 
 ## Features
 
-### Image Suite
+### Image Suite (9 tools)
 - **Convert Image:** Batch-convert between **HEIC, HEIF, JPG, JPEG, PNG, and WebP** with EXIF orientation and ICC profile preservation.
 - **Compress Image:** Reduce JPG, JPEG, PNG, WebP, and HEIC file sizes with tunable quality and smart PNG quantization.
 - **AI Upscale (Real-ESRGAN):** Enlarge images by **2x, 3x, or 4x** using Real-ESRGAN ncnn Vulkan (photo and anime models) with background queueing and live progress polling.
 - **Remove Text / Watermark:** Clean text overlays from selected ROI regions via OpenCV inpainting with interactive mask drawing, presets, undo, and reset.
 - **Remove Background:** Automatically cut out foreground subjects using `rembg` with transparent PNG or solid-color background preview.
+- **Resize & Crop Preset:** Batch-resize or crop by exact pixels, percentage (`10%–200%`), social ratios (`1:1`, `4:5`, `16:9`, `9:16`), or Indonesian Pas Foto 300 DPI presets (`2×3`, `3×4`, `4×6`).
+- **EXIF & Metadata Stripper:** Inspect camera/lens/exposure/GPS metadata (with privacy warning badges) and strip all EXIF, GPS, IPTC, XMP, and comment chunks in one click.
+- **Add Watermark:** Batch-stamp custom text or PNG/WebP logos using a 9-point grid or diagonal tiling with live `<canvas>` preview.
+- **Favicon & App Icon Pack:** Generate multi-resolution `favicon.ico` (`16`/`32`/`48`), PNG icons, `apple-touch-icon.png` (`180`), Android Chrome icons (`192`/`512`), `site.webmanifest`, and HTML `<head>` snippet in one ZIP.
 
-### Media Suite (Video & Audio)
+### Media Suite (6 tools — Video & Audio)
 - **Convert Video / Audio:** Transcode MOV, MP4, M4V, AVI, MKV, WebM, and 3GP to **MP4** or **MOV**, or extract **MP3** audio tracks via FFmpeg.
 - **Compress Video:** Shrink MP4, MOV, MKV, AVI, and WebM videos using configurable H.264 FFmpeg presets.
+- **Video Trimmer:** Cut video clips with fast stream copy (`-c copy`) or frame-accurate H.264/AAC re-encoding, paired with a local `<video>` preview and **Set Start / Set End** buttons.
+- **Video to GIF / WebP:** Convert videos into high-quality two-stage palette GIFs or compact animated WebP loops with clamped FPS, width, loop mode, and optional clip range.
+- **Audio Converter:** Batch-convert and optionally trim **MP3, WAV, FLAC, M4A, and OGG** files with configurable bitrate and single-file `<audio>` preview.
+- **Mute / Replace Audio:** Losslessly strip audio tracks (`-c:v copy -an`) or mux a replacement audio track (`shortest` or `loop_audio`).
 
-### Document & PDF Suite
+### Document & PDF Suite (16 tools)
 - **Images to PDF:** Combine ordered images into a single PDF (native image size, A4, or Letter) with margin settings.
 - **PDF to Image:** Export PDF pages as **JPG** or **PNG** with configurable DPI (`72–300`).
 - **Merge PDF:** Combine multiple PDFs into one document in custom order.
@@ -36,12 +44,15 @@
 - **PDF to PowerPoint:** Turn PDF pages into image-based `16:9` `.pptx` presentations.
 - **Lock / Unlock PDF:** Encrypt PDFs with password protection or decrypt password-protected PDFs.
 - **Watermark PDF:** Stamp diagonal translucent text watermarks across every page of a PDF.
+- **Sign / Stamp PDF:** Visually place a drawn transparent signature or uploaded PNG/WebP stamp directly on PDF page previews (draggable, resizable, single page or all pages).
+- **Page Numbers & Header:** Stamp page numbers (`{page}`, `{total}` safe templates), custom headers, and footers with optional cover-page skipping.
+- **Extract Text & Images:** Extract page-by-page `.txt` / `.md` text or deduplicated original embedded images into a ZIP.
 
-### Archive Utility
+### Archive Utility (2 tools)
 - **Create Archive:** Package files or nested folders into `.zip`, `.7z`, or `.rar` while preserving folder structure. Supports ZIP compression level selection (`deflate` / `store`).
 - **Extract Archive:** Safely unpack `.zip`, `.7z`, and `.rar` archives with Zip Slip, symlink, and Zip Bomb protections.
 
-### Social Media Downloader & Scraper
+### Social Media Downloader & Scraper (6 tools)
 - **Instagram Downloader:** Download Reels, posts, carousels, and Stories via `gallery-dl` (supports video-only and thumbnail-only Story modes).
 - **YouTube Downloader:** Download videos up to `1080p` MP4 or extract best-quality MP3 audio via `yt-dlp` + FFmpeg.
 - **TikTok Downloader:** Download watermark-free videos, photo slideshows, and stories via `gallery-dl`.
@@ -225,9 +236,12 @@ pytest -v
 ```
 
 Test coverage (`tests/`):
-- `tests/test_security.py` — Social URL allowlists & flag/SSRF injection rejection, Zip Slip / absolute path / symlink / Zip Bomb protection, magic-byte validation, CSRF enforcement, HTTP security headers / CSP nonce, and production `SECRET_KEY` fail-fast guard.
-- `tests/test_api.py` — All `29` `GET` routes (`/` + `28` tools), `/api/system-status` schema & cache behavior, standardized `{ status, code, message }` errors (`400`/`403`/`404`/`405`), and end-to-end smoke tests (ZIP create/extract, Pillow image conversion, Organize PDF JSON validation).
+- `tests/test_security.py` — Social URL allowlists & flag/SSRF injection rejection, Zip Slip / absolute path / symlink / Zip Bomb protection, magic-byte validation, CSRF enforcement, HTTP security headers / CSP nonce (`media-src 'self' blob:`), and production `SECRET_KEY` fail-fast guard.
+- `tests/test_api.py` — All `40` `GET` routes (`/` + `39` tools), `/api/system-status` schema & cache behavior, standardized `{ status, code, message }` errors (`400`/`403`/`404`/`405`), and end-to-end smoke tests (ZIP create/extract, Pillow image conversion, Organize PDF JSON validation).
 - `tests/test_jobs.py` — `JobManager` task transitions, Telegram-style variable-count completion (`auto_progress=False`), and `cleanup_old_jobs` skipping active job IDs.
+- `tests/test_media.py` — Media Suite routes, `is_audio_file` magic-byte checks, timestamp range validation, and safe mocked FFmpeg argument verification.
+- `tests/test_image_tools.py` — Resize presets (including Pas Foto 300 DPI), EXIF inspection/stripping, text/logo watermarking, and Favicon ZIP pack contents.
+- `tests/test_pdf_tools.py` — Visual PDF Sign upload/apply workflow, safe Page Number templates + cover-page skipping, and Text/Embedded Image extraction.
 
 ---
 
@@ -242,11 +256,11 @@ OmniToolbox/
 │   ├── controllers/             # Route blueprints (main, image, media, pdf, office, zip, social)
 │   ├── services/                # Processing engines & isolated COM worker
 │   ├── utils/                   # validators, file_utils, tool_registry
-│   ├── templates/               # Base shell, reusable macros, and 28 tool pages
+│   ├── templates/               # Base shell, reusable macros, and 39 tool pages
 │   └── static/
 │       ├── css/design-system.css
 │       ├── img/Logo.png
-│       └── js/                  # core/ modules + organize.js, social.js, watermark.js
+│       └── js/                  # core/ modules + tool controllers (organize, pdf_sign, media_tools, exif, watermark_add, favicon, social, watermark)
 ├── tests/                       # Automated pytest security & regression suite
 ├── session/                     # Telegram session files (git-ignored)
 ├── tools/                       # Optional local binaries (Real-ESRGAN)
@@ -277,14 +291,11 @@ OmniToolbox/
 
 ## Roadmap
 
-- [x] Image converter, compressor, watermark remover, & AI background remover
-- [x] AI image upscaler (Real-ESRGAN background queue)
-- [x] Video converter, MP3 extractor, & video compressor (FFmpeg)
-- [x] PDF suite (Images ↔ PDF, Merge, Split, Organize, Compress, Lock/Unlock, Watermark)
-- [x] Office ↔ PDF (Word, Excel, PowerPoint via isolated Windows COM worker)
-- [x] Archive Utility (`.zip`, `.7z`, `.rar` create & safe extract)
-- [x] Instagram, YouTube, TikTok, X/Twitter downloaders & X/Twitter scraper
-- [x] Telegram media downloader + `setup_telegram.py`
+- [x] Image Suite (9 tools: convert, compress, upscale, remove bg, remove watermark, resize/crop presets, EXIF stripper, add watermark, favicon pack)
+- [x] Media Suite (6 tools: convert video/audio, compress video, trim, GIF/WebP, audio converter, mute/replace audio)
+- [x] Document & PDF Suite (16 tools: images ↔ PDF, merge, split, organize, compress, lock/unlock, watermark, Office ↔ PDF, sign/stamp, page numbers, extract text/images)
+- [x] Archive Utility (2 tools: `.zip`, `.7z`, `.rar` create & safe extract)
+- [x] Social & Scrapers Suite (6 tools: Instagram, YouTube, TikTok, X/Twitter downloaders, X/Twitter scraper, Telegram downloader + `setup_telegram.py`)
 - [x] Custom Light/Dark Design System + `Ctrl+K` Command Palette + `/api/system-status`
 - [x] Automated `pytest` security & regression test suite
 - [ ] Optional multi-worker external job queue & non-Windows LibreOffice fallback (`P2-06`)
