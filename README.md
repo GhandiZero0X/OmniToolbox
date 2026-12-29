@@ -13,6 +13,7 @@
   </p>
 
   <p>
+    <a href="#visual-walkthrough">Visual Walkthrough</a> ·
     <a href="#quick-start">Quick Start</a> ·
     <a href="#full-setup">Full Setup</a> ·
     <a href="#tool-usage-guide">Tool Usage Guide</a> ·
@@ -21,6 +22,34 @@
     <a href="#troubleshooting">Troubleshooting</a>
   </p>
 </div>
+
+---
+
+## Visual Walkthrough
+
+Captured directly against a live dark-theme localhost workspace (`1280×800` → optimized animated WebP).
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <strong>Tool Chaining ("Send to...")</strong><br /><br />
+      <img src="docs/media/demo-chaining.webp" alt="Tool Chaining demo: Convert Image to WebP and send directly to Resize and Crop Preset" width="100%" /><br /><br />
+      <sub>Convert a PNG banner to WebP, open the <strong>Send to</strong> menu, and forward the output straight into <strong>Resize &amp; Crop Preset</strong> via same-origin Blob handoff.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <strong>Organize PDF</strong><br /><br />
+      <img src="docs/media/demo-organize-pdf.webp" alt="Organize PDF demo: multi-PDF color-coded page grid, rotate 90 degrees, reorder, and zoom preview" width="100%" /><br /><br />
+      <sub>Load multiple PDFs with color-coded source borders, rotate pages <code>90°</code>, reorder cards across documents, and inspect pages in the full-size zoom modal.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <strong>Visual PDF Sign &amp; Stamp</strong><br /><br />
+      <img src="docs/media/demo-pdf-sign.webp" alt="Visual PDF Sign demo: draw cursive signature on pad, align overlay on PDF page, and export signed PDF" width="100%" /><br /><br />
+      <sub>Draw a transparent signature in blue or black ink, drag the overlay directly over the signature block on any page, and export a signed PDF.</sub>
+    </td>
+  </tr>
+</table>
+
+> **Architecture & Engineering Case Studies:** Dive deeper into OmniToolbox's security hardening, Windows COM subprocess isolation, and zero-build-step multi-language (`EN` / `ID` / `JA`) workspace architecture in **[`docs/ARCHITECTURE_CASE_STUDIES.md`](docs/ARCHITECTURE_CASE_STUDIES.md)**.
 
 ---
 
@@ -534,7 +563,7 @@ OmniToolbox/
 │       ├── css/design-system.css
 │       ├── img/Logo.png
 │       └── js/                  # core/ (chain, http, icons, presets, shell, toast, tool_form) + tool scripts
-├── tests/                       # Automated pytest suite (9 test modules + conftest.py)
+├── tests/                       # Automated pytest suite (10 test modules + conftest.py)
 ├── session/                     # Telegram session files (git-ignored)
 ├── tools/                       # Optional local binaries (Real-ESRGAN)
 ├── uploads/                     # Temporary uploads (auto-cleaned)
@@ -612,7 +641,7 @@ pytest -v
 - [x] Dev & Utilities Suite (2 tools)
 - [x] Local AI Suite (2 optional tools: Whisper & Tesseract OCR)
 - [x] Workspace UX (Tool Chaining, Recent Jobs Drawer, Saved Presets, `Ctrl+K` Palette, Light/Dark Design System, `/api/system-status`)
-- [x] Automated `pytest` security & regression test suite (`138` tests)
+- [x] Automated `pytest` security & regression test suite (`176` tests)
 - [ ] Optional multi-worker external job queue & non-Windows LibreOffice fallback (`P2-06`)
 
 ---
