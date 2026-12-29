@@ -43,5 +43,9 @@ cookies*.txt
 session/
 *.session*
 
+# ===== Desktop build artifacts (PyInstaller / Inno Setup) =====
+build/
+dist/
+
 # ==== Audit report =====
 AUDIT_REPORT*.md

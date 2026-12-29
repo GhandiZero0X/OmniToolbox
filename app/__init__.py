@@ -10,7 +10,14 @@ from pathlib import Path
 from flask import Flask, g, request, session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .config import Config
+from .config import (
+    Config,
+    ensure_user_data_dirs,
+    is_frozen,
+    load_or_create_secret_key,
+    load_runtime_env,
+    resolve_runtime_paths,
+)
 from .controllers.helpers import error_response
 from .extensions import limiter
 from .services.job_service import JobManager
@@ -113,8 +120,62 @@ def _start_cleanup_daemon(app: Flask, managers: list[JobManager]) -> None:
 
 
 def create_app(config_class=Config) -> Flask:
-    app = Flask(__name__)
+    frozen = is_frozen()
+    runtime_paths = resolve_runtime_paths() if frozen else None
+
+    if frozen and runtime_paths is not None:
+        app = Flask(
+            __name__,
+            template_folder=str(runtime_paths["TEMPLATE_FOLDER"]),
+            static_folder=str(runtime_paths["STATIC_FOLDER"]),
+        )
+    else:
+        app = Flask(__name__)
+
     app.config.from_object(config_class)
+
+    if frozen and runtime_paths is not None:
+        explicit_overrides = set(getattr(config_class, "__dict__", {}).keys()) if config_class is not Config else set()
+        for key in (
+            "BASE_DIR",
+            "BUNDLE_APP_DIR",
+            "UPLOAD_FOLDER",
+            "OUTPUT_FOLDER",
+            "SESSION_FOLDER",
+            "TOOLS_FOLDER",
+            "TRANSLATIONS_FOLDER",
+        ):
+            if key not in explicit_overrides:
+                app.config[key] = runtime_paths[key]
+
+        data_dir = Path(app.config["BASE_DIR"])
+        load_runtime_env(data_dir, override=False)
+
+        if "FLASK_ENV" not in explicit_overrides:
+            app.config["FLASK_ENV"] = os.getenv("FLASK_ENV", "production").strip().lower()
+
+        if "SECRET_KEY" not in explicit_overrides:
+            app.config["SECRET_KEY"] = load_or_create_secret_key(data_dir)
+
+        for env_key in (
+            "GHOSTSCRIPT_PATH",
+            "REALESRGAN_PATH",
+            "FFMPEG_PATH",
+            "TELEGRAM_API_ID",
+            "TELEGRAM_API_HASH",
+            "TESSERACT_PATH",
+        ):
+            if env_key not in explicit_overrides and os.getenv(env_key):
+                app.config[env_key] = os.getenv(env_key, "")
+
+        ensure_user_data_dirs({
+            "BASE_DIR": data_dir,
+            "UPLOAD_FOLDER": Path(app.config["UPLOAD_FOLDER"]),
+            "OUTPUT_FOLDER": Path(app.config["OUTPUT_FOLDER"]),
+            "SESSION_FOLDER": Path(app.config["SESSION_FOLDER"]),
+            "TOOLS_FOLDER": Path(app.config["TOOLS_FOLDER"]),
+        })
+
     _configure_logging(app)
 
     env_name = str(app.config.get("FLASK_ENV") or os.getenv("FLASK_ENV") or "production").strip().lower()

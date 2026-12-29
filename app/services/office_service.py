@@ -195,6 +195,13 @@ def run_libreoffice(kind: str, input_path: Path, output_path: Path, timeout: int
             return False, f"Gagal menjalankan konversi {kind.title()}."
 
 
+def build_office_worker_cmd(kind: str, src: Path, dst: Path) -> list[str]:
+    """Bangun perintah subprocess worker Office COM untuk mode normal maupun PyInstaller frozen."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--office-worker", kind, str(src), str(dst)]
+    return [sys.executable, "-m", "app.services._office_worker", kind, str(src), str(dst)]
+
+
 def run_office_com(kind: str, input_path: Path, output_path: Path, timeout: int = 120) -> tuple[bool, str | None]:
     """
     Jalankan konversi Office -> PDF.
@@ -209,7 +216,8 @@ def run_office_com(kind: str, input_path: Path, output_path: Path, timeout: int 
     dst = Path(output_path).resolve()
     dst.unlink(missing_ok=True)
 
-    cmd = [sys.executable, "-m", "app.services._office_worker", kind, str(src), str(dst)]
+    cmd = build_office_worker_cmd(kind, src, dst)
+    worker_cwd = str(Path(sys.executable).resolve().parent) if getattr(sys, "frozen", False) else str(BASE_DIR)
     kwargs = {}
     if os.name == "nt":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -220,7 +228,7 @@ def run_office_com(kind: str, input_path: Path, output_path: Path, timeout: int 
         try:
             proc = subprocess.Popen(
                 cmd,
-                cwd=str(BASE_DIR),
+                cwd=worker_cwd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,

@@ -165,12 +165,15 @@ def _convert_ppt(src: Path, dst: Path) -> None:
             pass
 
 
-def main() -> int:
-    if len(sys.argv) != 4:
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "--office-worker":
+        args = args[1:]
+    if len(args) != 3:
         print("Usage: _office_worker <word|excel|ppt> <input> <output>", file=sys.stderr)
         return 2
 
-    kind, src_raw, dst_raw = sys.argv[1].lower(), sys.argv[2], sys.argv[3]
+    kind, src_raw, dst_raw = args[0].lower(), args[1], args[2]
     src = Path(src_raw).resolve()
     dst = Path(dst_raw).resolve()
 

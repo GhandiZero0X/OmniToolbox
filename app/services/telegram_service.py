@@ -6,6 +6,8 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
 
+from ..config import get_base_dir, is_frozen
+
 logger = logging.getLogger("omnitoolbox.telegram")
 
 try:
@@ -32,12 +34,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SESSION_FILE = BASE_DIR / "session" / "telegram_session"
 
 
+def get_session_file(session_folder: Path | None = None) -> Path:
+    if session_folder is not None:
+        return Path(session_folder) / "telegram_session"
+    if is_frozen():
+        return get_base_dir() / "session" / "telegram_session"
+    return SESSION_FILE
+
+
 def is_telethon_available() -> bool:
     return _TELETHON_AVAILABLE
 
 
-def has_telegram_session() -> bool:
-    return SESSION_FILE.with_suffix(".session").is_file()
+def has_telegram_session(session_folder: Path | None = None) -> bool:
+    return get_session_file(session_folder).with_suffix(".session").is_file()
 
 
 def get_media_category(message):
@@ -76,8 +86,9 @@ async def download_telegram_async(
     if not _TELETHON_AVAILABLE:
         raise RuntimeError("Library telethon belum terpasang.")
 
-    SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
-    client = TelegramClient(str(SESSION_FILE), int(api_id), api_hash)
+    session_file = get_session_file()
+    session_file.parent.mkdir(parents=True, exist_ok=True)
+    client = TelegramClient(str(session_file), int(api_id), api_hash)
 
     await client.connect()
     try:
