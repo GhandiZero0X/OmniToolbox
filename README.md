@@ -10,7 +10,7 @@
     <img src="https://img.shields.io/badge/UI-Vanilla%20JS%20Design%20System-2563eb?style=flat-square" alt="Vanilla JS Design System" />
     <img src="https://img.shields.io/badge/Tools-43-16a34a?style=flat-square" alt="43 Tools" />
     <img src="https://img.shields.io/badge/Languages-EN%20%7C%20ID%20%7C%20JA-0ea5e9?style=flat-square" alt="Languages: EN | ID | JA" />
-    <img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License" />
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6b7280?style=flat-square" alt="MIT License" /></a>
   </p>
 
   <p>
@@ -642,6 +642,7 @@ OmniToolbox/
 ├── requirements-dev.txt         # Dev & testing dependencies (pytest)
 ├── requirements-e2e.txt         # Headless browser E2E dependencies (Playwright)
 ├── .env.example
+├── LICENSE
 ├── run.py
 └── README.md
 ```
@@ -737,4 +738,4 @@ pytest -v -m e2e
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
