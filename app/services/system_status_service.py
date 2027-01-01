@@ -40,6 +40,7 @@ def _build_status(config) -> dict:
     unrar_tool = archive_service.find_unrar_tool()
     runner = upscale_service.get_runner(config)
     models = [name for name, _label in upscale_service.available_models(runner)]
+    gpus = upscale_service.detect_vulkan_gpus(runner.exe) if runner is not None else []
     vulkan_ok = _has_vulkan_runtime()
     ytdlp_path = shutil.which("yt-dlp")
     gdl_path = shutil.which("gallery-dl")
@@ -82,6 +83,9 @@ def _build_status(config) -> dict:
                 "binary_found": runner is not None,
                 "vulkan_runtime": vulkan_ok,
                 "models": models,
+                "gpus": gpus,
+                "selected_gpu_id": (runner.gpu_id or None) if runner is not None else None,
+                "selected_gpu_name": (runner.gpu_name or None) if runner is not None else None,
             },
             "social_tools": {
                 "yt_dlp": ytdlp_path is not None,

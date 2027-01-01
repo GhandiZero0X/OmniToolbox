@@ -330,3 +330,169 @@ def test_favicon_pack_zip_contents_and_sizes(client, csrf_headers):
         assert manifest["name"] == "My Demo App"
         assert manifest["theme_color"] == "#2563eb"
         assert len(manifest["icons"]) == 2
+
+
+# ---------------------------------------------------------------------------
+# 6. AI Upscale Vulkan GPU detection, explicit override & direct output
+# ---------------------------------------------------------------------------
+def test_vulkan_gpu_parsing_and_discrete_preference():
+    from app.services import upscale_service
+
+    sample_stderr = (
+        "[0 Intel(R) UHD Graphics]  queueC=0[1]  queueG=0[1]  queueT=0[1]\n"
+        "[0 Intel(R) UHD Graphics]  bugsbn1=0  bugbilz=0  bugcopc=0  bugihfa=0\n"
+        "[1 NVIDIA GeForce RTX 3050 Laptop GPU]  queueC=2[8]  queueG=0[16]  queueT=1[2]\n"
+        "[1 NVIDIA GeForce RTX 3050 Laptop GPU]  subgroup=32  basic=1  vote=1\n"
+        "[2 Microsoft Basic Render Driver]  queueC=0[1]\n"
+    )
+    gpus = upscale_service.parse_vulkan_gpus(sample_stderr)
+    assert gpus == [
+        {"id": "0", "name": "Intel(R) UHD Graphics", "discrete": False},
+        {"id": "1", "name": "NVIDIA GeForce RTX 3050 Laptop GPU", "discrete": True},
+        {"id": "2", "name": "Microsoft Basic Render Driver", "discrete": False},
+    ]
+
+    best = upscale_service.select_best_gpu(gpus)
+    assert best is not None
+    assert best["id"] == "1"
+    assert "RTX 3050" in best["name"]
+
+    # Integrated AMD APU vs discrete Radeon RX
+    amd_gpus = upscale_service.parse_vulkan_gpus(
+        "[0 AMD Radeon(TM) Graphics]  queueC=0[1]\n"
+        "[1 AMD Radeon RX 6600M]  queueC=2[8]\n"
+    )
+    assert upscale_service.select_best_gpu(amd_gpus)["id"] == "1"
+
+    # Empty / no GPU lines -> graceful fallback
+    assert upscale_service.parse_vulkan_gpus("0,00%\ndone\n") == []
+    assert upscale_service.select_best_gpu([]) is None
+
+
+def test_get_runner_auto_and_explicit_gpu_and_fallback(tmp_path, monkeypatch):
+    from app.services import upscale_service
+
+    exe = tmp_path / ("realesrgan-ncnn-vulkan.exe" if upscale_service.os.name == "nt" else "realesrgan-ncnn-vulkan")
+    exe.write_bytes(b"stub")
+
+    gpus = [
+        {"id": "0", "name": "Intel(R) UHD Graphics", "discrete": False},
+        {"id": "1", "name": "NVIDIA GeForce RTX 3050 Laptop GPU", "discrete": True},
+    ]
+    monkeypatch.setattr(upscale_service, "detect_vulkan_gpus", lambda _exe: list(gpus))
+
+    base_cfg = {
+        "BASE_DIR": tmp_path,
+        "REALESRGAN_PATH": str(exe),
+        "UPSCALE_TILE_SIZE": 128,
+        "UPSCALE_TIMEOUT_SECONDS": 900,
+    }
+
+    # Empty and "auto" both select discrete GPU 1
+    for setting in ("", "auto"):
+        runner = upscale_service.get_runner({**base_cfg, "UPSCALE_GPU_ID": setting})
+        assert runner is not None
+        assert runner.gpu_id == "1"
+        assert runner.gpu_name == "NVIDIA GeForce RTX 3050 Laptop GPU"
+
+    # Explicit setting is always respected
+    explicit_runner = upscale_service.get_runner({**base_cfg, "UPSCALE_GPU_ID": "0"})
+    assert explicit_runner is not None
+    assert explicit_runner.gpu_id == "0"
+    assert explicit_runner.gpu_name == "Intel(R) UHD Graphics"
+
+    # Fallback when detection finds no GPU lines: gpu_id stays empty (never -1)
+    monkeypatch.setattr(upscale_service, "detect_vulkan_gpus", lambda _exe: [])
+    fallback_runner = upscale_service.get_runner({**base_cfg, "UPSCALE_GPU_ID": ""})
+    assert fallback_runner is not None
+    assert fallback_runner.gpu_id == ""
+
+
+def test_run_realesrgan_passes_selected_gpu_and_format(tmp_path, monkeypatch):
+    from app.services import upscale_service
+
+    exe = tmp_path / "realesrgan-ncnn-vulkan.exe"
+    exe.write_bytes(b"stub")
+    in_file = tmp_path / "in.png"
+    in_file.write_bytes(_make_png_bytes(8, 8))
+    out_file = tmp_path / "out.webp"
+
+    recorded_cmds = []
+
+    def fake_run(cmd, **_kwargs):
+        recorded_cmds.append(cmd)
+        out_path = cmd[cmd.index("-o") + 1]
+        with open(out_path, "wb") as f:
+            f.write(_make_png_bytes(16, 16))
+
+        class _Done:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+
+        return _Done()
+
+    monkeypatch.setattr(upscale_service.subprocess, "run", fake_run)
+
+    runner_gpu1 = upscale_service.Runner(exe=exe, tile=128, gpu_id="1", gpu_name="RTX 3050")
+    upscale_service.run_realesrgan(runner_gpu1, in_file, out_file, "realesrgan-x4plus", 2, output_format="webp")
+    cmd = recorded_cmds[-1]
+    assert "-g" in cmd and cmd[cmd.index("-g") + 1] == "1"
+    assert "-f" in cmd and cmd[cmd.index("-f") + 1] == "webp"
+
+    runner_no_gpu = upscale_service.Runner(exe=exe, tile=128, gpu_id="")
+    upscale_service.run_realesrgan(runner_no_gpu, in_file, out_file, "realesrgan-x4plus", 2, output_format="png")
+    cmd_no_gpu = recorded_cmds[-1]
+    assert "-g" not in cmd_no_gpu
+    assert "-1" not in cmd_no_gpu
+
+
+def test_upscale_image_skips_reencode_when_direct_output_possible(tmp_path, monkeypatch):
+    from app.services import image_service, upscale_service
+
+    exe = tmp_path / "realesrgan-ncnn-vulkan.exe"
+    exe.write_bytes(b"stub")
+    runner = upscale_service.Runner(exe=exe, tile=128, gpu_id="1", gpu_name="RTX 3050")
+
+    src_path = tmp_path / "photo.png"
+    Image.new("RGB", (20, 10), (40, 80, 120)).save(src_path, "PNG")
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    work_dir = tmp_path / "work"
+
+    save_calls = []
+    orig_save_image = image_service.save_image
+
+    def spy_save_image(*args, **kwargs):
+        save_calls.append((args, kwargs))
+        return orig_save_image(*args, **kwargs)
+
+    monkeypatch.setattr(image_service, "save_image", spy_save_image)
+
+    def fake_run_realesrgan(r, input_path, output_path, model, scale, output_format="png"):
+        fmt = {"png": "PNG", "jpg": "JPEG", "webp": "WEBP"}[output_format]
+        Image.new("RGB", (20 * scale, 10 * scale), (40, 80, 120)).save(output_path, fmt)
+
+    monkeypatch.setattr(upscale_service, "run_realesrgan", fake_run_realesrgan)
+
+    # PNG output without alpha/ICC writes directly without calling image_service.save_image(optimize=True)
+    res_png = upscale_service.upscale_image(
+        src_path, out_dir, "photo.png",
+        upscale_service.UpscaleOptions(scale=2, output_format="png", quality=95),
+        runner, work_dir, max_input_px=10_000_000, max_output_px=50_000_000,
+    )
+    assert res_png["status"] == "success"
+    assert res_png["output"] == "photo_x2.png"
+    assert (out_dir / "photo_x2.png").is_file()
+    assert save_calls == []
+
+    # JPG with custom quality=75 re-encodes via image_service.save_image at requested quality
+    res_jpg = upscale_service.upscale_image(
+        src_path, out_dir, "photo.png",
+        upscale_service.UpscaleOptions(scale=2, output_format="jpg", quality=75),
+        runner, work_dir, max_input_px=10_000_000, max_output_px=50_000_000,
+    )
+    assert res_jpg["status"] == "success"
+    assert len(save_calls) == 1
+    assert save_calls[0][0][2] == "JPEG"
+    assert save_calls[0][0][3] == 75

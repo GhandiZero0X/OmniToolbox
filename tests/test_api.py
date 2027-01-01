@@ -28,6 +28,11 @@ def test_system_status_schema_and_cache_behavior(client):
     for key in ("ffmpeg", "ghostscript", "ms_office", "winrar", "realesrgan", "social_tools", "telegram", "cookies", "whisper", "ocr"):
         assert key in deps
 
+    realesrgan_status = deps["realesrgan"]
+    for key in ("available", "binary_found", "vulkan_runtime", "models", "gpus", "selected_gpu_id", "selected_gpu_name"):
+        assert key in realesrgan_status
+    assert isinstance(realesrgan_status["gpus"], list)
+
     second = client.get("/api/system-status")
     assert second.status_code == 200
     data2 = second.get_json()
